@@ -1,0 +1,66 @@
+# Einstellungen für die Kamera-Treffererkennung der Dartwurfmaschine.
+#
+# Eigene Einstellungen: entweder diese Datei direkt ändern oder eine eigene
+# Datei anlegen, die nur die geänderten Werte enthält, und sie mit
+# `--config meine.yaml` angeben. Fehlende Werte werden dann von hier übernommen.
+#
+# Relative Pfade gelten ab dem Projektordner.
+
+board:
+  # Durchmesser der Ringe in mm, jeweils von Aussenkante zu Aussenkante.
+  # PLATZHALTER: Das sind die Masse einer Standard-Steeldartscheibe. Für das
+  # Toledo-301 bitte nachmessen und hier eintragen.
+  # Wichtig ist vor allem double_outer: Daraus werden alle mm-Werte berechnet.
+  # Die normierten Werte (Radius 1 = Doppelring-Aussenkante) hängen nicht davon ab.
+  ring_diameters_mm:
+    bull_inner: 12.7      # Bull (50 Punkte)
+    bull_outer: 31.8      # Single-Bull (25 Punkte)
+    triple_inner: 198.0   # Triple-Ring, Innenkante
+    triple_outer: 214.0   # Triple-Ring, Aussenkante
+    double_inner: 324.0   # Doppelring, Innenkante
+    double_outer: 340.0   # Doppelring, Aussenkante
+  # Punktzahl des äusseren Bulls. Steeldart: 25. Manche Softdart-Boards zählen 50.
+  bull_outer_score: 25
+
+# Zielpunkt: ein Feld (BULL, SB, S20, D16, T20, ...) oder eine Position in mm
+# relativ zur Bullmitte als Liste [x, y], x nach rechts, y nach oben.
+target: BULL
+
+detection:
+  # Mindestsicherheit, ab der ein erkannter Punkt verwendet wird (0 bis 1).
+  min_confidence: 0.25
+  # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
+  min_reference_points: 4
+  # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe
+  # liegen, gelten als Fehlerkennung und werden ignoriert (RANSAC).
+  ransac_threshold_mm: 3.5
+
+camera:
+  # Bildquelle: webcam, video, folder (Bildordner) oder synthetic (virtuelle Kamera)
+  source: webcam
+  webcam_index: 0
+  width: 1920
+  height: 1080
+  # Pfad für die Quellen video und folder
+  path: null
+
+output:
+  # Ordner für die Sitzungen (CSV-Datei und Kontrollbilder pro Wurf)
+  directory: sitzungen
+
+synthetic:
+  # Virtuelle Kamera zum Prüfen ohne Hardware
+  width: 1280
+  height: 720
+  # grösster Blickwinkel der Kamera gegenüber der Scheibe in Grad
+  max_view_angle_deg: 45
+  # leichtes Verrutschen der Kamera zwischen zwei Würfen
+  slip_deg: 0.3
+  slip_mm: 2.0
+  # Simulierte Erkennung (Musterlösung plus Fehler)
+  point_noise_px: 0.8       # Pixelrauschen der erkannten Punkte
+  point_dropout: 0.1        # Wahrscheinlichkeit, dass ein Referenzpunkt fehlt
+  outlier_probability: 0.05 # Wahrscheinlichkeit für einen falsch erkannten Punkt
+  # Simulierte Maschine für die Demo
+  machine_offset_mm: [12.0, -25.0]  # systematischer Fehler
+  machine_scatter_mm: 20.0          # zufällige Streuung (Standardabweichung)

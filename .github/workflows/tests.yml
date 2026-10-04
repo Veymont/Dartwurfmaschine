@@ -1,0 +1,21 @@
+# Automatische Tests auf GitHub: Bei jedem Hochladen (push) laufen alle Tests
+# auf einem frischen Windows-Rechner. So ist sichergestellt, dass das Projekt
+# nicht nur auf dem Entwicklungs-PC funktioniert.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Pakete installieren (genau die Versionen aus uv.lock)
+        run: uv sync --locked
+      - name: Tests
+        run: uv run pytest -v
+      - name: Demo mit der virtuellen Kamera
+        run: uv run python -m dartvision demo --wuerfe 5 --seed 1

@@ -1,13 +1,15 @@
 # Übergabe: Kamera-Teil der Dartwurfmaschine
 
-Stand: 4. Oktober 2026. Dieses Dokument fasst die bisherige Planungssitzung
-zusammen, damit eine neue Sitzung (lokal auf dem Windows-PC) ohne den
-Gesprächsverlauf weiterarbeiten kann.
+Stand: 4. Oktober 2026, nach der ersten lokalen Sitzung auf dem Windows-PC.
+Dieses Dokument fasst Plan, Entscheide und Stand zusammen, damit eine neue
+Sitzung ohne den Gesprächsverlauf weiterarbeiten kann.
 
-> **Wichtigster Punkt zuerst:** Es wurde **noch kein Code geschrieben**. Der
-> Plan ist mit dem Nutzer besprochen und angepasst, das ausdrückliche **OK zum
-> Plan steht aber noch aus**. Die nächste Sitzung fragt zuerst nach dem OK
-> (siehe Abschnitt 8) und beginnt erst dann mit Schritt 1 in Abschnitt 7.
+> **Wichtigster Punkt zuerst:** Der Nutzer hat den Plan am 4.10.2026
+> bestätigt («im Grossen und Ganzen ja») und ebenso die Ausgabe pro Wurf
+> («sollte passen, sonst später ändern»). **Etappen 1 und 2 sind erledigt**
+> (Grundgerüst, Tests, Demo, Einrichtung). Weiter geht es mit **Etappe 3,
+> dem KI-Teil** (Abschnitt 7). Vor neuen Sitzungen unbedingt Abschnitt 11
+> (Arbeitsumgebung) lesen.
 
 ---
 
@@ -365,7 +367,7 @@ src/dartvision/
   overlay.py                  Kontrollbilder (Raster im Kamerabild, Draufsicht)
   synthetic.py                virtuelle Kamera
   correction.py, arduino.py   nur Platzhalter für später
-Befehle (z. B. `uv run dart …`): live | aufnehmen | annotieren | datensatz |
+Befehle (`uv run python -m dartvision …`): live | aufnehmen | annotieren | datensatz |
                               trainieren | exportieren | auswerten | benchmark
 tests/
 docs/
@@ -385,25 +387,26 @@ docs/
 - Recherche: OpenCV 5, YOLO26, DeepDarts, weitere Projekte, Lizenzen,
   Paketversionen.
 - Plan erstellt und zweimal nach Rückmeldung angepasst (nur Deep Learning,
-  weniger eigene Bilder, kein Methodenvergleich).
+  weniger eigene Bilder, kein Methodenvergleich). **Vom Nutzer bestätigt.**
 - Board identifiziert (Toledo-301), Verpackungsfoto liegt im Repository.
-- Diese Übergabedatei.
+- **Etappe 1 (4.10.2026):** `pyproject.toml` + `uv.lock`,
+  `config/standard.yaml`, Paket `src/dartvision/` mit `geometry.py`,
+  `config.py`, `camera.py`, `detector.py`, `measure.py`, `session.py`,
+  `overlay.py`, `synthetic.py`, `images.py`, `cli.py` (Befehle `info`,
+  `demo`), Platzhalter `correction.py` und `arduino.py`. 95 Tests (pytest)
+  laufen durch. GitHub-Actions-Workflow `.github/workflows/tests.yml`
+  (windows-latest). Dokumentation `docs/Plan.md`, `docs/Einrichtung.md`,
+  `docs/Grenzen.md`, `docs/Quellen.md`.
+- **Etappe 2 (4.10.2026):** uv 0.12.23 und Python 3.12.15 installiert,
+  `uv sync` ausgeführt. NVIDIA-Treiber 616.56 war schon vorhanden. VS Code
+  ist nicht installiert (freiwillig, Nutzer noch nicht gefragt).
 
-### Noch nicht erledigt
+### Nächste Schritte
 
-- **Kein Code**, keine `pyproject.toml`, keine Dokumentation ausser dieser
-  Datei.
-
-### Nächste Schritte (nach dem OK des Nutzers)
-
-1. **Claude:** `docs/Plan.md` aus diesem Dokument ableiten. Grundgerüst mit uv
-   (`pyproject.toml`, Gruppen Laufzeit/Training/Test), `config/standard.yaml`,
-   `geometry.py`, `synthetic.py`, `session.py`, `overlay.py`, Tests,
-   GitHub-Actions-Workflow für Windows. Ein Demo-Befehl mit der virtuellen
-   Kamera, damit der Nutzer sofort etwas sieht.
-2. **Claude:** `docs/Einrichtung.md`. **Nutzer:** Git, VS Code, uv,
-   NVIDIA-Treiber installieren, Repository klonen, `uv sync`, Tests und Demo
-   laufen lassen.
+1. ~~Grundgerüst~~ erledigt.
+2. ~~Einrichtung~~ erledigt. **Nutzer:** Demo einmal selbst laufen lassen
+   (`uv run python -m dartvision demo --anzeigen`, siehe
+   `docs/Einrichtung.md`).
 3. **Claude:** Deep-Learning-Teil: Umwandlung DeepDarts → YOLO-Format (mit den
    berechneten Punkten 5–9), Trainings- und Exportskript, `detect_dl.py`,
    Aufnahme- und Annotationswerkzeug, Benchmark. **Nutzer:** DeepDarts
@@ -417,9 +420,9 @@ docs/
 
 ## 8. Offene Fragen an den Nutzer
 
-1. **OK zum Plan?** (zwingend vor dem ersten Code)
-2. **Ausgabe pro Wurf** wie in 4.7 (Treffer, Abweichung zum Ziel, Verschiebung
-   zum ersten Wurf) einverstanden? Standardziel Bullmitte in Ordnung?
+1. ~~OK zum Plan?~~ Ja (4.10.2026).
+2. ~~Ausgabe pro Wurf~~ Ja, Standardziel Bullmitte (4.10.2026). Änderungen
+   später möglich.
 3. **Fotos des echten Boards** (frontal und schräg, mit steckendem Dart),
    sobald es ausgepackt ist und hängt.
 4. **Masse des Boards** nachmessen: Durchmesser der Doppelring-Aussenkante,
@@ -430,6 +433,8 @@ docs/
 6. **DeepDarts-Lizenz** beim Download bestätigen (CC BY 4.0?).
 7. **Repository** am Ende öffentlich machen? (Empfehlung ja, Entscheid beim
    Nutzer, nicht dringend.)
+8. **VS Code** installieren? Freiwillig, nur zum Anschauen von Code und
+   Bildern. Noch nicht entschieden.
 
 ## 9. Ehrliche Grenzen (dem Nutzer so mitgeteilt)
 
@@ -477,3 +482,81 @@ docs/
   [SmartDart](https://github.com/Nick-Hageman/SmartDart).
 - Board: Verpackungsfoto im Repository. Online als «Carromco Toledo-301»
   gelistet, z. B. [billiger.de](https://www.billiger.de/pricelist/4564987740-carromco-toledo-301-elektronische-dartscheibe-inkl-6-softdarts).
+- Quellen und Lizenzen der installierten Pakete: `docs/Quellen.md`.
+
+## 11. Arbeitsumgebung und Arbeitsweise (für neue Sitzungen wichtig)
+
+### Installationen nur nach Rückfrage
+
+Der Nutzer erlaubt Installationen **mit kurzer Rückfrage und Begründung**,
+sofern alles dokumentiert wird (Protokoll in `docs/Einrichtung.md`). Nächste
+Installation: Trainingspakete (PyTorch mit CUDA, Ultralytics, ONNX Runtime)
+für Etappe 3, ca. 3 GB. Vorher fragen.
+
+### uv-Befehle in Claude-Sitzungen
+
+Die Claude-Desktop-App leitet Schreibzugriffe auf `%APPDATA%` und
+`%LOCALAPPDATA%` in einen versteckten Ordner um
+(`%LOCALAPPDATA%\Packages\Claude_…\LocalCache`). Python wurde deshalb nach
+`C:\Users\mr_st\.uv\python` installiert. Die `.venv` des Projekts verweist
+dorthin. **Vor jedem uv-Befehl in einer Claude-Sitzung setzen (PowerShell):**
+
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
+$env:UV_PYTHON_INSTALL_DIR = "C:\Users\mr_st\.uv\python"
+$env:UV_CACHE_DIR = "C:\Users\mr_st\.uv\cache"
+```
+
+Die erste Zeile lädt PATH neu, damit `uv` gefunden wird. uv liegt unter
+`%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe`.
+Im normalen Terminal des Nutzers braucht es das alles nicht.
+
+### Smart App Control
+
+Windows 11 Smart App Control ist aktiv und blockiert neu erzeugte, nicht
+signierte .exe-Dateien, z. B. eine von uv erzeugte Startdatei `dart.exe`.
+**Sicherheitseinstellungen nicht ändern.** Deshalb gibt es in
+`pyproject.toml` keinen `[project.scripts]`-Eintrag. Das Programm startet
+immer mit `uv run python -m dartvision <befehl>`. `uv run pytest`
+funktioniert.
+
+### Entscheide bei der Umsetzung von Etappe 1
+
+- **Koordinaten und Klassen** wie in 4.2 bis 4.4. `CLASS_NAMES` in
+  `geometry.py` legt die YOLO-Klassennummern fest (cal_1 … cal_8 = 0 … 7,
+  bull = 8, tip = 9) und darf nicht mehr geändert werden.
+- **Ringmasse** werden in der Konfiguration als **Durchmesser in mm**
+  eingetragen (einfacher zu messen). Die normierten Radien werden daraus
+  berechnet. Bis zur Messung gelten die WDF-Steeldartmasse (Radius 170 mm).
+- **Äusseres Bull** zählt einstellbar 25 oder 50 Punkte (`bull_outer_score`),
+  weil manche Softdart-Boards 50 zählen.
+- **Zielangabe:** Feldname (`BULL`, `SB`, `S20`, `D16`, `T20`) oder `[x, y]`
+  in mm. Bei `S20` wird das grosse äussere Single-Feld verwendet.
+- **CSV:** Semikolon als Trennzeichen, Punkt als Dezimalzeichen, UTF-8 mit
+  BOM. So öffnet Excel mit Schweizer Einstellung die Datei direkt. Spalten
+  siehe `CSV_COLUMNS` in `session.py`. Fehlgeschlagene Messungen bekommen
+  eine Zeile mit dem Fehlertext in `status`. Der erste **gültige** Wurf ist
+  die Referenz.
+- **Musterlösungs-Detektor** (`GroundTruthDetector` in `synthetic.py`):
+  nimmt die richtige Lösung der virtuellen Kamera und verfälscht sie mit
+  Pixelrauschen, fehlenden Punkten und Fehlerkennungen. Damit lässt sich
+  alles ausser der KI prüfen. Ohne Rauschen ist der Fehler kleiner als
+  0.01 mm.
+- **Detector-Schnittstelle:** `detect(frame: Frame) -> Detection`. Ein
+  KI-Detektor (Etappe 3) gibt Punkte in Pixeln des **ganzen** Bildes zurück.
+  Den 800×800-Ausschnitt erledigt er intern.
+- **Webcam** über DirectShow (`cv.CAP_DSHOW`), ungeprüft.
+- **Bilddateien** werden über `images.py` gelesen und geschrieben, weil
+  `cv.imread` und `cv.imwrite` unter Windows an Umlauten im Pfad scheitern.
+- **Text in Bildern** nur ASCII (ae, oe, ue), weil OpenCV nichts anderes
+  zeichnen kann.
+
+### Vor Etappe 3 prüfen
+
+- Labelformat und Punktreihenfolge von DeepDarts im Code nachprüfen
+  (`dataloader.py`, `dataset/annotate.py`), siehe 4.3.
+- Passenden PyTorch-CUDA-Index für torch 2.14.1 bestimmen
+  (download.pytorch.org) und in `pyproject.toml` über `[tool.uv.sources]`
+  eintragen, in einer eigenen Abhängigkeitsgruppe `train`, die GitHub
+  Actions nicht installiert.
+- Für die Tests auf GitHub muss der Branch hochgeladen werden (push).
