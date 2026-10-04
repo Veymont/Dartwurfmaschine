@@ -12,7 +12,7 @@ Versionen wie in `uv.lock` festgehalten (Stand 4. Oktober 2026).
 | OpenCV (opencv-python) | 5.0.0.93 | Apache-2.0 | Bildverarbeitung, Homographie, Kamera | <https://opencv.org>, <https://github.com/opencv/opencv-python> |
 | PyYAML | 6.0.3 | MIT | Konfigurationsdatei lesen | <https://pyyaml.org> |
 | pytest | 9.1.1 | MIT | automatische Tests | <https://pytest.org> |
-| GitHub Actions: actions/checkout, astral-sh/setup-uv | v7, v10 | MIT | Tests auf GitHub | <https://github.com/actions/checkout>, <https://github.com/astral-sh/setup-uv> |
+| GitHub Actions: actions/checkout, astral-sh/setup-uv | v7, v10.2.0 | MIT | Tests auf GitHub | <https://github.com/actions/checkout>, <https://github.com/astral-sh/setup-uv> |
 
 Hinweis zu opencv-python: Das Windows-Paket enthält zusätzlich FFmpeg
 (LGPL-2.1) zum Lesen von Videodateien. Für ein Schulprojekt hat das keine
