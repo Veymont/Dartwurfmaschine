@@ -8,8 +8,9 @@ Bisher vorhanden:
   exportieren  exportiert das trainierte Modell als ONNX-Datei
   auswerten    misst die Genauigkeit auf Bildern mit bekannter Lösung
   benchmark    misst, wie lange eine Auswertung dauert
-
-Geplant: live, aufnehmen, annotieren.
+  messen      wertet Würfe mit dem KI-Modell aus (Bildordner oder Webcam)
+  aufnehmen    nimmt eigene Trainingsbilder mit der Webcam auf
+  annotieren   markiert Referenzpunkte und Dartspitzen in eigenen Bildern
 """
 
 from __future__ import annotations
@@ -161,6 +162,19 @@ def _image_list(value: str, limit: int | None, seed: int = 0) -> list[Path]:
 def cmd_datensatz(args: argparse.Namespace) -> int:
     from .deepdarts import convert
 
+    if args.eigene:
+        from .annotate import build_dataset
+
+        target = _path(args.ziel if args.ziel != "datensaetze/deepdarts" else "datensaetze/eigene")
+        extra = [_path("datensaetze/deepdarts/images/train")] if args.mit_deepdarts else None
+        counts = build_dataset([_path(f) for f in args.eigene], target, extra_train=extra)
+        print(f"Eigener Datensatz: {counts['train']} Trainings- und {counts['val']} Validierungsbilder "
+              f"(je 2 pro annotiertem Bild)")
+        if extra:
+            print("  Zusätzlich im Training: alle DeepDarts-Trainingsbilder")
+        print(f"Datensatzbeschreibung: {target / 'data.yaml'}")
+        return 0
+
     source, target = _path(args.quelle), _path(args.ziel)
     print(f"Wandle DeepDarts um: {source} -> {target}")
     start = time.perf_counter()
@@ -259,6 +273,65 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _detector_or_none(config):
+    """KI-Detektor, falls ein Modell vorhanden ist, sonst None."""
+    from .detect_dl import OnnxDetector
+
+    if not config.model.path.is_file():
+        print(f"Hinweis: kein KI-Modell unter {config.model.path}, es gibt keine Vorschläge.")
+        return None
+    return OnnxDetector.from_config(config)
+
+
+def cmd_messen(args: argparse.Namespace) -> int:
+    from .camera import FolderSource, create_source
+    from .detect_dl import OnnxDetector
+    from .live import run_folder, run_webcam
+    from .session import Session
+
+    config = load_config(args.config, {"target": args.ziel} if args.ziel else None)
+    detector = OnnxDetector.from_config(config)
+    session = Session(config, prefix="messung_")
+    print(f"Ziel: {config.target_name}. Ausgabe: {session.directory}")
+    if args.bilder:
+        run_folder(FolderSource(_path(args.bilder)), detector, config, session,
+                   show=not args.ohne_fenster, ask_display=args.anzeige)
+    else:
+        with create_source(config) as source:
+            run_webcam(source, detector, config, session, ask_display=args.anzeige)
+    s = session.summary()
+    print(f"Gültige Messungen: {s['gueltig']} von {s['wuerfe']}")
+    if s["gueltig"]:
+        print(f"Mittlere Abweichung zum Ziel: dx = {s['mittel_dx_mm']:+.1f} mm, dy = {s['mittel_dy_mm']:+.1f} mm, "
+              f"Streuung {s['streuung_mm']:.1f} mm")
+    print(f"Protokoll: {session.csv_path}")
+    return 0
+
+
+def cmd_aufnehmen(args: argparse.Namespace) -> int:
+    from .camera import create_source
+    from .capture import run_capture
+
+    config = load_config(args.config, {"camera": {"source": "webcam"}})
+    folder = _path("daten/eigene") / args.sitzung
+    print(f"Aufnahme nach {folder}")
+    with create_source(config) as source:
+        saved = run_capture(source, folder, ask_display=args.anzeige)
+    print(f"{saved} Bilder gespeichert.")
+    print(f"Nächster Schritt: uv run python -m dartvision annotieren {folder.relative_to(PROJECT_ROOT)}")
+    return 0
+
+
+def cmd_annotieren(args: argparse.Namespace) -> int:
+    from .annotate import Annotator
+
+    config = load_config(args.config)
+    annotator = Annotator(_path(args.ordner), None if args.ohne_modell else _detector_or_none(config))
+    count = annotator.run()
+    print(f"{count} von {len(annotator.images)} Bildern annotiert (gespeichert in annotationen.json).")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m dartvision", description="Kamera-Treffererkennung der Dartwurfmaschine")
     sub = parser.add_subparsers(dest="befehl", required=True, metavar="BEFEHL")
@@ -278,7 +351,31 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("datensatz", help="DeepDarts ins YOLO-Format umwandeln")
     p.add_argument("--quelle", default="daten/deepdarts", help="Ordner mit labels.pkl und cropped_images")
     p.add_argument("--ziel", default="datensaetze/deepdarts", help="Zielordner")
+    p.add_argument("--eigene", nargs="+", metavar="ORDNER",
+                   help="statt DeepDarts: eigene annotierte Ordner, z. B. daten/eigene/sitzung1")
+    p.add_argument("--mit-deepdarts", action="store_true",
+                   help="beim eigenen Datensatz die DeepDarts-Trainingsbilder mitverwenden")
     p.set_defaults(func=cmd_datensatz)
+
+    p = sub.add_parser("messen", help="Würfe mit dem KI-Modell auswerten (Bildordner oder Webcam)")
+    _add_config_arg(p)
+    p.add_argument("--bilder", metavar="ORDNER", help="Bildordner (ohne Angabe: Webcam)")
+    p.add_argument("--ziel", help="Zielfeld, z. B. T20")
+    p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die Board-Anzeige abfragen")
+    p.add_argument("--ohne-fenster", action="store_true", help="nur speichern, nichts anzeigen")
+    p.set_defaults(func=cmd_messen)
+
+    p = sub.add_parser("aufnehmen", help="eigene Trainingsbilder mit der Webcam aufnehmen")
+    _add_config_arg(p)
+    p.add_argument("sitzung", help="Name der Sitzung, z. B. sitzung1 (Ordner unter daten/eigene)")
+    p.add_argument("--anzeige", action="store_true", help="nach jedem Bild die Board-Anzeige abfragen")
+    p.set_defaults(func=cmd_aufnehmen)
+
+    p = sub.add_parser("annotieren", help="Referenzpunkte und Dartspitzen in eigenen Bildern markieren")
+    _add_config_arg(p)
+    p.add_argument("ordner", help="Ordner mit den Bildern, z. B. daten/eigene/sitzung1")
+    p.add_argument("--ohne-modell", action="store_true", help="keine Vorschläge des KI-Modells")
+    p.set_defaults(func=cmd_annotieren)
 
     p = sub.add_parser("trainieren", help="KI-Modell trainieren (braucht uv sync --all-groups)")
     p.add_argument("--daten", default="datensaetze/deepdarts/data.yaml", help="Datensatzbeschreibung")

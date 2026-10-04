@@ -111,18 +111,42 @@ class OnnxDetector(Detector):
         homography = estimate_homography(refs, ransac_threshold=0.05)
         if homography is None:
             return Detection(kps)
-        a = np.linspace(0, 2 * math.pi, 32, endpoint=False)
-        outline = apply_homography(homography.board_to_image,
-                                   np.column_stack([CROP_RADIUS * np.cos(a), CROP_RADIUS * np.sin(a)]))
-        (x0, y0), (x1, y1) = outline.min(axis=0), outline.max(axis=0)
-        side = max(x1 - x0, y1 - y0)
-        if not (8 < side < 4 * max(h, w)):
+        crop_box = board_crop(homography.board_to_image, self.size)
+        if not (8 < crop_box.side < 4 * max(h, w)):
             return Detection(kps)
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        k = self.size / side
-        ox, oy = cx - side / 2, cy - side / 2
-        m2 = np.array([[k, 0, -k * ox], [0, k, -k * oy]])
-        interp = cv.INTER_AREA if k < 1 else cv.INTER_LINEAR
-        crop = cv.warpAffine(img, m2, (self.size, self.size), flags=interp, borderValue=(PAD_VALUE,) * 3)
-        self._scale_px = side
-        return Detection(self._keypoints(self.infer(crop), lambda x, y: (x / k + ox, y / k + oy)))
+        crop = crop_box.apply(img)
+        self._scale_px = crop_box.side
+        return Detection(self._keypoints(self.infer(crop), crop_box.to_image))
+
+
+class BoardCrop:
+    """Quadratischer Ausschnitt um die Scheibe, skaliert auf size × size Pixel."""
+
+    def __init__(self, cx: float, cy: float, side: float, size: int):
+        self.side, self.size = side, size
+        self.k = size / side
+        self.ox, self.oy = cx - side / 2, cy - side / 2
+
+    @property
+    def matrix(self) -> np.ndarray:
+        """Affine Abbildung Bildpixel -> Ausschnittpixel."""
+        return np.array([[self.k, 0, -self.k * self.ox], [0, self.k, -self.k * self.oy]])
+
+    def apply(self, img: np.ndarray) -> np.ndarray:
+        interp = cv.INTER_AREA if self.k < 1 else cv.INTER_LINEAR
+        return cv.warpAffine(img, self.matrix, (self.size, self.size), flags=interp,
+                             borderValue=(PAD_VALUE,) * 3)
+
+    def to_image(self, x: float, y: float) -> tuple[float, float]:
+        return x / self.k + self.ox, y / self.k + self.oy
+
+    def to_crop(self, x: float, y: float) -> tuple[float, float]:
+        return (x - self.ox) * self.k, (y - self.oy) * self.k
+
+
+def board_crop(board_to_image: np.ndarray, size: int = 800, radius: float = CROP_RADIUS) -> BoardCrop:
+    """Ausschnitt, der den Kreis mit dem Radius radius (normiert) um die Bullmitte enthält."""
+    a = np.linspace(0, 2 * math.pi, 32, endpoint=False)
+    outline = apply_homography(board_to_image, np.column_stack([radius * np.cos(a), radius * np.sin(a)]))
+    (x0, y0), (x1, y1) = outline.min(axis=0), outline.max(axis=0)
+    return BoardCrop((x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0), size)

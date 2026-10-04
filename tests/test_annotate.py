@@ -1,0 +1,87 @@
+"""Tests für Annotation und eigenen Datensatz (ohne Fenster)."""
+
+import json
+import math
+
+import pytest
+
+from dartvision.annotate import (ANNOTATION_FILE, all_reference_points, build_dataset, list_images,
+                                 positions_for)
+from dartvision.capture import META_COLUMNS, META_FILE
+from dartvision.config import load_config
+from dartvision.deepdarts import read_yolo_labels
+from dartvision.detect_dl import board_crop
+from dartvision.geometry import REFERENCE_POINTS
+from dartvision.images import read_image, write_image
+from dartvision.synthetic import SyntheticSource
+
+
+@pytest.fixture()
+def annotated_folder(tmp_path):
+    """Ordner mit 4 synthetischen Bildern und richtigen Annotationen."""
+    config = load_config(overrides={"synthetic": {"width": 960, "height": 540}})
+    source = SyntheticSource(config, seed=4)
+    folder = tmp_path / "sitzung1"
+    (folder / "bilder").mkdir(parents=True)
+    data = {"version": 1, "bilder": {}}
+    truths = {}
+    for i in range(4):
+        frame = source.read()
+        name = f"{i + 1:04d}.jpg"
+        write_image(folder / "bilder" / name, frame.image)
+        clicked = {n: frame.truth.reference_image[n] for n in ("cal_1", "cal_2", "cal_3", "cal_4")}
+        data["bilder"][name] = {"status": "ok", "position": 1,
+                                "punkte": {k: list(v) for k, v in all_reference_points(clicked).items()},
+                                "spitze": list(frame.truth.tip_image)}
+        truths[name] = frame.truth
+    (folder / ANNOTATION_FILE).write_text(json.dumps(data), encoding="utf-8")
+    return folder, truths
+
+
+def test_all_reference_points_from_four_clicks(annotated_folder):
+    folder, truths = annotated_folder
+    truth = next(iter(truths.values()))
+    clicked = {n: truth.reference_image[n] for n in ("cal_1", "cal_2", "cal_3", "cal_4")}
+    refs = all_reference_points(clicked)
+    assert set(refs) == set(REFERENCE_POINTS)
+    for name, (x, y) in refs.items():
+        assert math.dist((x, y), truth.reference_image[name]) < 1e-3
+
+
+def test_positions(tmp_path, annotated_folder):
+    folder, _ = annotated_folder
+    images = list_images(folder)
+    assert positions_for(folder, images) == {p.name: i for i, p in enumerate(images)}
+    rows = [";".join(META_COLUMNS)] + [f"{p.name};{1 + i // 2};2026-10-04T12:00:00;ja;" for i, p in enumerate(images)]
+    (folder / META_FILE).write_text("\n".join(rows) + "\n", encoding="utf-8-sig")
+    assert list(positions_for(folder, images).values()) == [1, 1, 2, 2]
+
+
+def test_board_crop_roundtrip(annotated_folder):
+    _, truths = annotated_folder
+    truth = next(iter(truths.values()))
+    crop = board_crop(truth.board_to_image, 800)
+    u, v = truth.tip_image
+    assert crop.to_image(*crop.to_crop(u, v)) == pytest.approx((u, v))
+    bx, by = crop.to_crop(*truth.reference_image["bull"])
+    assert 300 < bx < 500 and 300 < by < 500  # Bull etwa in der Mitte des Ausschnitts
+
+
+def test_build_dataset(annotated_folder, tmp_path):
+    folder, truths = annotated_folder
+    target = tmp_path / "eigene"
+    counts = build_dataset([folder], target, val_fraction=0.0)
+    assert counts == {"train": 8, "val": 0}  # 4 Bilder × (Ausschnitt + ganzes Bild)
+    assert (target / "data.yaml").is_file()
+    img_path = target / "images" / "train" / "sitzung1__0001_ausschnitt.jpg"
+    img = read_image(img_path)
+    assert img.shape == (800, 800, 3)
+    labels = read_yolo_labels(target / "labels" / "train" / "sitzung1__0001_ausschnitt.txt", 800, 800)
+    names = [n for n, _, _ in labels]
+    assert names.count("tip") == 1 and len(names) == 10
+    # Die Spitze im Ausschnitt entspricht der richtigen Lösung
+    truth = truths["0001.jpg"]
+    crop = board_crop(truth.board_to_image, 800)
+    tx, ty = crop.to_crop(*truth.tip_image)
+    lx, ly = next((x, y) for n, x, y in labels if n == "tip")
+    assert math.dist((tx, ty), (lx, ly)) < 1.0
