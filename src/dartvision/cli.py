@@ -311,6 +311,18 @@ def cmd_messen(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kamera(args: argparse.Namespace) -> int:
+    from .camera import create_source
+    from .detect_dl import OnnxDetector
+    from .live import run_camera_check
+
+    config = load_config(args.config, {"camera": {"source": "webcam"}})
+    detector = OnnxDetector.from_config(config)
+    with create_source(config) as source:
+        run_camera_check(source, detector, config)
+    return 0
+
+
 def cmd_aufnehmen(args: argparse.Namespace) -> int:
     from .camera import create_source
     from .capture import run_capture
@@ -367,6 +379,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die Board-Anzeige abfragen")
     p.add_argument("--ohne-fenster", action="store_true", help="nur speichern, nichts anzeigen")
     p.set_defaults(func=cmd_messen)
+
+    p = sub.add_parser("kamera", help="Kamera aufstellen und scharfstellen (Live-Bild mit Raster)")
+    _add_config_arg(p)
+    p.set_defaults(func=cmd_kamera)
 
     p = sub.add_parser("aufnehmen", help="eigene Trainingsbilder mit der Webcam aufnehmen")
     _add_config_arg(p)

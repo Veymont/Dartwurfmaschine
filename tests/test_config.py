@@ -23,6 +23,13 @@ def test_override_file(tmp_path):
     assert config.min_confidence == pytest.approx(0.25)  # aus standard.yaml übernommen
 
 
+def test_camera_settings():
+    config = load_config()
+    assert config.camera.autofocus is False and config.camera.focus is None
+    config = load_config(overrides={"camera": {"focus": 35, "exposure": -6, "autofocus": None}})
+    assert (config.camera.autofocus, config.camera.focus, config.camera.exposure) == (None, 35, -6.0)
+
+
 def test_target_in_mm():
     config = load_config(overrides={"target": [17.0, -34.0]})
     assert config.target == pytest.approx((0.1, -0.2))

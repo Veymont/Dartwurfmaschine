@@ -75,6 +75,70 @@ def run_folder(source: FolderSource, detector: Detector, config: Config, session
         cv.destroyAllWindows()
 
 
+MIN_BOARD_FRACTION = 0.40  # Doppelring mindestens 40 % der Bildhöhe (siehe So-funktioniert-die-KI.md)
+
+
+def board_fraction(board_to_image, image_height: int) -> float:
+    """Grösster Durchmesser des Doppelrings im Bild relativ zur Bildhöhe."""
+    import numpy as np
+
+    from .geometry import apply_homography
+    a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    pts = apply_homography(board_to_image, np.column_stack([np.cos(a), np.sin(a)]))
+    return float((pts.max(axis=0) - pts.min(axis=0)).max() / image_height)
+
+
+def run_camera_check(source, detector: Detector, config: Config, interval_s: float = 0.4) -> None:
+    """Live-Bild mit erkanntem Raster: Hilfe beim Aufstellen und Scharfstellen der Kamera.
+
+    Tasten: + / - Fokus verstellen, e Einstellungsdialog der Kamera, q beenden.
+    """
+    import time
+
+    from .measure import measure_detection
+    from .overlay import draw_grid
+
+    focus = config.camera.focus if config.camera.focus is not None else 0
+    last, info, homography = 0.0, ["Suche Scheibe ..."], None
+    while True:
+        frame = source.read()
+        if frame is None:
+            print("Kein Bild von der Webcam.")
+            break
+        if time.time() - last > interval_s:
+            last = time.time()
+            m = measure_detection(detector.detect(frame), config)
+            homography = m.homography
+            if homography is None:
+                info = ["Scheibe nicht erkannt"]
+            else:
+                frac = board_fraction(homography.board_to_image, frame.image.shape[0])
+                verdict = "gut" if frac >= MIN_BOARD_FRACTION else "zu klein, Kamera naeher stellen"
+                info = [f"Doppelring: {frac:.0%} der Bildhoehe ({verdict})",
+                        f"Referenzpunkte: {len(homography.inliers)} von 9, "
+                        f"Restfehler {homography.rms_error * config.radius_mm:.1f} mm",
+                        f"Dart: {m.field.name if m.ok else 'keiner erkannt'}"]
+        view = frame.image.copy()
+        if homography is not None:
+            draw_grid(view, homography.board_to_image, config.rings, thickness=2)
+        view, _ = fit(view)
+        text_box(view, info + [f"Fokus: {focus}   +/-: Fokus   e: Kameraeinstellungen   q: beenden"])
+        cv.imshow(WINDOW, view)
+        key = wait_key(1)
+        if key in (ord("q"), KEY_ESC) or window_closed(WINDOW):
+            break
+        if key in (ord("+"), ord("-")) and hasattr(source, "set_focus"):
+            focus = max(0, min(255, focus + (5 if key == ord("+") else -5)))
+            source.set_focus(focus)
+        elif key == ord("e") and hasattr(source, "open_settings_dialog"):
+            source.open_settings_dialog()
+    cv.destroyAllWindows()
+    if hasattr(source, "settings"):
+        print("Aktuelle Kamerawerte (für config/standard.yaml, Abschnitt camera):")
+        for name, value in source.settings().items():
+            print(f"  {name}: {value:g}")
+
+
 def run_webcam(source: FrameSource, detector: Detector, config: Config, session: Session,
                ask_display: bool = False) -> None:
     help_lines = ["Leertaste: Wurf auswerten   q: beenden"]

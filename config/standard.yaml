@@ -41,6 +41,12 @@ camera:
   webcam_index: 0
   width: 1920
   height: 1080
+  # Fokus und Belichtung fest einstellen, damit die Kamera nicht bei jeder
+  # Bewegung nachstellt. null = Einstellung der Kamera nicht verändern.
+  # Passende Werte findet der Befehl «kamera» (Tasten + und - für den Fokus).
+  autofocus: false      # false = Autofokus aus
+  focus: null           # 0 bis 255, bei Logitech in Schritten von 5
+  exposure: null        # z. B. -6 (entspricht 1/64 s); null = automatisch
   # Pfad für die Quellen video und folder
   path: null
 

@@ -26,6 +26,29 @@ erkennt:
 
 ## 1. Kamera aufstellen
 
+Meine Kamera ist eine **Logitech StreamCam**: Full HD (1920×1080) mit bis zu
+60 Bildern pro Sekunde, Blickwinkel 78° diagonal (etwa 70° horizontal und
+43° vertikal), Autofokus von 10 cm bis unendlich, Stativhalterung im
+Lieferumfang. Daraus ergibt sich ein **Abstand von etwa 0.7 bis 1.0 m**
+zwischen Kamera und Scheibe: näher passt der Zahlenring nicht mehr ganz ins
+Bild, weiter weg wird die Scheibe zu klein. (Gerechnet mit 34 cm
+Doppelring-Durchmesser; nach dem Nachmessen des Toledo-301 prüfen.)
+
+Beim Aufstellen hilft der Befehl:
+
+```powershell
+uv run python -m dartvision kamera
+```
+
+Er zeigt das Live-Bild mit dem erkannten Raster und meldet, wie viel der
+Bildhöhe der Doppelring einnimmt. Mit `+` und `-` lässt sich der Fokus von
+Hand einstellen, bis das Bild scharf ist. `e` öffnet den
+Einstellungsdialog des Kameratreibers. Beim Beenden mit `q` zeigt das
+Programm die aktuellen Werte. Den Fokuswert trage ich in
+`config/standard.yaml` unter `camera: focus:` ein, damit die Kamera immer
+gleich scharfstellt. Der Autofokus ist dort ausgeschaltet, weil er bei
+Bewegungen und Vibrationen der Maschine ständig nachstellen würde.
+
 - Webcam stabil befestigen (Stativ, Klemme).
 - Für den Anfang seitlich und leicht erhöht, 30–45° schräg zur Scheibe.
 - Die ganze Scheibe samt Zahlenring muss im Bild sein, möglichst gross.

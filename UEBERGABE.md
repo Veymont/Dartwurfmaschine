@@ -56,7 +56,7 @@ Sitzung ohne den Gesprächsverlauf weiterarbeiten kann.
 | Maschinen-PC | später eventuell ein schwächerer Windows-Rechner **ohne** starke Grafikkarte. Die Erkennung muss dort schnell genug laufen. |
 | Software | Nichts ist vorinstalliert. Claude wählt Sprache, Werkzeuge und Bibliotheken und führt Schritt für Schritt durch die Einrichtung. |
 | Hardware | Maschine und Kamera sind noch nicht bereit. Getestet wird an der echten Hardware erst später. |
-| Kamera | USB-Webcam, Modell offen. Nichts auf ein bestimmtes Modell zuschneiden. Die Kamera kann **zwischen Sitzungen umgestellt** werden (z. B. Vorführung in der Schule) und **zwischen Würfen leicht verrutschen**. |
+| Kamera | **Logitech StreamCam** (vom Nutzer am 4.10.2026 genannt): 1080p60, 78° diagonal, Autofokus 10 cm–unendlich, USB-C, Stativhalterung. Empfohlener Abstand 0.7–1.0 m. Code trotzdem nicht auf das Modell zuschneiden. Die Kamera kann **zwischen Sitzungen umgestellt** werden (z. B. Vorführung in der Schule) und **zwischen Würfen leicht verrutschen**. |
 | Dartscheibe | Elektronisches Softdart-Board **«Toledo-301» von Toy Place** (Kunststoffsegmente mit Löchern, keine Drahtspinne). Foto der Verpackung: [`docs/bilder/toledo-301-karton.jpg`](docs/bilder/toledo-301-karton.jpg). Masse noch unbekannt, der Nutzer misst später nach. |
 | Board-Elektronik | LCD-Anzeige, 3 AA-Batterien, laut Karton **kein Bluetooth, keine PC-Verbindung**. |
 | Darts | Softtip, 20 g, 157 mm lang. |

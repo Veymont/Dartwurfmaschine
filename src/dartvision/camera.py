@@ -59,16 +59,42 @@ class FrameSource(ABC):
 class WebcamSource(FrameSource):
     """USB-Webcam. Ungeprüft, solange keine Kamera vorhanden ist."""
 
-    def __init__(self, index: int = 0, width: int = 1920, height: int = 1080):
+    def __init__(self, index: int = 0, width: int = 1920, height: int = 1080,
+                 autofocus: bool | None = None, focus: int | None = None, exposure: float | None = None):
         # Unter Windows öffnet DirectShow die meisten Webcams schneller und
         # übernimmt die gewünschte Auflösung zuverlässiger als die Standardschnittstelle.
         backend = cv.CAP_DSHOW if sys.platform == "win32" else cv.CAP_ANY
         self._cap = cv.VideoCapture(index, backend)
         if not self._cap.isOpened():
             raise RuntimeError(f"Webcam {index} konnte nicht geöffnet werden.")
+        # MJPG: Viele Webcams liefern Full HD nur komprimiert mit voller Bildrate.
+        self._cap.set(cv.CAP_PROP_FOURCC, cv.VideoWriter_fourcc(*"MJPG"))
         self._cap.set(cv.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv.CAP_PROP_FRAME_HEIGHT, height)
+        # Fester Fokus und feste Belichtung, damit die Kamera nicht ständig nachstellt
+        # (None = Einstellung der Kamera nicht ändern).
+        if autofocus is not None:
+            self._cap.set(cv.CAP_PROP_AUTOFOCUS, 1 if autofocus else 0)
+        if focus is not None:
+            self._cap.set(cv.CAP_PROP_FOCUS, focus)
+        if exposure is not None:
+            self._cap.set(cv.CAP_PROP_EXPOSURE, exposure)
         self._name = f"webcam:{index}"
+
+    def settings(self) -> dict[str, float]:
+        """Aktuelle Werte, wie sie die Kamera meldet."""
+        props = {"breite": cv.CAP_PROP_FRAME_WIDTH, "hoehe": cv.CAP_PROP_FRAME_HEIGHT,
+                 "autofokus": cv.CAP_PROP_AUTOFOCUS, "fokus": cv.CAP_PROP_FOCUS,
+                 "belichtung": cv.CAP_PROP_EXPOSURE, "bilder_pro_s": cv.CAP_PROP_FPS}
+        return {name: self._cap.get(p) for name, p in props.items()}
+
+    def set_focus(self, focus: int) -> None:
+        self._cap.set(cv.CAP_PROP_AUTOFOCUS, 0)
+        self._cap.set(cv.CAP_PROP_FOCUS, focus)
+
+    def open_settings_dialog(self) -> None:
+        """Öffnet den Einstellungsdialog des Kameratreibers (nur unter Windows mit DirectShow)."""
+        self._cap.set(cv.CAP_PROP_SETTINGS, 1)
 
     def read(self) -> Frame | None:
         ok, image = self._cap.read()
@@ -124,7 +150,7 @@ def create_source(config: Config, seed: int | None = None) -> FrameSource:
     """Erzeugt die Bildquelle gemäss Konfiguration."""
     cam = config.camera
     if cam.source == "webcam":
-        return WebcamSource(cam.webcam_index, cam.width, cam.height)
+        return WebcamSource(cam.webcam_index, cam.width, cam.height, cam.autofocus, cam.focus, cam.exposure)
     if cam.source in ("video", "folder") and cam.path is None:
         raise ValueError(f"Für die Bildquelle «{cam.source}» muss camera.path gesetzt sein.")
     if cam.source == "video":

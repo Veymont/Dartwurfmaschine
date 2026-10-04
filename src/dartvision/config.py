@@ -25,6 +25,9 @@ class CameraConfig:
     width: int
     height: int
     path: Path | None
+    autofocus: bool | None = None
+    focus: int | None = None
+    exposure: float | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +143,9 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
                 width=int(cam["width"]),
                 height=int(cam["height"]),
                 path=_resolve(cam.get("path")),
+                autofocus=None if cam.get("autofocus") is None else bool(cam["autofocus"]),
+                focus=None if cam.get("focus") is None else int(cam["focus"]),
+                exposure=None if cam.get("exposure") is None else float(cam["exposure"]),
             ),
             model=ModelConfig(
                 path=_resolve(data["model"]["path"]),
