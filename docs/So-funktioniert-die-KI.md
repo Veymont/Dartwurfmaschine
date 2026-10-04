@@ -1,0 +1,214 @@
+# So funktioniert die KI
+
+Diese Erklärung ist für die Maturaarbeit geschrieben. Sie beschreibt, was die
+KI im Kamera-Teil macht, wie sie gelernt hat und wie aus ihrem Ergebnis die
+Abweichung eines Wurfs wird.
+
+## 1. Die Aufgabe
+
+Die Kamera liefert nach jedem Wurf ein Foto. Die KI soll darin 10 Arten von
+Punkten finden:
+
+- 8 **Referenzpunkte** auf dem äusseren Rand des Doppelrings, jeweils genau
+  auf einer Grenze zwischen zwei Segmenten (`cal_1` bis `cal_8`)
+- die **Bullmitte** (`bull`)
+- die **Dartspitze**, genauer die Stelle, wo der Dart in die Scheibe eintritt
+  (`tip`)
+
+Mehr muss die KI nicht können. Alles Weitere, also welches Feld getroffen
+wurde und wie weit der Treffer vom Ziel entfernt ist, ist reine Geometrie und
+wird klassisch berechnet (Abschnitt 6).
+
+## 2. Was ein neuronales Netz ist
+
+Ein Foto ist für den Computer eine Tabelle aus Zahlen: Jeder Bildpunkt hat
+einen Rot-, Grün- und Blauwert. Ein neuronales Netz ist eine sehr lange
+Rechenvorschrift, die aus diesen Zahlen eine Antwort berechnet, hier: «An
+Position (412, 318) liegt mit 97 % Sicherheit die Bullmitte».
+
+Das Netz besteht aus vielen **Schichten**. Jede Schicht schiebt kleine Filter
+(z. B. 3×3 Bildpunkte) über das Bild und berechnet an jeder Stelle eine
+gewichtete Summe. Die ersten Schichten reagieren auf einfache Muster wie
+Kanten oder Farbübergänge. Spätere Schichten setzen diese zu komplexeren
+Mustern zusammen, z. B. «schwarz-weisse Segmentgrenze trifft auf roten Ring».
+Man nennt solche Netze **Faltungsnetze** (Convolutional Neural Networks).
+
+Die Gewichte der Filter sind die **Parameter** des Netzes. Unser Modell
+YOLO26n hat rund 2,4 Millionen davon. Am Anfang sind sie (fast) zufällig, die
+richtigen Werte findet das Netz beim Training selbst.
+
+## 3. Keypoints als Objekte
+
+Für das Finden von Objekten in Bildern gibt es sehr ausgereifte Netze, die
+Objekterkenner. Sie zeichnen um jedes gefundene Objekt ein Rechteck (eine
+«Box») und sagen, was es ist, z. B. «Hund» oder «Auto».
+
+Die Idee von DeepDarts (McNally et al., 2021) ist, jeden gesuchten Punkt als
+**winziges Objekt** zu behandeln: ein kleines Quadrat (2,5 % der Bildbreite)
+mit dem Punkt in der Mitte. Der Objekterkenner lernt dann zum Beispiel die
+Klasse «cal_1» zu finden. Der Mittelpunkt der gefundenen Box ist die gesuchte
+Position. So lässt sich ein bewährter Objekterkenner ohne Umbau für die
+Dartscheibe verwenden.
+
+## 4. YOLO26
+
+YOLO heisst «You Only Look Once»: Das Netz betrachtet das ganze Bild in einem
+einzigen Durchgang und sagt für viele Stellen gleichzeitig voraus, ob dort ein
+Objekt ist, welche Klasse es hat und wo genau die Box liegt. Das ist schnell
+genug für einen gewöhnlichen Prozessor.
+
+Wir verwenden **YOLO26** von Ultralytics, die kleinste Variante «n».
+Eine Besonderheit von YOLO26 ist, dass es «NMS-frei» arbeitet: Frühere
+YOLO-Versionen fanden dasselbe Objekt oft mehrfach und brauchten danach einen
+Aufräumschritt (Non-Maximum Suppression). YOLO26 lernt direkt, jedes Objekt
+nur einmal zu melden. Die Ausgabe sind höchstens 300 Kandidaten mit je
+Box, Sicherheit und Klasse.
+
+## 5. Wie das Netz lernt
+
+### Trainingsdaten
+
+Zum Lernen braucht das Netz Beispiele mit der richtigen Antwort. Wir
+verwenden den öffentlichen **DeepDarts-Datensatz**: 16'050 Fotos von
+Dartscheiben, bei denen von Hand markiert wurde, wo 4 Referenzpunkte und
+die Dartspitzen liegen. Die 5 zusätzlichen Referenzpunkte berechnet unser
+Programm aus den 4 markierten Punkten (Abschnitt 6), ohne neues Markieren.
+
+Die Bilder sind in drei Teile getrennt:
+
+| Teil | Bilder | Wozu |
+|---|---|---|
+| Training | 12'830 | Daraus lernt das Netz. |
+| Validierung | 1'070 | Nach jeder Runde wird geprüft, wie gut das Netz ist. Das beste Netz wird behalten. |
+| Test | 2'150 | Erst ganz am Schluss, für die ehrliche Endnote. Das Netz hat diese Bilder nie gesehen. |
+
+Die Fotos einer Aufnahmesitzung liegen immer im selben Teil. Sonst könnte das
+Netz beim Test fast gleiche Bilder wiedererkennen und wäre scheinbar besser,
+als es ist.
+
+### Fehlermass und Lernschritt
+
+Das Netz macht für ein Trainingsbild eine Vorhersage. Ein **Fehlermass**
+(Loss) misst, wie falsch sie ist: Liegt die Box daneben, wird die falsche
+Klasse vorhergesagt, fehlt ein Punkt? Dann wird mit dem
+**Gradientenverfahren** berechnet, in welche Richtung jeder der 2,4 Millionen
+Parameter ein kleines Stück verändert werden muss, damit der Fehler kleiner
+wird. Dieser Schritt wird für Gruppen von 32 Bildern wiederholt. Ein Durchgang
+durch alle Trainingsbilder heisst **Epoche**. Wir trainieren 60 Epochen, das
+sind rund 24'000 Lernschritte.
+
+### Transferlernen
+
+Das Netz startet nicht bei null. Ultralytics hat es bereits auf dem
+COCO-Datensatz (Alltagsfotos mit 80 Objektarten) trainiert. Es kennt also
+schon Kanten, Formen und Farben. Wir trainieren es weiter auf Dartscheiben.
+Das geht viel schneller und braucht weniger Bilder.
+
+### Datenaugmentation
+
+Damit das Netz nicht einzelne Fotos auswendig lernt, wird jedes Bild bei
+jedem Durchgang leicht verändert: heller oder dunkler, andere Farbsättigung,
+etwas grösser oder kleiner, verschoben, um bis zu 5° gedreht, leicht schräg.
+Manchmal werden vier Bilder zu einem Mosaik zusammengesetzt.
+
+**Nicht** gespiegelt wird: Eine gespiegelte Dartscheibe hat eine falsche
+Zahlenfolge. Der Punkt «Grenze 5/20» läge dann bei «20/1», und das Netz würde
+die Punkte verwechseln lernen.
+
+### Überanpassung
+
+Ein Netz kann die Trainingsbilder irgendwann auswendig können, wird aber auf
+neuen Bildern nicht besser oder sogar schlechter. Das heisst
+**Überanpassung** (Overfitting). Deshalb wird nach jeder Epoche auf den
+Validierungsbildern gemessen und das Netz mit dem besten Validierungsergebnis
+behalten (`best.pt`).
+
+## 6. Von den Punkten zum Treffer
+
+### Homographie
+
+Die Kamera sieht die Scheibe schräg, ein Kreis erscheint als Ellipse. Für
+Punkte auf einer Ebene, und die Scheibe ist eine Ebene, gibt es eine exakte
+Umrechnung zwischen Bild und Scheibe, die **Homographie**:
+
+$$
+\begin{pmatrix} x' \\ y' \\ w \end{pmatrix} = H \begin{pmatrix} u \\ v \\ 1 \end{pmatrix},
+\qquad x = \frac{x'}{w}, \quad y = \frac{y'}{w}
+$$
+
+Dabei sind (u, v) die Bildkoordinaten in Pixeln, (x, y) die
+Scheibenkoordinaten und H eine 3×3-Matrix mit 8 unbekannten Zahlen. Jeder
+Referenzpunkt liefert 2 Gleichungen, also reichen 4 Punkte, um H zu bestimmen.
+Wir haben 9. Die überzähligen Punkte machen das Ergebnis genauer und erlauben
+es, Fehlerkennungen zu erkennen.
+
+### Normierte Scheibenkoordinaten
+
+Die Lage der Referenzpunkte auf der Scheibe ist bekannt, ohne etwas zu messen:
+Die 8 Randpunkte liegen per Definition auf Radius 1 (Aussenkante Doppelring),
+und ihr Winkel folgt aus der Segmentfolge (alle 18° eine Grenze). Die
+Bullmitte ist (0, 0). Darum kommt die ganze Rechnung ohne Millimeterangaben
+aus. Erst für die Ausgabe in mm wird mit dem gemessenen Radius multipliziert.
+
+### RANSAC
+
+Wenn die KI einen Punkt falsch erkennt, z. B. weil der Dart ihn verdeckt,
+würde das H verfälschen. Das Verfahren **RANSAC** (Random Sample Consensus)
+wählt deshalb wiederholt zufällig 4 Punkte aus, berechnet daraus H und zählt,
+wie viele der übrigen Punkte dazu passen. Die Lösung mit den meisten
+passenden Punkten gewinnt. Punkte, die nicht passen, werden verworfen und im
+Kontrollbild rot markiert.
+
+### Feld und Abweichung
+
+Mit H wird die Dartspitze in Scheibenkoordinaten umgerechnet. Aus Radius und
+Winkel folgt das Feld, z. B. T20. Die Abweichung zum Ziel ist die Differenz
+der Koordinaten. Weil die Scheibe in jedem Bild neu erkannt wird, darf die
+Kamera zwischen den Würfen verrutschen.
+
+## 7. Zwei Durchgänge
+
+Die Trainingsbilder von DeepDarts sind Ausschnitte, auf denen die Scheibe
+fast das ganze Bild füllt. Ein Webcam-Bild zeigt dagegen viel Umgebung. Darum
+arbeitet das Programm in zwei Durchgängen:
+
+1. Das ganze Kamerabild wird auf 800×800 Pixel verkleinert. Die KI findet die
+   Scheibe grob.
+2. Aus den gefundenen Punkten wird ein Ausschnitt um die Scheibe berechnet,
+   gleich gross wie bei den Trainingsbildern. Dieser wird in voller Auflösung
+   noch einmal ausgewertet.
+
+## 8. Ausführen ohne Grafikkarte
+
+Trainiert wird mit PyTorch auf der Grafikkarte (RTX 4090). Für den Einsatz
+wird das Netz ins Format **ONNX** exportiert, eine Datei mit allen Schichten
+und Parametern. OpenCV kann diese Datei auf jedem gewöhnlichen Prozessor
+ausführen, ohne PyTorch und ohne Grafikkarte.
+
+## 9. Ergebnisse
+
+*Wird nach dem ersten Training ergänzt.*
+
+## 10. Grenzen
+
+Siehe [Grenzen.md](Grenzen.md). Die wichtigsten Punkte:
+
+- DeepDarts zeigt Steeldart-Scheiben. Das Toledo-301 ist ein Softdart-Board
+  mit Lochraster und anderen Darts. Darum braucht es eigene Bilder zum
+  Nachtrainieren.
+- Die KI lernt nur, was in den Trainingsbildern vorkommt. Sehr schräge
+  Kamerawinkel, ungewöhnliches Licht oder verdeckte Punkte können Fehler
+  verursachen.
+- Gemessen wird der Eintrittspunkt des Darts. Verdeckt der Dart diese Stelle
+  selbst, wird die Messung ungenauer.
+
+## Quellen
+
+- W. McNally, P. Walters, K. Vats, A. Wong, J. McPhee: «DeepDarts: Modeling
+  Keypoints as Objects for Automatic Scorekeeping in Darts using a Single
+  Camera», CVSports 2021, arXiv 2105.09880.
+- Ultralytics YOLO26, <https://docs.ultralytics.com>.
+- R. Hartley, A. Zisserman: *Multiple View Geometry in Computer Vision*,
+  Cambridge University Press 2004 (Homographie).
+- M. A. Fischler, R. C. Bolles: «Random Sample Consensus», Communications of
+  the ACM 24(6), 1981 (RANSAC).
