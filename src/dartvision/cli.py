@@ -99,8 +99,15 @@ def cmd_demo(args: argparse.Namespace) -> int:
             print(f"        Hinweis: {w}")
 
         if args.anzeigen:
+            window = "Dartvision Demo (Taste: weiter, q: beenden)"
+            if not shown:
+                # Das Kontrollbild ist rund 2000 Pixel breit. Das Fenster wird
+                # verkleinert, damit es auf einen normalen Bildschirm passt.
+                cv.namedWindow(window, cv.WINDOW_NORMAL | cv.WINDOW_KEEPRATIO)
+                scale = min(1.0, 1500 / image.shape[1])
+                cv.resizeWindow(window, round(image.shape[1] * scale), round(image.shape[0] * scale))
             shown = True
-            cv.imshow("Dartvision Demo (Taste: weiter, q: beenden)", image)
+            cv.imshow(window, image)
             if cv.waitKey(0) & 0xFF in (ord("q"), 27):
                 break
     if shown:
