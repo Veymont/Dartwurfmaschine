@@ -435,6 +435,11 @@ docs/
    Nutzer, nicht dringend.)
 8. **VS Code** installieren? Freiwillig, nur zum Anschauen von Code und
    Bildern. Noch nicht entschieden.
+9. **uv im eigenen PowerShell-Fenster:** Hat das Neuladen des Suchpfads
+   geholfen oder musste uv neu installiert werden? (Antwort ausstehend)
+10. **Alte fehlgeschlagene Testläufe** auf GitHub (Actions): Sie verweisen
+    noch auf die alten Commits mit der E-Mail-Adresse. Der Nutzer löscht sie
+    selbst (Claude löscht keine Daten endgültig).
 
 ## 9. Ehrliche Grenzen (dem Nutzer so mitgeteilt)
 
@@ -492,6 +497,23 @@ Der Nutzer erlaubt Installationen **mit kurzer Rückfrage und Begründung**,
 sofern alles dokumentiert wird (Protokoll in `docs/Einrichtung.md`). Nächste
 Installation: Trainingspakete (PyTorch mit CUDA, Ultralytics, ONNX Runtime)
 für Etappe 3, ca. 3 GB. Vorher fragen.
+
+### Git, GitHub und E-Mail-Adresse
+
+- Commits laufen unter `Veymont <337701506+Veymont@users.noreply.github.com>`
+  (lokale Git-Einstellung dieses Repositories). **Die echte E-Mail-Adresse
+  des Nutzers darf nirgends erscheinen**, weder in Commits noch in Dateien.
+  Am 4.10.2026 wurde dafür die Geschichte von `main` und des Branches neu
+  geschrieben (der «Initial commit» enthielt die Adresse).
+- Nach Commits auf den Branch pushen ist erlaubt, nie direkt auf `main`.
+- GitHub CLI `gh` ist installiert und als Veymont angemeldet
+  (`C:\Program Files\GitHub CLI\gh.exe`, in der Bash-Shell ggf.
+  `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Damit Testläufe
+  lesen: `gh run list`, `gh run view <id> --log-failed`.
+- GitHub Actions läuft grün (seit Commit «setup-uv mit vollständiger
+  Versionsnummer»). Bei Actions immer exakte Versions-Tags prüfen
+  (`gh api repos/<owner>/<repo>/git/matching-refs/tags/v`), die Kurzform
+  gibt es nicht bei jedem Projekt.
 
 ### uv-Befehle in Claude-Sitzungen
 
@@ -559,4 +581,3 @@ funktioniert.
   (download.pytorch.org) und in `pyproject.toml` über `[tool.uv.sources]`
   eintragen, in einer eigenen Abhängigkeitsgruppe `train`, die GitHub
   Actions nicht installiert.
-- Für die Tests auf GitHub muss der Branch hochgeladen werden (push).

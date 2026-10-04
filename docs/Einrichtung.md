@@ -18,6 +18,7 @@ PowerShell-Fenster öffnen, damit Windows das Programm findet.
 | Projektpakete | OpenCV, NumPy usw. | `uv sync` im Projektordner |
 | NVIDIA-Treiber | nur Entwicklungs-PC, für das Training auf der Grafikkarte | <https://www.nvidia.com/drivers> |
 | VS Code (freiwillig) | Code und Bilder bequem anschauen | `winget install --id=Microsoft.VisualStudioCode -e` |
+| GitHub CLI `gh` (nur Entwicklungs-PC) | Claude liest damit die Ergebnisse der Tests auf GitHub | `winget install --id=GitHub.cli -e`, danach `gh auth login --web` |
 
 ## Schritt für Schritt
 
@@ -105,6 +106,18 @@ KI-Teil dazu.
 
 ## Besonderheiten auf dem Entwicklungs-PC
 
+**uv wird im eigenen PowerShell-Fenster nicht gefunden.** Direkt nach der
+Installation kann es sein, dass neue Fenster den geänderten Suchpfad (PATH)
+noch nicht kennen. Abhilfe für das aktuelle Fenster:
+
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable("Path","User") + ";" + [Environment]::GetEnvironmentVariable("Path","Machine")
+```
+
+Nach einem Neustart des PCs ist das nicht mehr nötig. Hilft es nicht, uv im
+eigenen Fenster noch einmal mit `winget install --id=astral-sh.uv -e`
+installieren.
+
 **Smart App Control.** Windows 11 blockiert auf diesem PC unbekannte,
 nicht signierte Programme («Eine Anwendungssteuerungsrichtlinie hat diese
 Datei blockiert»). Davon betroffen wäre eine Startdatei `dart.exe`, die uv
@@ -134,3 +147,4 @@ $env:UV_CACHE_DIR = "C:\Users\mr_st\.uv\cache"
 | 4.10.2026 | uv (über winget) | 0.12.23 | `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_…` |
 | 4.10.2026 | Python (über uv) | 3.12.15 | `C:\Users\mr_st\.uv\python` |
 | 4.10.2026 | Projektpakete (`uv sync`) | siehe `uv.lock` | `.venv` im Projekt |
+| 4.10.2026 | GitHub CLI (über winget), Anmeldung als Veymont | 2.102.0 | `C:\Program Files\GitHub CLI` |
