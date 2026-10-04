@@ -1,0 +1,479 @@
+# Übergabe: Kamera-Teil der Dartwurfmaschine
+
+Stand: 4. Oktober 2026. Dieses Dokument fasst die bisherige Planungssitzung
+zusammen, damit eine neue Sitzung (lokal auf dem Windows-PC) ohne den
+Gesprächsverlauf weiterarbeiten kann.
+
+> **Wichtigster Punkt zuerst:** Es wurde **noch kein Code geschrieben**. Der
+> Plan ist mit dem Nutzer besprochen und angepasst, das ausdrückliche **OK zum
+> Plan steht aber noch aus**. Die nächste Sitzung fragt zuerst nach dem OK
+> (siehe Abschnitt 8) und beginnt erst dann mit Schritt 1 in Abschnitt 7.
+
+---
+
+## 1. Projekt und Nutzer
+
+- **Maturaarbeit:** KI-gestützte Dartwurfmaschine mit Federkatapult,
+  Pan-Tilt-Zielplattform mit Schrittmotoren und Arduino. Claude programmiert
+  den **Kamera-Teil**.
+- **Schwerpunkt der Arbeit** (Aussage des Nutzers): «mehr der Bau der Maschine
+  und wie die KI dazu funktioniert». Ein Methodenvergleich oder eine
+  ausführliche Messreihe ist **nicht erwünscht**. Erwünscht ist eine
+  verständliche Erklärung, wie die KI funktioniert.
+- **Der Nutzer hat kaum Programmiererfahrung.** Claude schreibt den ganzen
+  Code und trifft die technischen Entscheide, begründet sie aber kurz, damit
+  der Nutzer sie in der Arbeit erklären kann.
+- **Sprache:** Deutsch mit Schweizer Schreibweise (immer «ss», nie «ß»).
+  Code-Kommentare, Docstrings, Programmausgaben und Dokumentation auf Deutsch.
+  Bezeichner im Code englisch, weil alle Bibliotheken englisch sind.
+- **Arbeitsweise, die der Nutzer verlangt:**
+  - zuerst Plan zeigen, auf OK warten, dann Code schreiben
+  - jeden Schritt erklären, den der Nutzer selbst ausführen muss
+  - alles nachvollziehbar und dokumentierbar (fliesst in die Arbeit ein)
+  - ehrlich sagen, was ohne echte Kamera nicht geprüft ist und wo die
+    Genauigkeit an Grenzen stösst
+  - zu allen Bibliotheken, Datensätzen und Modellen Quelle und Lizenz nennen
+  - der Code muss sich ohne Hardware prüfen lassen
+  - es braucht eine Möglichkeit zu sehen, ob die Erkennung stimmt
+- **Repository:** `Veymont/Dartwurfmaschine`, zurzeit **privat**. Kann am Ende
+  öffentlich werden (Claude empfiehlt das wegen Nachvollziehbarkeit und
+  AGPL-Lizenz von YOLO, Pflicht ist es nicht).
+
+## 2. Ausgangslage
+
+| Thema | Stand |
+|---|---|
+| Entwicklungs-PC | Windows, RTX 4090, 64 GB DDR5, Intel i9-13900K. Hier wird entwickelt und trainiert. |
+| Maschinen-PC | später eventuell ein schwächerer Windows-Rechner **ohne** starke Grafikkarte. Die Erkennung muss dort schnell genug laufen. |
+| Software | Nichts ist vorinstalliert. Claude wählt Sprache, Werkzeuge und Bibliotheken und führt Schritt für Schritt durch die Einrichtung. |
+| Hardware | Maschine und Kamera sind noch nicht bereit. Getestet wird an der echten Hardware erst später. |
+| Kamera | USB-Webcam, Modell offen. Nichts auf ein bestimmtes Modell zuschneiden. Die Kamera kann **zwischen Sitzungen umgestellt** werden (z. B. Vorführung in der Schule) und **zwischen Würfen leicht verrutschen**. |
+| Dartscheibe | Elektronisches Softdart-Board **«Toledo-301» von Toy Place** (Kunststoffsegmente mit Löchern, keine Drahtspinne). Foto der Verpackung: [`docs/bilder/toledo-301-karton.jpg`](docs/bilder/toledo-301-karton.jpg). Masse noch unbekannt, der Nutzer misst später nach. |
+| Board-Elektronik | LCD-Anzeige, 3 AA-Batterien, laut Karton **kein Bluetooth, keine PC-Verbindung**. |
+| Darts | Softtip, 20 g, 157 mm lang. |
+| Im Board | Es steckt **immer nur ein Dart** im Board. |
+
+## 3. Ziele (vom Nutzer vorgegeben)
+
+1. Das Programm erkennt die Dartscheibe im Kamerabild selbstständig.
+2. Nach jedem Wurf bestimmt es, wo die Dartspitze steckt.
+3. Es arbeitet relativ: Der erste Wurf ist die Referenz. Ausgegeben wird die
+   Abweichung zwischen Treffer und Zielpunkt relativ zur Scheibe, in einer
+   Form, aus der später die Korrektur für den nächsten Wurf berechnet werden
+   kann. Der Zusammenhang zwischen Motorschritten und Verschiebung des
+   Treffers wird später durch Probewürfe ermittelt.
+4. Ohne absolute Masse: Abweichungen relativ zur erkannten Scheibe,
+   unabhängig von Kameraposition und Bildgrösse. Der Scheibendurchmesser ist
+   ein einstellbarer Wert, damit die Ergebnisse auch in mm ausgegeben werden
+   können.
+
+**Etappen:**
+- **Jetzt:** Einrichtung, Erkennung von Scheibe und Treffer, relative
+  Abweichung.
+- **Später (noch nicht bauen, aber die Struktur darauf auslegen):**
+  Umrechnung der Abweichung in eine Pan/Tilt-Korrektur und Übertragung an den
+  Arduino.
+
+## 4. Getroffene Entscheide und Begründungen
+
+### 4.1 Methode: nur Deep Learning
+
+- **Entscheid des Nutzers:** nur eine Methode, nämlich Deep Learning
+  («all in auf Methode A»). Eine klassische Methode (SIFT-Merkmalsabgleich für
+  die Scheibe, Differenzbild vorher/nachher für die Spitze) war vorgeschlagen,
+  wird aber **nicht gebaut**. Auf sie wird nur zurückgegriffen, wenn Deep
+  Learning nicht ausreicht.
+- **Folge für den Code:** Die Erkennung bekommt eine klare Schnittstelle
+  (z. B. eine Klasse `Detector`), damit eine andere Methode später ergänzt
+  werden kann, ohne den Rest umzubauen.
+- Claudes Einschätzung, dem Nutzer mitgeteilt: Für genau ein Board und einen
+  Dart wäre ein klassischer Weg ähnlich gut, aber **nicht klar besser**. Deep
+  Learning ist robuster gegen Licht- und Kamerawechsel und braucht kein Bild
+  der leeren Scheibe vor dem Wurf.
+
+### 4.2 Grundidee: alles in Scheibenkoordinaten
+
+Das ist der zentrale Entscheid. Er löst die Ziele 3 und 4 gleichzeitig.
+
+1. In **jedem** Bild erkennt das Modell **9 Referenzpunkte** der Scheibe.
+2. Aus diesen Punkten berechnet OpenCV eine **Homographie** (Umrechnung
+   Bildpixel → Scheibenebene, die Perspektive wird herausgerechnet). Mit
+   `cv.findHomography` und RANSAC, damit ein falsch erkannter oder verdeckter
+   Punkt nicht stört. Es braucht mindestens 4 sichtbare Punkte.
+3. Die Dartspitze wird in **normierte Scheibenkoordinaten** umgerechnet:
+   - Ursprung (0, 0) = Bullmitte
+   - **Radius 1 = Aussenkante des Doppelrings**
+   - x nach rechts, y nach oben, die 20 liegt oben (Sicht von vorne auf die
+     Scheibe)
+4. Umrechnung in mm: `mm = normierter Wert × Radius der Doppelring-Aussenkante
+   in mm`. Dieser Radius ist ein Wert in der Konfigurationsdatei, den der
+   Nutzer später nachmisst.
+
+**Begründung:**
+- *Ohne absolute Masse:* Die 8 Randpunkte liegen per Definition auf Radius 1
+  und sind nur über ihre Winkel festgelegt (Segmentgrenzen alle 18°). Für die
+  Hauptrechnung muss nichts gemessen werden.
+- *Kamera darf sich bewegen:* Die Scheibe wird bei jedem Wurf neu erkannt.
+  Verrutscht die Kamera, ändert sich nur die Homographie, die
+  Scheibenkoordinaten bleiben gleich.
+- *Wichtig:* Die Homographie gilt nur für Punkte **auf der Scheibenebene**.
+  Gemessen und annotiert wird deshalb der **Eintrittspunkt des Darts in die
+  Scheibe**, nicht die eigentliche Spitze (die steckt unsichtbar im Loch).
+
+### 4.3 Die 9 Referenzpunkte
+
+Winkel mathematisch (0° = rechts bei der 6, gegen den Uhrzeigersinn positiv),
+Scheibe von vorne gesehen. Reihenfolge der Segmente im Uhrzeigersinn ab oben:
+20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5.
+Die Segmentmitte der 20 liegt bei 90°, jedes Segment ist 18° breit.
+
+| Nr. | Punkt | Winkel | Radius (normiert) | Herkunft |
+|---|---|---|---|---|
+| 1 | Grenze 5/20 auf Doppelring-Aussenkante | 99° | 1 | DeepDarts |
+| 2 | Grenze 13/6 | 9° | 1 | DeepDarts |
+| 3 | Grenze 17/3 | −81° | 1 | DeepDarts |
+| 4 | Grenze 8/11 | −171° (= 189°) | 1 | DeepDarts |
+| 5 | Grenze 18/4 | 45° | 1 | zusätzlich |
+| 6 | Grenze 15/2 | −45° | 1 | zusätzlich |
+| 7 | Grenze 7/16 | −135° | 1 | zusätzlich |
+| 8 | Grenze 9/12 | 135° | 1 | zusätzlich |
+| 9 | Bullmitte | – | 0 | zusätzlich |
+
+**Begründung:** Die Punkte 1–4 entsprechen der DeepDarts-Konvention, damit
+dessen Labels direkt nutzbar sind. Die Punkte 5–9 machen die Homographie
+robuster, wenn der Dart einen Punkt verdeckt. Für DeepDarts-Bilder lassen
+sich die Punkte 5–9 **exakt** aus den 4 gelabelten Punkten berechnen
+(Homographie aus Punkten 1–4, dann die übrigen Punkte projizieren), weil sie
+nur über Winkel definiert sind. Annotationsaufwand dafür: null.
+
+*Vor dem Programmieren prüfen:* Die Winkel oben sind aus der
+Standard-Segmentfolge hergeleitet. Die genaue Reihenfolge und das Format der
+DeepDarts-Labels (vermutlich `labels.pkl`, normierte xy-Koordinaten im
+800×800-Ausschnitt) muss im Code des DeepDarts-Repositories
+(`dataloader.py`, `dataset/annotate.py`) nachgeprüft werden.
+
+### 4.4 Modell: YOLO26, «Keypoints als Objekte»
+
+- **Methode** aus dem DeepDarts-Paper (McNally et al., CVSports 2021): Jeder
+  Referenzpunkt und jede Dartspitze wird als winziges Objekt (kleine Box,
+  DeepDarts nutzt etwa 2,5 % der Bildgrösse) mit eigener Klasse erkannt.
+  Der Mittelpunkt der Box ist der Punkt.
+- **Klassen (10):** `cal_1` … `cal_8` (Randpunkte), `bull` (Bullmitte), `tip`
+  (Dart-Eintrittspunkt).
+- **Modell:** Ultralytics **YOLO26**, Detektionsvariante, Grösse n oder s.
+- **Begründung:** Methode wissenschaftlich publiziert und erprobt (DeepDarts:
+  94,7 % korrekte Punktzahl bei Frontalbildern, 84,0 % bei verschiedenen
+  Winkeln). 16'000 öffentlich gelabelte Bilder vorhanden. YOLO26 ist für
+  Einsteiger am einfachsten zu trainieren und lässt sich nach ONNX
+  exportieren.
+- **Verworfene Alternative:** Pose-Modell (Box um den ganzen Dart + Spitze als
+  Keypoint). Würde verdeckte Spitzen evtl. besser erschliessen, aber
+  DeepDarts-Labels enthalten keine Dart-Boxen. Mögliche Erweiterung, falls
+  die Spitzen ein Problem werden.
+- **Bildausschnitt:** Wie DeepDarts arbeitet das Modell auf einem
+  quadratischen Ausschnitt um die Scheibe, skaliert auf **800×800**. Den
+  Ausschnitt liefert die Scheibenerkennung des vorherigen Bildes oder ein
+  grober erster Durchgang auf dem verkleinerten Gesamtbild.
+- **Trainingshinweis:** Horizontales Spiegeln als Datenaugmentation
+  **ausschalten** (`fliplr=0`). Eine gespiegelte Dartscheibe ist keine echte
+  Dartscheibe, und die Punktklassen würden vertauscht.
+- **Training:** zuerst Vortraining auf DeepDarts, dann Nachtraining mit
+  eigenen Bildern. Auf der RTX 4090 geschätzt 0,5–2 h pro Training.
+
+### 4.5 Inferenz auf dem Maschinen-PC
+
+- Modell als **ONNX**-Datei exportieren und mit dem **DNN-Modul von OpenCV 5**
+  ausführen. **ONNX Runtime** als Reserve, falls OpenCV-DNN das Modell nicht
+  korrekt lädt. Im Code als austauschbares Backend.
+- **Begründung:** Auf dem Maschinen-PC braucht es dann weder PyTorch noch eine
+  Grafikkarte. Laut LearnOpenCV läuft YOLO26 (NMS-frei, ONNX-Ausgabe
+  `[1, 300, 6]`) im neuen DNN-Modul von OpenCV 5.
+- **Echtzeit ist nicht nötig:** Gerechnet wird einmal pro Wurf, wenn der Dart
+  ruhig steckt. Ziel: unter 0,5 s pro Auswertung auf einem gewöhnlichen
+  Prozessor. Ein Messskript (`benchmark`) gehört dazu.
+
+### 4.6 Software
+
+| Werkzeug | Version (geprüft am 4.10.2026) | Lizenz | Wozu |
+|---|---|---|---|
+| Python | **3.12** | PSF | Alle nötigen Pakete laufen damit stabil. |
+| uv (Astral) | aktuell | MIT / Apache-2.0 | Installiert Python und Pakete in festgehaltenen Versionen (`pyproject.toml` + `uv.lock`). Ein Befehl (`uv sync`) genügt, einfach für Einsteiger und reproduzierbar. |
+| opencv-python | **5.0.0.93** | Apache-2.0 | Kamera, Bildverarbeitung, Homographie, Inferenz. Wunsch des Nutzers. Wheel `cp37-abi3-win_amd64` vorhanden. |
+| numpy | aktuell | BSD-3 | Rechnen |
+| onnxruntime | **1.30.0** | MIT | Reserve für die Inferenz (Wheels cp311–cp314 für Windows) |
+| PyYAML | aktuell | MIT | Konfigurationsdatei |
+| matplotlib | aktuell | PSF-basiert | Diagramme |
+| pytest | aktuell | MIT | automatische Tests |
+| *nur Training:* ultralytics | **8.4.172** | **AGPL-3.0** | Training YOLO26. Abhängigkeit `opencv-python>=4.7.0`, also mit OpenCV 5 verträglich. |
+| *nur Training:* torch (CUDA) | **2.14.1** | BSD-3 | Training auf der RTX 4090. Mit uv über den PyTorch-CUDA-Index installieren (`[tool.uv.sources]`). |
+| Git for Windows | aktuell | GPL-2.0 | Versionsverwaltung |
+| VS Code + Python-Erweiterung | aktuell | MIT / Microsoft | Editor |
+
+- **Laufzeit- und Trainingspakete trennen** (z. B. optionale Abhängigkeitsgruppe
+  `train`). Der Maschinen-PC installiert nur den schlanken Laufzeitteil.
+- **AGPL-3.0 von Ultralytics:** Für ein Schulprojekt unproblematisch. Die Lizenz
+  verlangt das Offenlegen des Quellcodes nur bei Weitergabe des Programms.
+
+### 4.7 Ausgabe pro Wurf (Antwort auf die Frage des Nutzers «wie würdest du es machen?»)
+
+Pro Wurf *n*:
+
+1. **Treffer** *pₙ*: Position in Scheibenkoordinaten, normiert und in mm, dazu
+   Radius/Winkel und das Feld (z. B. `T20`).
+2. **Abweichung zum Ziel** *dₙ = pₙ − Ziel*. Der Zielpunkt ist einstellbar
+   (Standard Bullmitte, auch per Feldname wie `T20` angebbar). Daraus wird
+   später die **Korrektur** berechnet («wohin»).
+3. **Verschiebung zum Referenzwurf** *pₙ − p₁* (der erste Wurf ist die
+   Referenz). Daraus wird später mit Probewürfen bestimmt, **wie viele mm ein
+   Motorschritt ausmacht** («wie stark»). Beispiel: Wurf 1, dann 100 Schritte
+   Pan, Wurf 2, die Verschiebung ergibt mm pro Schritt.
+
+- Alle Werte in einer **CSV-Datei pro Sitzung**, dazu pro Wurf ein
+  **Kontrollbild**.
+- Diese Ausgabe ist dem Nutzer so vorgeschlagen, eine ausdrückliche
+  Bestätigung fehlt noch (Teil des ausstehenden OK).
+
+### 4.8 Vorbereitung für später (nur Schnittstellen, nicht bauen)
+
+- `correction.py`: geplante Rechnung *Schrittänderung = A⁻¹ · Abweichung*. A ist
+  eine 2×2-Matrix, die aus den Probewürfen mit der Methode der kleinsten
+  Quadrate geschätzt wird.
+- `arduino.py`: serielle Verbindung mit pyserial (BSD-3).
+
+### 4.9 Prüfen ohne Hardware und Sichtkontrolle
+
+1. **Virtuelle Kamera** (`synthetic.py`): zeichnet eine Softdart-Scheibe mit
+   Lochraster im Stil des Toledo-301 und einen 3D-Dart mit bekannter
+   Spitzenposition. Projektion über ein Lochkameramodell aus zufälligen
+   Kamerapositionen, mit Rauschen, Unschärfe, Lichtänderungen und leichtem
+   Verrutschen. Die richtige Lösung ist bekannt, der Fehler lässt sich exakt
+   messen. Testet Geometrie, Homographie, Koordinaten und Ausgabe. Ein
+   echtes Modell lässt sich damit **nicht** sinnvoll bewerten.
+2. **Automatische Tests (pytest)** für Geometrie, Felderzuordnung,
+   Abweichungsrechnung, Sitzungslogik und Konfiguration. Zusätzlich
+   **GitHub Actions auf `windows-latest`**, damit sicher ist, dass alles unter
+   Windows läuft. Das Gratis-Kontingent für private Repositories reicht dafür.
+3. **Echte Fotos:** den Deep-Learning-Teil mit dem Testteil von DeepDarts
+   prüfen (echte Kamerabilder mit richtigen Labels, aber Steeldart).
+4. **Sichtkontrolle:** Das Programm zeichnet das **berechnete Scheibenraster
+   (Ringe und Segmentlinien) zurück ins Kamerabild**. Liegen die Linien auf der
+   echten Scheibe, stimmt die Scheibenerkennung. Daneben eine entzerrte
+   Draufsicht mit Treffer, Ziel, Referenz und Abweichungspfeil. Alles wird als
+   Bild gespeichert und ist direkt für die Arbeit verwendbar.
+5. **Bildquellen umschaltbar:** Webcam, Videodatei, Bildordner, synthetisch.
+   Das übrige Programm merkt keinen Unterschied.
+
+### 4.10 Trefferanzeige des Boards als Kontrolle
+
+- Nutzbar als **Plausibilitätsprüfung**, aber nur durch **Abtippen**, weil das
+  Toledo-301 keine PC-Verbindung hat.
+- Das LCD zeigt vermutlich die **Punktzahl** (z. B. «18»), nicht das Feld.
+  «18» kann S18, D9 oder T6 sein. Das Programm prüft deshalb, ob die getippte
+  Punktzahl zum erkannten Feld passt.
+- Nahe an Segmentgrenzen ist ein Unterschied nicht unbedingt ein Fehler. Darum
+  den Abstand zur nächsten Grenze mitprotokollieren.
+- Für die Felderzuordnung braucht es die Ringradien des Boards (Triple,
+  Single-Bull usw.) als einstellbare Verhältnisse. Bis zur Messung
+  Standardwerte verwenden.
+
+## 5. Datensätze und eigene Bilder
+
+### 5.1 DeepDarts-Datensatz
+
+- [IEEE DataPort, DOI 10.21227/05e7-xs69](https://ieee-dataport.org/open-access/deepdarts-dataset):
+  16'050 Bilder, 2 Teile. D1: 15'000 Smartphone-Bilder frontal. D2: ca. 830
+  bis 1050 Bilder aus verschiedenen Winkeln (DSLR). Dateien `images.zip` oder
+  bereits zugeschnitten `cropped_images.zip` (800×800), dazu `models.zip`.
+- **Lizenz:** Der Datensatz ist als Open Access markiert, Datensätze auf IEEE
+  DataPort stehen laut IEEE unter **CC BY 4.0**. Die Seite konnte aus der
+  Cloud-Sitzung nicht geöffnet werden. **Der Nutzer soll die Lizenz beim
+  Download bestätigen.** Vermutlich ist ein kostenloses IEEE-Konto nötig.
+- **Code von DeepDarts** ([wmcnally/deep-darts](https://github.com/wmcnally/deep-darts)):
+  **keine Lizenzdatei**, TensorFlow mit Python 3.7. Nicht übernehmen, nur die
+  Methode verwenden und das Paper zitieren. Den Code nur lesen, um das
+  Labelformat zu verstehen.
+
+### 5.2 Übertragbarkeit auf das Toledo-301 (aus dem Verpackungsfoto)
+
+| Merkmal | Toledo-301 | Steeldart (DeepDarts) | Folge |
+|---|---|---|---|
+| Farben | schwarz/creme, Doppel/Triple rot/grün, Bull grün/rot | gleich | gut übertragbar |
+| Zahlenfolge | Standard, 20 oben | gleich | Referenzpunkte vorhanden |
+| Aussenkante Doppelring | klar sichtbar | klar sichtbar | gute Referenzpunkte |
+| Oberfläche | Lochraster, breite schwarze Stege | glatt, dünner Draht | Unterschied |
+| Darts | Softtip, Kunststoffspitze | Stahlspitze | Unterschied, vor allem bei der Spitze |
+
+**Erwartung (dem Nutzer so gesagt):** Die Scheibe wird vermutlich schon ohne
+eigene Bilder einigermassen erkannt. Bei der Dartspitze ist es unsicherer.
+Eigene Bilder sind trotzdem nötig, ganz ohne würde Claude nicht starten.
+
+**Auffälligkeit:** Auf dem Verpackungsfoto sieht der untere Bereich bei 19, 3
+und 17 verzerrt aus (andere Fluchtlinien, wie ein eingesetzter Keil).
+Vermutlich nur die Grafik der Verpackung. Mit Fotos des echten Boards
+überprüfen.
+
+### 5.3 Eigene Bilder (reduzierter Plan, vom Nutzer gewünscht)
+
+Der Nutzer hat keine Zeit für ca. 700 Würfe. Vereinbart ist ein gestuftes
+Vorgehen: zuerst messen, dann entscheiden.
+
+| Stufe | Würfe | Zeit (geschätzt) | Zweck |
+|---|---|---|---|
+| 0. Schnelltest | ca. 20 | 15 min | DeepDarts-Modell ohne Nachtraining auf dem Toledo-301 testen. Entscheidet, wie viel nachtrainiert werden muss. |
+| 1. Nachtrainieren | 50–150 (in 3–5 Kamerapositionen) | ca. 1 h werfen + 20 min annotieren | Normalfall. Bei gutem Schnelltest eher 50–100. |
+| 2. Testsatz | ca. 40, eigene Sitzung | 20 min | Wie genau misst die Kamera? Nur eine Zahl, z. B. «± 4 mm». Bei diesen Würfen die Board-Anzeige abtippen. |
+| später | Würfe der Maschine | – | Fallen bei den Probewürfen ohnehin an, werden automatisch zu Trainingsdaten. |
+
+**Aufwand klein halten:**
+- Die Scheibenpunkte werden **nur einmal pro Kameraposition** angeklickt.
+  Solange die Kamera steht, gelten sie für alle Würfe der Sitzung.
+- Die **Dartspitze schlägt das Modell vor**, der Nutzer bestätigt mit Enter
+  oder korrigiert mit einem Klick.
+- Eigenes, kleines **Annotationswerkzeug** mit OpenCV-Fenster (kein Konto,
+  Daten bleiben lokal).
+- **Aufnahmeprogramm:** Live-Bild, nach jedem Wurf eine Taste drücken, Bild wird
+  gespeichert. Optional die Anzeige des Boards eintippen.
+
+**Abwechslung bei der Aufnahme:** Kamerapositionen links, rechts, hoch, tief,
+nah, fern, bis ca. 45° schräg. Verschiedenes Licht (Tageslicht, Lampe,
+dunkel). Treffer über die ganze Scheibe verteilt. Testsatz nie zum
+Trainieren verwenden.
+
+**Webcam-Kriterien** (ohne bestimmtes Modell): mindestens 1080p, Fokus und
+Belichtung möglichst manuell einstellbar, kein Fischauge (Blickwinkel
+höchstens ca. 80°). Empfohlene Position für den Anfang: seitlich, leicht
+erhöht, 30–45° schräg.
+
+**Schon jetzt möglich:** Handyfotos des echten Boards (frontal und schräg, je
+mit steckendem Dart) helfen für den Schnelltest und um die Auffälligkeit aus
+5.2 zu klären.
+
+## 6. Geplante Projektstruktur
+
+```
+pyproject.toml, uv.lock
+config/standard.yaml          Einstellungen (Radius in mm, Ringverhältnisse,
+                              Ziel, Kamera, Modellpfad, Backend …)
+src/dartvision/
+  geometry.py                 Scheibenmodell, Referenzpunkte, Koordinaten,
+                              Felder, Homographie
+  camera.py                   Bildquellen (Webcam, Datei, Ordner, synthetisch)
+  detector.py                 Schnittstelle der Erkennung
+  detect_dl.py                YOLO26-Inferenz (OpenCV-DNN / ONNX Runtime)
+  measure.py                  Bild → Treffer in Scheibenkoordinaten
+  session.py                  Referenz, Ziel, Abweichungen, CSV-Protokoll
+  overlay.py                  Kontrollbilder (Raster im Kamerabild, Draufsicht)
+  synthetic.py                virtuelle Kamera
+  correction.py, arduino.py   nur Platzhalter für später
+Befehle (z. B. `uv run dart …`): live | aufnehmen | annotieren | datensatz |
+                              trainieren | exportieren | auswerten | benchmark
+tests/
+docs/
+  Einrichtung.md              Schritt für Schritt für Windows, inkl. NVIDIA-Treiber
+  So-funktioniert-die-KI.md   verständliche Erklärung für die Arbeit
+  Datenaufnahme.md            Anleitung Aufnahme und Annotation
+  Grenzen.md                  was ungeprüft ist, Genauigkeitsgrenzen
+  Quellen.md                  Quellen und Lizenzen
+  Plan.md                     der Plan (aus diesem Dokument)
+  bilder/toledo-301-karton.jpg
+```
+
+## 7. Erledigt und nächste Schritte
+
+### Erledigt
+
+- Recherche: OpenCV 5, YOLO26, DeepDarts, weitere Projekte, Lizenzen,
+  Paketversionen.
+- Plan erstellt und zweimal nach Rückmeldung angepasst (nur Deep Learning,
+  weniger eigene Bilder, kein Methodenvergleich).
+- Board identifiziert (Toledo-301), Verpackungsfoto liegt im Repository.
+- Diese Übergabedatei.
+
+### Noch nicht erledigt
+
+- **Kein Code**, keine `pyproject.toml`, keine Dokumentation ausser dieser
+  Datei.
+
+### Nächste Schritte (nach dem OK des Nutzers)
+
+1. **Claude:** `docs/Plan.md` aus diesem Dokument ableiten. Grundgerüst mit uv
+   (`pyproject.toml`, Gruppen Laufzeit/Training/Test), `config/standard.yaml`,
+   `geometry.py`, `synthetic.py`, `session.py`, `overlay.py`, Tests,
+   GitHub-Actions-Workflow für Windows. Ein Demo-Befehl mit der virtuellen
+   Kamera, damit der Nutzer sofort etwas sieht.
+2. **Claude:** `docs/Einrichtung.md`. **Nutzer:** Git, VS Code, uv,
+   NVIDIA-Treiber installieren, Repository klonen, `uv sync`, Tests und Demo
+   laufen lassen.
+3. **Claude:** Deep-Learning-Teil: Umwandlung DeepDarts → YOLO-Format (mit den
+   berechneten Punkten 5–9), Trainings- und Exportskript, `detect_dl.py`,
+   Aufnahme- und Annotationswerkzeug, Benchmark. **Nutzer:** DeepDarts
+   herunterladen (Lizenz prüfen), erstes Training auf der RTX 4090.
+4. **Nutzer:** Schnelltest mit ca. 20 Würfen, danach je nach Ergebnis 50–150
+   eigene Würfe aufnehmen und annotieren. **Claude:** Nachtrainieren
+   begleiten.
+5. Testsatz (ca. 40 Würfe), eine Genauigkeitszahl, Messung der Laufzeit auf dem
+   schwächeren PC.
+6. Später: Korrektur und Arduino.
+
+## 8. Offene Fragen an den Nutzer
+
+1. **OK zum Plan?** (zwingend vor dem ersten Code)
+2. **Ausgabe pro Wurf** wie in 4.7 (Treffer, Abweichung zum Ziel, Verschiebung
+   zum ersten Wurf) einverstanden? Standardziel Bullmitte in Ordnung?
+3. **Fotos des echten Boards** (frontal und schräg, mit steckendem Dart),
+   sobald es ausgepackt ist und hängt.
+4. **Masse des Boards** nachmessen: Durchmesser der Doppelring-Aussenkante,
+   wenn möglich auch Triple-Ring, Single-Bull, Bull (für mm-Ausgabe und
+   Felderzuordnung).
+5. **Was zeigt das LCD nach einem Wurf?** Nur die Punktzahl oder auch das Feld
+   (Single/Double/Triple)?
+6. **DeepDarts-Lizenz** beim Download bestätigen (CC BY 4.0?).
+7. **Repository** am Ende öffentlich machen? (Empfehlung ja, Entscheid beim
+   Nutzer, nicht dringend.)
+
+## 9. Ehrliche Grenzen (dem Nutzer so mitgeteilt)
+
+**Ohne echte Kamera nicht prüfbar:**
+- wie gut das Modell auf dem Toledo-301 funktioniert
+- Autofokus und automatische Belichtung der Webcam
+- Linsenverzerrung
+- Timing (wann der Dart wirklich ruhig steckt)
+- Vibrationen der Maschine
+
+**Grenzen der Genauigkeit (Schätzungen, nicht gemessen):**
+- Bei 1080p etwa 0,5–0,8 mm pro Pixel auf der Scheibe. Punktfehler des Modells
+  typisch 1–3 Pixel, dazu Homographiefehler. Realistisch **etwa 2–5 mm**.
+- Schräge Kameras verschlechtern die Auflösung in einer Richtung.
+- Linsenverzerrung billiger Webcams kann einige mm ausmachen. Falls nötig, eine
+  Kamerakalibrierung mit ausgedrucktem Schachbrettmuster ergänzen
+  (`cv.calibrateCamera`).
+- Wenn der Dart seinen eigenen Eintrittspunkt verdeckt, wird der Fehler
+  grösser. Kameraposition wichtig.
+- Softtip-Darts stecken in Löchern. Der Trefferort ist auf das Lochraster
+  «gerundet» (einige mm). Feiner zu messen hat physikalisch keinen Sinn.
+- Die mm-Werte sind nur so genau wie der gemessene Radius. Die normierten
+  Werte betrifft das nicht.
+- Die Streuung der Maschine ist vermutlich grösser als der Messfehler.
+
+## 10. Quellen
+
+- OpenCV 5.0.0: [Release](https://github.com/opencv/opencv/releases/tag/5.0.0),
+  [Übersicht](https://opencv.org/opencv-5/),
+  [YOLO in OpenCV 5 (Doku)](https://docs.opencv.org/5.0/tutorials/dnn/dnn_yolo/dnn_yolo.html),
+  [OpenCV 5 + YOLO26 (LearnOpenCV)](https://learnopencv.com/opencv-5-cpp-object-detection-yolo26/).
+  Lizenz Apache-2.0.
+- Ultralytics YOLO26: [GitHub](https://github.com/ultralytics/yolo26),
+  [ultralytics](https://github.com/ultralytics/ultralytics). Lizenz AGPL-3.0.
+- DeepDarts: McNally, Walters, Vats, Wong, McPhee: «DeepDarts: Modeling
+  Keypoints as Objects for Automatic Scorekeeping in Darts using a Single
+  Camera», CVSports 2021, [arXiv 2105.09880](https://arxiv.org/abs/2105.09880).
+  [Datensatz](https://ieee-dataport.org/open-access/deepdarts-dataset)
+  (DOI 10.21227/05e7-xs69), [Code](https://github.com/wmcnally/deep-darts)
+  (ohne Lizenz), [IEEE DataPort zu Lizenzen](https://ieee-dataport.org/node/736).
+- Weitere Projekte, nur als Referenz, nicht verwendet:
+  [dart-sense](https://github.com/bnww/dart-sense) (CC BY-NC 4.0,
+  «non-distributable», YOLOv8 mit denselben 4 Referenzpunkten),
+  [Scored](https://github.com/Der-Penz/Scored) (unfertig),
+  [SmartDart](https://github.com/Nick-Hageman/SmartDart).
+- Board: Verpackungsfoto im Repository. Online als «Carromco Toledo-301»
+  gelistet, z. B. [billiger.de](https://www.billiger.de/pricelist/4564987740-carromco-toledo-301-elektronische-dartscheibe-inkl-6-softdarts).
