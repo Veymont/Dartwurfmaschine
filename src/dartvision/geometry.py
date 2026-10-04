@@ -29,13 +29,14 @@ SEGMENTS: tuple[int, ...] = (20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8
 SEGMENT_WIDTH_DEG = 18.0
 
 # Winkel der 8 Randpunkte. Alle liegen auf der Aussenkante des Doppelrings
-# (Radius 1) genau auf einer Segmentgrenze. cal_1 bis cal_4 entsprechen der
-# Konvention von DeepDarts, cal_5 bis cal_8 sind zusätzliche Punkte.
+# (Radius 1) genau auf einer Segmentgrenze. cal_1 bis cal_4 entsprechen in Lage und
+# Reihenfolge den Punkten von DeepDarts (geprüft in dataset/annotate.py, Funktion
+# transform), cal_5 bis cal_8 sind zusätzliche Punkte.
 REFERENCE_ANGLES_DEG: dict[str, float] = {
-    "cal_1": 99.0,    # Grenze 5/20
-    "cal_2": 9.0,     # Grenze 13/6
-    "cal_3": -81.0,   # Grenze 17/3
-    "cal_4": -171.0,  # Grenze 8/11
+    "cal_1": 99.0,    # Grenze 5/20 (oben)
+    "cal_2": -81.0,   # Grenze 17/3 (unten)
+    "cal_3": -171.0,  # Grenze 8/11 (links)
+    "cal_4": 9.0,     # Grenze 13/6 (rechts)
     "cal_5": 45.0,    # Grenze 18/4
     "cal_6": -45.0,   # Grenze 15/2
     "cal_7": -135.0,  # Grenze 7/16

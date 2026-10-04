@@ -19,7 +19,7 @@ def at(radius, angle_deg):
 
 def test_reference_points_lie_on_segment_boundaries():
     # Die 8 Randpunkte liegen auf Radius 1, genau zwischen zwei Segmenten.
-    expected = {"cal_1": (5, 20), "cal_2": (13, 6), "cal_3": (17, 3), "cal_4": (8, 11),
+    expected = {"cal_1": (5, 20), "cal_2": (17, 3), "cal_3": (8, 11), "cal_4": (13, 6),
                 "cal_5": (18, 4), "cal_6": (15, 2), "cal_7": (7, 16), "cal_8": (9, 12)}
     for name, (left, right) in expected.items():
         x, y = REFERENCE_POINTS[name]

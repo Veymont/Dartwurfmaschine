@@ -132,9 +132,9 @@ Die Segmentmitte der 20 liegt bei 90°, jedes Segment ist 18° breit.
 | Nr. | Punkt | Winkel | Radius (normiert) | Herkunft |
 |---|---|---|---|---|
 | 1 | Grenze 5/20 auf Doppelring-Aussenkante | 99° | 1 | DeepDarts |
-| 2 | Grenze 13/6 | 9° | 1 | DeepDarts |
-| 3 | Grenze 17/3 | −81° | 1 | DeepDarts |
-| 4 | Grenze 8/11 | −171° (= 189°) | 1 | DeepDarts |
+| 2 | Grenze 17/3 | −81° | 1 | DeepDarts |
+| 3 | Grenze 8/11 | −171° (= 189°) | 1 | DeepDarts |
+| 4 | Grenze 13/6 | 9° | 1 | DeepDarts |
 | 5 | Grenze 18/4 | 45° | 1 | zusätzlich |
 | 6 | Grenze 15/2 | −45° | 1 | zusätzlich |
 | 7 | Grenze 7/16 | −135° | 1 | zusätzlich |
