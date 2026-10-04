@@ -87,5 +87,6 @@ def export_onnx(weights: Path, target: Path | None = None, imgsz: int = 800) -> 
     exported = Path(model.export(format="onnx", imgsz=imgsz, dynamic=False, simplify=False, nms=False))
     target = target or MODELS_DIR / "dartvision.onnx"
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(exported, target)
+    if exported.resolve() != target.resolve():
+        shutil.copy2(exported, target)
     return target

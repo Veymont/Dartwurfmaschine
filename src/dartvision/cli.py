@@ -218,7 +218,7 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     images = _image_list(args.bilder, args.anzahl)
     out = config.output_dir / f"auswertung_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"
     print(f"Werte {len(images)} Bilder aus mit {config.model.path.name} ({config.model.backend}, "
-          f"{'ein' if args.ein_durchgang else 'zwei'} Durchgänge) ...")
+          f"{'ein Durchgang' if args.ein_durchgang else 'zwei Durchgänge'}) ...")
     s = evaluate(detector, images, config, args.radius_mm, out).summary()
     print(f"Scheibe erkannt:            {s['scheibe_erkannt_prozent']:.1f} %")
     print(f"Fehler Referenzpunkte:      {s['referenzpunkt_fehler_px_mittel']:.2f} Pixel im Mittel")
@@ -268,7 +268,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
                 det.detect(f)
                 times.append(time.perf_counter() - start)
             t = np.array(times) * 1000
-            print(f"  {backend:<12} {'zwei' if two_pass else 'ein '} Durchgänge: Mittel {t.mean():6.0f} ms, "
+            print(f"  {backend:<12} {'zwei Durchgänge' if two_pass else 'ein Durchgang  '}: Mittel {t.mean():6.0f} ms, "
                   f"Median {np.median(t):6.0f} ms, langsamstes {t.max():6.0f} ms")
     print("Ziel: unter 500 ms pro Auswertung.")
     return 0
