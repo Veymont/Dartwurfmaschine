@@ -109,7 +109,7 @@ drücken und die Punkte neu anklicken.
 
 ## 4. Eigenen Datensatz erstellen und nachtrainieren
 
-Das erledigt Claude. Zur Nachvollziehbarkeit die Befehle:
+Das lasse ich Claude erledigen. Zur Nachvollziehbarkeit die Befehle:
 
 ```powershell
 uv run python -m dartvision datensatz --eigene daten\eigene\sitzung1 daten\eigene\sitzung2 --mit-deepdarts

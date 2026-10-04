@@ -18,7 +18,7 @@ PowerShell-Fenster öffnen, damit Windows das Programm findet.
 | Projektpakete | OpenCV, NumPy usw. | `uv sync` im Projektordner |
 | NVIDIA-Treiber | nur Entwicklungs-PC, für das Training auf der Grafikkarte | <https://www.nvidia.com/drivers> |
 | VS Code (freiwillig) | Code und Bilder bequem anschauen | `winget install --id=Microsoft.VisualStudioCode -e` |
-| GitHub CLI `gh` (nur Entwicklungs-PC) | Claude liest damit die Ergebnisse der Tests auf GitHub | `winget install --id=GitHub.cli -e`, danach `gh auth login --web` |
+| GitHub CLI `gh` (nur Entwicklungs-PC) | damit liest Claude die Ergebnisse der Tests auf GitHub | `winget install --id=GitHub.cli -e`, danach `gh auth login --web` |
 
 ## Schritt für Schritt
 
@@ -141,9 +141,9 @@ PC und erfordert keine Änderung an den Sicherheitseinstellungen.
 
 **Speicherort von Python bei Claude-Sitzungen.** Die Claude-App leitet
 Schreibzugriffe auf `AppData` in einen eigenen, versteckten Ordner um. Damit
-Python für die Claude-App und für das normale Terminal am selben Ort liegt,
-hat Claude Python nach `C:\Users\mr_st\.uv\python` installiert. Die
-Umgebung `.venv` des Projekts verweist dorthin. Für die eigene Arbeit im
+Python für die Claude-App und für mein normales Terminal am selben Ort
+liegt, ist Python unter `C:\Users\mr_st\.uv\python` installiert. Die
+Umgebung `.venv` des Projekts verweist dorthin. Für meine eigene Arbeit im
 Terminal spielt das keine Rolle. Neue Claude-Sitzungen setzen vor jedem
 uv-Befehl:
 

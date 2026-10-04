@@ -1,6 +1,6 @@
 # So funktioniert die KI
 
-Diese Erklärung ist für die Maturaarbeit geschrieben. Sie beschreibt, was die
+Diese Erklärung ist für meine Maturaarbeit geschrieben. Sie beschreibt, was die
 KI im Kamera-Teil macht, wie sie gelernt hat und wie aus ihrem Ergebnis die
 Abweichung eines Wurfs wird.
 

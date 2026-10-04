@@ -66,8 +66,8 @@ werden sie durch eigene Messungen ersetzt.
 **DeepDarts-Datensatz:** W. McNally, P. Walters, K. Vats, A. Wong,
 J. McPhee: «DeepDarts Dataset», IEEE DataPort 2021,
 [DOI 10.21227/05e7-xs69](https://ieee-dataport.org/open-access/deepdarts-dataset).
-Lizenz **CC BY 4.0** (Angabe in den Metadaten der Seite, Bestätigung durch den
-Nutzer beim Download ausstehend). Verwendet: `cropped_images.zip` (16'050
+Lizenz **CC BY 4.0** (Angabe in den Metadaten der Seite, meine Bestätigung
+auf der Seite steht noch aus). Verwendet: `cropped_images.zip` (16'050
 Bilder, 800×800) und `labels_pkl.zip`. Aufteilung in Training, Validierung
 und Test nach den Ordnern aus `dataloader.py` des DeepDarts-Codes.
 

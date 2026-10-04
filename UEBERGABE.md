@@ -25,6 +25,13 @@ Sitzung ohne den Gesprächsverlauf weiterarbeiten kann.
 - **Der Nutzer hat kaum Programmiererfahrung.** Claude schreibt den ganzen
   Code und trifft die technischen Entscheide, begründet sie aber kurz, damit
   der Nutzer sie in der Arbeit erklären kann.
+- **Perspektive der Dokumentation (Wunsch des Nutzers, 4.10.2026):** README
+  und alles unter `docs/` aus der Sicht des Nutzers schreiben («ich», «mein
+  Board»), nie «der Nutzer». Claude erscheint dort nur als Werkzeug («das
+  lasse ich Claude erledigen»). Ganz oben in der README steht der Hinweis,
+  dass das Projekt vibe-coded ist (Code und Doku von Claude). Diesen Hinweis
+  nie entfernen oder abschwächen. Diese Übergabedatei bleibt eine Übergabe an
+  Claude-Sitzungen und spricht deshalb weiterhin vom «Nutzer».
 - **Sprache:** Deutsch mit Schweizer Schreibweise (immer «ss», nie «ß»).
   Code-Kommentare, Docstrings, Programmausgaben und Dokumentation auf Deutsch.
   Bezeichner im Code englisch, weil alle Bibliotheken englisch sind.

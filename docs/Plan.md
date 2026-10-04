@@ -1,8 +1,8 @@
 # Plan: Kamera-Teil der Dartwurfmaschine
 
 Kurzfassung des Plans. Die ausführliche Fassung mit allen Begründungen steht
-in [`UEBERGABE.md`](../UEBERGABE.md), Abschnitt 4. Vom Nutzer bestätigt am
-4. Oktober 2026.
+in [`UEBERGABE.md`](../UEBERGABE.md), Abschnitt 4. Ich habe den Plan am
+4. Oktober 2026 freigegeben.
 
 ## Ziele
 
@@ -36,14 +36,17 @@ in eine Pan/Tilt-Korrektur und Übertragung an den Arduino.
 
 ## Etappen
 
-| Nr. | Was | Wer | Stand |
+Den Code schreibt die KI Claude (vibe coding, siehe README). Die Spalte
+«Was ich selbst mache» zeigt meinen Teil.
+
+| Nr. | Was | Was ich selbst mache | Stand |
 |---|---|---|---|
-| 1 | Grundgerüst, Geometrie, virtuelle Kamera, Sitzung, Kontrollbilder, Tests, Demo | Claude | erledigt |
-| 2 | Einrichtung auf dem Entwicklungs-PC | Claude, Nutzer bestätigt | erledigt |
-| 3 | KI-Teil: DeepDarts ins YOLO-Format umwandeln, Training, Export nach ONNX, Inferenz mit OpenCV, Aufnahme- und Annotationswerkzeug, Benchmark | Claude, Nutzer lädt DeepDarts herunter | offen |
-| 4 | Schnelltest mit ca. 20 Würfen, danach 50–150 eigene Würfe, Nachtraining | Nutzer und Claude | offen |
-| 5 | Testsatz (ca. 40 Würfe): eine Genauigkeitszahl, Laufzeit auf dem Maschinen-PC | Nutzer und Claude | offen |
-| 6 | Korrektur und Arduino | später | offen |
+| 1 | Grundgerüst, Geometrie, virtuelle Kamera, Sitzung, Kontrollbilder, Tests, Demo | Plan freigeben, Demo prüfen | erledigt |
+| 2 | Einrichtung auf dem Entwicklungs-PC | Installationen freigeben | erledigt |
+| 3 | KI-Teil: DeepDarts ins YOLO-Format umwandeln, Training, Export nach ONNX, Inferenz mit OpenCV, Aufnahme- und Annotationswerkzeug, Benchmark | DeepDarts herunterladen, Ergebnisse prüfen | in Arbeit |
+| 4 | Schnelltest mit ca. 20 Würfen, danach 50–150 eigene Würfe, Nachtraining | Würfe aufnehmen und annotieren | offen |
+| 5 | Testsatz (ca. 40 Würfe): eine Genauigkeitszahl, Laufzeit auf dem Maschinen-PC | Testwürfe, Board-Anzeige abtippen | offen |
+| 6 | Korrektur und Arduino | Maschine, Probewürfe | später |
 
 ## Projektstruktur
 
