@@ -148,11 +148,14 @@ sich die Punkte 5–9 **exakt** aus den 4 gelabelten Punkten berechnen
 (Homographie aus Punkten 1–4, dann die übrigen Punkte projizieren), weil sie
 nur über Winkel definiert sind. Annotationsaufwand dafür: null.
 
-*Vor dem Programmieren prüfen:* Die Winkel oben sind aus der
-Standard-Segmentfolge hergeleitet. Die genaue Reihenfolge und das Format der
-DeepDarts-Labels (vermutlich `labels.pkl`, normierte xy-Koordinaten im
-800×800-Ausschnitt) muss im Code des DeepDarts-Repositories
-(`dataloader.py`, `dataset/annotate.py`) nachgeprüft werden.
+*Geprüft am 4.10.2026:* Im DeepDarts-Code (`dataset/annotate.py`, Funktion
+`transform`) und an der mittleren Lage der Punkte in allen 16'050 Labels:
+Die Reihenfolge in `labels.pkl` ist 5/20, 17/3, 8/11, 13/6 (oben, unten,
+links, rechts). Die Tabelle oben ist entsprechend korrigiert (ursprünglich
+vermutet: 5/20, 13/6, 17/3, 8/11). Format: `labels.pkl` ist eine
+pandas-Tabelle mit den Spalten `img_folder`, `img_name`, `bbox` (Ausschnitt im
+Originalbild, y0 y1 x0 x1) und `xy` (4 Referenzpunkte, dann 0 bis 3
+Dartspitzen, relativ zum 800×800-Ausschnitt, Werte 0 bis 1).
 
 ### 4.4 Modell: YOLO26, «Keypoints als Objekte»
 
@@ -573,11 +576,37 @@ funktioniert.
 - **Text in Bildern** nur ASCII (ae, oe, ue), weil OpenCV nichts anderes
   zeichnen kann.
 
-### Vor Etappe 3 prüfen
+### Etappe 3: Stand und Entscheide (4.10.2026)
 
-- Labelformat und Punktreihenfolge von DeepDarts im Code nachprüfen
-  (`dataloader.py`, `dataset/annotate.py`), siehe 4.3.
-- Passenden PyTorch-CUDA-Index für torch 2.14.1 bestimmen
-  (download.pytorch.org) und in `pyproject.toml` über `[tool.uv.sources]`
-  eintragen, in einer eigenen Abhängigkeitsgruppe `train`, die GitHub
-  Actions nicht installiert.
+- **Trainingspakete** in der Gruppe `train` (PyTorch 2.14.1 mit CUDA 13.0
+  über den Index `pytorch-cu130`, torchvision 0.29.1, Ultralytics 8.4.173,
+  onnx, pandas). Installieren mit `uv sync --all-groups`. `uv sync` allein
+  entfernt sie wieder. `[tool.uv] environments` ist auf Windows beschränkt.
+  Die RTX 4090 wird erkannt (Treiber unterstützt CUDA bis 13.4).
+- **Geschrieben:** `deepdarts.py` (Umwandlung, Befehl `datensatz`),
+  `training.py` (Befehle `trainieren`, `exportieren`), `detect_dl.py`
+  (`OnnxDetector`, zwei Durchgänge, OpenCV-DNN oder ONNX Runtime),
+  `evaluate.py` (Befehl `auswerten`, misst u. a. PCS wie im DeepDarts-Paper),
+  Befehl `benchmark`. Konfiguration hat neu den Abschnitt `model`.
+- **Rauchtest erfolgreich:** synthetischer Mini-Datensatz -> 1 Epoche
+  Training -> ONNX -> OpenCV-DNN und ONNX Runtime liefern identische
+  Ausgaben `[1, 300, 6]`.
+- **Wichtig beim Export:** `nms=False` angeben, sonst exportiert Ultralytics
+  8.4 die Rohausgabe `[1, 14, N]` statt des NMS-freien Kopfs.
+- **Ultralytics-Einstellungen:** keine Nutzungsstatistik (`sync: False`),
+  kein automatisches Nachinstallieren (`YOLO_AUTOINSTALL=false`),
+  vortrainierte Gewichte in `modelle/basis/`.
+- **Augmentation:** kein Spiegeln (`fliplr=0`, `flipud=0`), kleine Drehung
+  (5°), leichte Perspektive, Mosaik, Farbe/Helligkeit. DeepDarts selbst
+  spiegelt und dreht nur die Darts in einer entzerrten Ansicht und lässt die
+  Referenzpunkte stehen. Das ist eine mögliche spätere Verbesserung.
+- **Ausschnitt für Durchgang 2:** halbe Breite = 1.33 × Radius der
+  Doppelring-Aussenkante, so gross wie in den DeepDarts-Bildern.
+- **Wartet auf den Nutzer:** DeepDarts herunterladen (`cropped_images.zip`
+  3.35 GB, `labels_pkl.zip`) und nach `daten/deepdarts` entpacken, Lizenz
+  bestätigen. Danach: `datensatz`, `trainieren` (zuerst yolo26n, 60 Epochen),
+  `exportieren`, `auswerten` auf `test_d1.txt` und `test_d2.txt`
+  (mit `--ein-durchgang`, weil die Bilder schon zugeschnitten sind),
+  `benchmark`.
+- **Noch offen in Etappe 3:** Aufnahme- und Annotationsprogramm,
+  `docs/So-funktioniert-die-KI.md`.

@@ -15,6 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "standard.yaml"
 
 SOURCES = ("webcam", "video", "folder", "synthetic")
+BACKENDS = ("opencv", "onnxruntime")
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,14 @@ class CameraConfig:
     width: int
     height: int
     path: Path | None
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    path: Path
+    backend: str
+    input_size: int
+    two_pass: bool
 
 
 @dataclass(frozen=True)
@@ -51,6 +60,7 @@ class Config:
     min_reference_points: int
     ransac_threshold_mm: float
     camera: CameraConfig
+    model: ModelConfig
     output_dir: Path
     synthetic: SyntheticConfig
 
@@ -131,6 +141,12 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
                 height=int(cam["height"]),
                 path=_resolve(cam.get("path")),
             ),
+            model=ModelConfig(
+                path=_resolve(data["model"]["path"]),
+                backend=str(data["model"]["backend"]).lower(),
+                input_size=int(data["model"]["input_size"]),
+                two_pass=bool(data["model"]["two_pass"]),
+            ),
             output_dir=_resolve(data["output"]["directory"]),
             synthetic=SyntheticConfig(
                 width=int(syn["width"]),
@@ -151,6 +167,10 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
     if config.camera.source not in SOURCES:
         raise ValueError(
             f"Unbekannte Bildquelle «{config.camera.source}». Erlaubt: {', '.join(SOURCES)}."
+        )
+    if config.model.backend not in BACKENDS:
+        raise ValueError(
+            f"Unbekanntes Backend «{config.model.backend}». Erlaubt: {', '.join(BACKENDS)}."
         )
     if config.min_reference_points < 4:
         raise ValueError("min_reference_points muss mindestens 4 sein.")

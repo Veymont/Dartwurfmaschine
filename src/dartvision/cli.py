@@ -1,11 +1,15 @@
 """Befehle des Programms, aufgerufen mit `uv run python -m dartvision <befehl>`.
 
 Bisher vorhanden:
-  info   zeigt Versionen und die wichtigsten Einstellungen
-  demo   Durchlauf mit der virtuellen Kamera, ganz ohne Hardware
+  info         zeigt Versionen und die wichtigsten Einstellungen
+  demo         Durchlauf mit der virtuellen Kamera, ganz ohne Hardware
+  datensatz    wandelt DeepDarts ins YOLO-Format um
+  trainieren   trainiert das KI-Modell (nur Entwicklungs-PC)
+  exportieren  exportiert das trainierte Modell als ONNX-Datei
+  auswerten    misst die Genauigkeit auf Bildern mit bekannter Lösung
+  benchmark    misst, wie lange eine Auswertung dauert
 
-Geplant: live, aufnehmen, annotieren, datensatz, trainieren, exportieren,
-auswerten, benchmark.
+Geplant: live, aufnehmen, annotieren.
 """
 
 from __future__ import annotations
@@ -14,10 +18,13 @@ import argparse
 import math
 import platform
 import sys
+import time
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 
-from .config import DEFAULT_CONFIG, load_config
+from .config import DEFAULT_CONFIG, PROJECT_ROOT, load_config
 
 
 def _add_config_arg(parser: argparse.ArgumentParser) -> None:
@@ -129,6 +136,129 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _path(value: str) -> Path:
+    p = Path(value)
+    return p if p.is_absolute() else PROJECT_ROOT / p
+
+
+def _image_list(value: str, limit: int | None, seed: int = 0) -> list[Path]:
+    """Bildliste aus einer Textdatei (ein Pfad pro Zeile) oder einem Ordner."""
+    from .camera import IMAGE_SUFFIXES
+
+    p = _path(value)
+    if p.is_file():
+        paths = [Path(line) for line in p.read_text(encoding="utf-8").split("\n") if line.strip()]
+    elif p.is_dir():
+        paths = sorted(f for f in p.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES)
+    else:
+        raise FileNotFoundError(f"Weder Bildliste noch Ordner: {p}")
+    if limit and limit < len(paths):
+        idx = np.random.default_rng(seed).choice(len(paths), limit, replace=False)
+        paths = [paths[i] for i in sorted(idx)]
+    return paths
+
+
+def cmd_datensatz(args: argparse.Namespace) -> int:
+    from .deepdarts import convert
+
+    source, target = _path(args.quelle), _path(args.ziel)
+    print(f"Wandle DeepDarts um: {source} -> {target}")
+    start = time.perf_counter()
+    stats = convert(source, target)
+    print(f"Fertig in {time.perf_counter() - start:.0f} s")
+    for key in sorted(stats.images):
+        print(f"  {key:<10} {stats.images[key]:>6} Bilder")
+    print(f"  fehlende Bilder: {stats.missing}")
+    print(f"  Punkte pro Klasse: {dict(sorted(stats.points.items()))}")
+    print(f"  weggelassene Punkte am Bildrand: {stats.skipped_points}")
+    print(f"Datensatzbeschreibung: {target / 'data.yaml'}")
+    return 0
+
+
+def cmd_trainieren(args: argparse.Namespace) -> int:
+    from .training import train
+
+    best = train(_path(args.daten), args.modell, args.epochen, args.batch, args.bildgroesse,
+                 args.name, args.worker)
+    print(f"Bestes Modell: {best}")
+    print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {best}")
+    return 0
+
+
+def cmd_exportieren(args: argparse.Namespace) -> int:
+    from .training import export_onnx
+
+    target = export_onnx(_path(args.gewichte), _path(args.ziel) if args.ziel else None, args.bildgroesse)
+    print(f"ONNX-Modell: {target}")
+    return 0
+
+
+def cmd_auswerten(args: argparse.Namespace) -> int:
+    from .detect_dl import OnnxDetector
+    from .evaluate import evaluate
+
+    overrides = {"model": {"backend": args.backend}} if args.backend else None
+    config = load_config(args.config, overrides)
+    detector = OnnxDetector.from_config(config, two_pass=not args.ein_durchgang)
+    images = _image_list(args.bilder, args.anzahl)
+    out = config.output_dir / f"auswertung_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"
+    print(f"Werte {len(images)} Bilder aus mit {config.model.path.name} ({config.model.backend}, "
+          f"{'ein' if args.ein_durchgang else 'zwei'} Durchgänge) ...")
+    s = evaluate(detector, images, config, args.radius_mm, out).summary()
+    print(f"Scheibe erkannt:            {s['scheibe_erkannt_prozent']:.1f} %")
+    print(f"Fehler Referenzpunkte:      {s['referenzpunkt_fehler_px_mittel']:.2f} Pixel im Mittel")
+    print(f"Dartspitzen gefunden:       {s['spitzen_gefunden_prozent']:.1f} % "
+          f"({s['spitzen_falsch_zusaetzlich']} zusätzliche Fehlerkennungen)")
+    print(f"Fehler Dartspitzen:         Mittel {s['spitzen_fehler_mm_mittel']:.1f} mm, "
+          f"Median {s['spitzen_fehler_mm_median']:.1f} mm, "
+          f"95 % unter {s['spitzen_fehler_mm_95prozent']:.1f} mm")
+    print(f"Feld richtig:               {s['feld_richtig_prozent']:.1f} % der Dartspitzen")
+    print(f"Punktzahl im Bild richtig:  {s['pcs_prozent']:.1f} %  "
+          f"(PCS, DeepDarts-Paper: D1 94.7 %, D2 84.0 %)")
+    print(f"Zeit pro Bild:              {s['ms_pro_bild']:.0f} ms")
+    print(f"Details pro Bild: {out}")
+    return 0
+
+
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    import cv2 as cv
+
+    from .camera import Frame
+    from .detect_dl import OnnxDetector
+    from .images import read_image
+
+    config = load_config(args.config)
+    if args.bilder:
+        frames = [Frame(read_image(p), 0.0, p.name) for p in _image_list(args.bilder, args.anzahl)]
+    else:
+        from .synthetic import SyntheticSource
+        cfg = load_config(args.config, {"synthetic": {"width": config.camera.width,
+                                                      "height": config.camera.height}})
+        source = SyntheticSource(cfg, seed=0)
+        frames = [source.read() for _ in range(args.anzahl)]
+    h, w = frames[0].image.shape[:2]
+    print(f"Prozessor: {platform.processor() or platform.machine()}, OpenCV-Threads: {cv.getNumThreads()}")
+    print(f"{len(frames)} Bilder mit {w}x{h} Pixeln, Modell {config.model.path.name}")
+    for backend in ("opencv", "onnxruntime"):
+        for two_pass in (False, True):
+            try:
+                det = OnnxDetector(config.model.path, backend, config.model.input_size, two_pass=two_pass)
+                det.detect(frames[0])  # Aufwärmen
+            except Exception as e:  # noqa: BLE001  Backend auf diesem PC nicht nutzbar
+                print(f"  {backend:<12} nicht nutzbar: {e}")
+                break
+            times = []
+            for f in frames:
+                start = time.perf_counter()
+                det.detect(f)
+                times.append(time.perf_counter() - start)
+            t = np.array(times) * 1000
+            print(f"  {backend:<12} {'zwei' if two_pass else 'ein '} Durchgänge: Mittel {t.mean():6.0f} ms, "
+                  f"Median {np.median(t):6.0f} ms, langsamstes {t.max():6.0f} ms")
+    print("Ziel: unter 500 ms pro Auswertung.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m dartvision", description="Kamera-Treffererkennung der Dartwurfmaschine")
     sub = parser.add_subparsers(dest="befehl", required=True, metavar="BEFEHL")
@@ -144,6 +274,45 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ziel", help="Zielfeld, z. B. T20 (Standard: aus der Konfiguration)")
     p.add_argument("--anzeigen", action="store_true", help="jedes Kontrollbild in einem Fenster zeigen")
     p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("datensatz", help="DeepDarts ins YOLO-Format umwandeln")
+    p.add_argument("--quelle", default="daten/deepdarts", help="Ordner mit labels.pkl und cropped_images")
+    p.add_argument("--ziel", default="datensaetze/deepdarts", help="Zielordner")
+    p.set_defaults(func=cmd_datensatz)
+
+    p = sub.add_parser("trainieren", help="KI-Modell trainieren (braucht uv sync --all-groups)")
+    p.add_argument("--daten", default="datensaetze/deepdarts/data.yaml", help="Datensatzbeschreibung")
+    p.add_argument("--modell", default="yolo26n.pt",
+                   help="Startmodell, z. B. yolo26n.pt, yolo26s.pt oder ein eigenes best.pt")
+    p.add_argument("--epochen", type=int, default=60)
+    p.add_argument("--batch", type=int, default=32, help="Bilder pro Rechenschritt")
+    p.add_argument("--bildgroesse", type=int, default=800)
+    p.add_argument("--worker", type=int, default=8, help="Prozesse zum Laden der Bilder")
+    p.add_argument("--name", default="deepdarts", help="Name des Trainingslaufs")
+    p.set_defaults(func=cmd_trainieren)
+
+    p = sub.add_parser("exportieren", help="trainiertes Modell als ONNX-Datei exportieren")
+    p.add_argument("--gewichte", default="modelle/training/deepdarts/weights/best.pt")
+    p.add_argument("--ziel", help="Ziel der ONNX-Datei (Standard: modelle/dartvision.onnx)")
+    p.add_argument("--bildgroesse", type=int, default=800)
+    p.set_defaults(func=cmd_exportieren)
+
+    p = sub.add_parser("auswerten", help="Genauigkeit auf Bildern mit bekannter Lösung messen")
+    _add_config_arg(p)
+    p.add_argument("--bilder", default="datensaetze/deepdarts/test_d2.txt", help="Bildliste oder Ordner")
+    p.add_argument("--anzahl", type=int, help="nur so viele zufällig gewählte Bilder")
+    p.add_argument("--backend", choices=["opencv", "onnxruntime"])
+    p.add_argument("--ein-durchgang", action="store_true",
+                   help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
+    p.add_argument("--radius-mm", type=float, default=170.0,
+                   help="Radius der Doppelring-Aussenkante der Testbilder (DeepDarts: 170)")
+    p.set_defaults(func=cmd_auswerten)
+
+    p = sub.add_parser("benchmark", help="Laufzeit der KI-Erkennung messen")
+    _add_config_arg(p)
+    p.add_argument("--bilder", help="Bildliste oder Ordner (Standard: Bilder der virtuellen Kamera)")
+    p.add_argument("--anzahl", type=int, default=30)
+    p.set_defaults(func=cmd_benchmark)
     return parser
 
 

@@ -19,8 +19,27 @@ Hinweis zu opencv-python: Das Windows-Paket enthält zusätzlich FFmpeg
 (LGPL-2.1) zum Lesen von Videodateien. Für ein Schulprojekt hat das keine
 Folgen.
 
-Erst mit dem KI-Teil kommen dazu (Versionen werden dann eingetragen):
-Ultralytics YOLO26 (AGPL-3.0), PyTorch (BSD-3-Clause), ONNX Runtime (MIT).
+| ONNX Runtime | 1.30.0 | MIT | Reserve zum Ausführen des Modells | <https://onnxruntime.ai> |
+
+Nur für das Training (Abhängigkeitsgruppe `train`, nicht auf dem Maschinen-PC):
+
+| Software | Version | Lizenz | Wozu | Quelle |
+|---|---|---|---|---|
+| Ultralytics | 8.4.173 | AGPL-3.0 | Training von YOLO26 | <https://github.com/ultralytics/ultralytics> |
+| YOLO26n, vortrainierte Gewichte (COCO) | 8.4.x | AGPL-3.0 | Startpunkt des Trainings | <https://github.com/ultralytics/assets> |
+| PyTorch (CUDA 13.0) | 2.14.1 | BSD-3-Clause | Rechnen auf der Grafikkarte | <https://pytorch.org> |
+| torchvision | 0.29.1 | BSD-3-Clause | Bildfunktionen für PyTorch | <https://pytorch.org/vision> |
+| ONNX | 1.23.1 | Apache-2.0 | Export des Modells | <https://onnx.ai> |
+| pandas | 3.0.6 | BSD-3-Clause | DeepDarts-Labels lesen | <https://pandas.pydata.org> |
+
+AGPL-3.0 von Ultralytics: Das trainierte Modell gilt als abgeleitetes Werk.
+Für ein Schulprojekt ist das unproblematisch. Die Lizenz verlangt das
+Offenlegen des Quellcodes nur, wenn das Programm weitergegeben oder als
+Dienst angeboten wird.
+
+Ultralytics ist so eingestellt, dass es keine Nutzungsstatistik verschickt
+(`sync: False`) und keine Pakete selbst nachinstalliert
+(`YOLO_AUTOINSTALL=false`), siehe `training.py`.
 
 ## Methoden
 
@@ -44,6 +63,15 @@ werden sie durch eigene Messungen ersetzt.
 
 ## Datensätze
 
-Noch keine verwendet. Geplant: DeepDarts-Datensatz,
-[IEEE DataPort, DOI 10.21227/05e7-xs69](https://ieee-dataport.org/open-access/deepdarts-dataset).
-Die Lizenz wird beim Download geprüft und hier eingetragen.
+**DeepDarts-Datensatz:** W. McNally, P. Walters, K. Vats, A. Wong,
+J. McPhee: «DeepDarts Dataset», IEEE DataPort 2021,
+[DOI 10.21227/05e7-xs69](https://ieee-dataport.org/open-access/deepdarts-dataset).
+Lizenz **CC BY 4.0** (Angabe in den Metadaten der Seite, Bestätigung durch den
+Nutzer beim Download ausstehend). Verwendet: `cropped_images.zip` (16'050
+Bilder, 800×800) und `labels_pkl.zip`. Aufteilung in Training, Validierung
+und Test nach den Ordnern aus `dataloader.py` des DeepDarts-Codes.
+
+Der DeepDarts-Code ([github.com/wmcnally/deep-darts](https://github.com/wmcnally/deep-darts))
+hat keine Lizenzdatei. Er wurde nur gelesen, um das Labelformat zu verstehen
+(Reihenfolge der Referenzpunkte in `dataset/annotate.py`, Funktion
+`transform`). Es wurde kein Code übernommen.

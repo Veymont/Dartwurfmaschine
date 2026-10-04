@@ -91,7 +91,21 @@ uv run python -m dartvision demo --anzeigen
   das nächste Bild, `q` beendet. Die CSV-Datei und die Bilder liegen danach im
   Ordner `sitzungen`.
 
-### 7. NVIDIA-Treiber (nur Entwicklungs-PC)
+### 7. Trainingspakete (nur Entwicklungs-PC)
+
+```powershell
+uv sync --all-groups
+```
+
+Installiert zusätzlich PyTorch mit CUDA, Ultralytics und weitere Pakete für
+das Training (ca. 3 GB). **Wichtig:** Auf dem Entwicklungs-PC immer
+`uv sync --all-groups` verwenden. Ein einfaches `uv sync` entfernt die
+Trainingspakete wieder, weil es genau die Standardpakete herstellt.
+(`uv run` entfernt nichts.)
+
+Der Maschinen-PC braucht nur `uv sync`.
+
+### 8. NVIDIA-Treiber (nur Entwicklungs-PC)
 
 Auf dem Entwicklungs-PC ist bereits ein aktueller Treiber installiert
 (Version 616.56, RTX 4090). Prüfen:
@@ -147,4 +161,6 @@ $env:UV_CACHE_DIR = "C:\Users\mr_st\.uv\cache"
 | 4.10.2026 | uv (über winget) | 0.12.23 | `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_…` |
 | 4.10.2026 | Python (über uv) | 3.12.15 | `C:\Users\mr_st\.uv\python` |
 | 4.10.2026 | Projektpakete (`uv sync`) | siehe `uv.lock` | `.venv` im Projekt |
+| 4.10.2026 | Trainingspakete (`uv sync --all-groups`): PyTorch 2.14.1 mit CUDA 13.0, Ultralytics 8.4.173, onnx, pandas | siehe `uv.lock` | `.venv` im Projekt (zusammen ca. 3.5 GB) |
+| 4.10.2026 | vortrainierte Gewichte YOLO26n (von Ultralytics beim ersten Training geladen) | – | `modelle\basis\yolo26n.pt` |
 | 4.10.2026 | GitHub CLI (über winget), Anmeldung als Veymont | 2.102.0 | `C:\Program Files\GitHub CLI` |
