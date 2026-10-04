@@ -607,14 +607,30 @@ funktioniert.
   gemacht (Aufteilung D1 12000/1000/2000, D2 830/70/150, harte Links statt
   Kopien). Stichprobe mit eingezeichnetem Raster: alle Labels korrekt.
   Lizenzbestätigung durch den Nutzer steht noch aus (Seite nennt CC BY 4.0).
-- **Erstes Training** `deepdarts_n` (yolo26n, 60 Epochen, batch 32, imgsz 800)
-  gestartet am 4.10.2026 um 18:02, ca. 2.2 min pro Epoche. Ergebnis in
-  `modelle/training/deepdarts_n/` (results.csv, weights/best.pt).
-  Nach Epoche 6: Precision 0.99, Recall 0.98, mAP50 0.987.
-  **Danach:** `exportieren --gewichte modelle/training/deepdarts_n/weights/best.pt`,
-  `auswerten --bilder datensaetze/deepdarts/test_d1.txt --ein-durchgang` und
-  dasselbe mit `test_d2.txt`, `benchmark`. Ergebnisse in
-  `docs/So-funktioniert-die-KI.md` Abschnitt 9 eintragen.
+- **Erstes Modell** `deepdarts_n` (yolo26n, scale 0.3): Abbruch nach 57
+  Epochen (55 min). Exportiert nach `modelle/dartvision_v1_skalierung03.onnx`
+  (aktuell auch noch `modelle/dartvision.onnx`). Testergebnisse (ein
+  Durchgang): D1 PCS 89.0 %, Spitzen gefunden 94.7 %, Fehler 1.1 mm;
+  D2 PCS 69.3 %, 89.6 %, 1.3 mm. Bei genau einem Dart: 97.3 % (D1) bzw.
+  100 % (D2) gefunden. Mit `min_confidence` 0.1 bei D1 99.1 % gefunden, aber
+  ca. 1.6 % Bilder mit zusätzlicher Fehlerkennung; Entscheid mit echten
+  Toledo-Bildern treffen. Benchmark i9: 20–30 ms pro Bild.
+- **Problem entdeckt: kleine Scheiben.** Auf Webcam-Bildern ist die Scheibe
+  kleiner als in den DeepDarts-Ausschnitten. Modell 1 fand sie nur, wenn der
+  Doppelring mind. ~70 % der Bildhöhe einnahm. Gegenmassnahmen:
+  (1) **Suchfenster** in `detect_dl.py` (ganzes Bild, dann quadratische
+  Ausschnitte Mitte/links/rechts): damit 97–100 % Scheibe erkannt bis 30 %
+  Bildhöhe, Spitzen bei 40 % noch 93 %, bei 30 % nur 64 %.
+  (2) **Zweites Training** `deepdarts_n_s075` mit `scale=0.75` (25–175 %),
+  80 Epochen, gestartet 19:03, ca. 2 min/Epoche. Danach exportieren und mit
+  `auswerten --verkleinern 0.7/0.5/0.4/0.3` (300 Bilder test_d1) und den
+  normalen Testsätzen mit Modell 1 vergleichen; besseres Modell wird
+  `modelle/dartvision.onnx`. Ergebnisse in `docs/So-funktioniert-die-KI.md`
+  Abschnitt 9 ergänzen.
+  Empfehlung an den Nutzer: Doppelring ≥ 40 % der Bildhöhe (ca. ≤ 1 m
+  Abstand bei Full-HD-Webcam).
+- Modell erkennt die gezeichnete Scheibe der virtuellen Kamera nicht (zu
+  unecht). Auch schräge Ansichten bis 60° kein Problem.
 - **Werkzeuge für Etappe 4 geschrieben** (ungeprüft mit echter Webcam):
   `messen` (`live.py`, Bildordner oder Webcam), `aufnehmen` (`capture.py`,
   Kameraposition mit Taste k, `aufnahmen.csv`), `annotieren` (`annotate.py`,

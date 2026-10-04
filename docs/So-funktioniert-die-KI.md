@@ -187,7 +187,72 @@ ausführen, ohne PyTorch und ohne Grafikkarte.
 
 ## 9. Ergebnisse
 
-*Wird nach dem ersten Training ergänzt.*
+### Erstes Modell (4. Oktober 2026)
+
+YOLO26n, trainiert auf den 12'830 DeepDarts-Trainingsbildern. Das Training
+hörte nach 57 Epochen von selbst auf (55 Minuten auf der RTX 4090), weil sich
+das Modell 20 Epochen lang nicht mehr verbessert hatte.
+
+Gemessen auf den **Testbildern**, die das Modell nie gesehen hat, mit dem
+exportierten ONNX-Modell und OpenCV auf dem Prozessor:
+
+| | D1 (2000 Bilder, frontal, Handy) | D2 (150 Bilder, verschiedene Winkel, Spiegelreflexkamera) |
+|---|---|---|
+| Scheibe erkannt | 100 % | 100 % |
+| Fehler der Referenzpunkte | 0.8 Pixel | 1.3 Pixel |
+| Dartspitzen gefunden | 94.7 % | 89.6 % |
+| Fehler gefundener Dartspitzen, Mittel / Median | 1.1 / 0.9 mm | 1.3 / 1.1 mm |
+| Punktzahl im Bild richtig (PCS) | 89.0 % | 69.3 % |
+| PCS im DeepDarts-Paper | 94.7 % | 84.0 % |
+| Zeit pro Bild (Intel i9-13900K) | 28 ms | 26 ms |
+
+**Einordnung:** Die Lage der Punkte wird sehr genau bestimmt (rund 1 mm).
+Die Gesamtpunktzahl (PCS) ist schlechter als im Paper, weil das Modell
+Dartspitzen übersieht, vor allem in Bildern mit 3 Darts, die sich gegenseitig
+verdecken. Bei der Dartwurfmaschine steckt immer nur **ein** Dart. Für Bilder
+mit genau einem Dart:
+
+| | D1 (673 Bilder) | D2 (17 Bilder) |
+|---|---|---|
+| Dartspitze gefunden | 97.3 % | 100 % |
+| Punktzahl richtig | 96.4 % | 100 % |
+
+Mit einer tieferen Mindestsicherheit (0.1 statt 0.25) findet das Modell bei
+D1 99.1 % der einzelnen Darts, meldet aber in etwa 1.6 % der Bilder
+zusätzlich eine falsche Spitze.
+
+### Experiment: Wie gross muss die Scheibe im Bild sein?
+
+Die DeepDarts-Bilder sind Ausschnitte, auf denen die Scheibe fast das ganze
+Bild füllt. Auf einem Webcam-Bild ist sie kleiner. Um das zu prüfen, wurden
+die Testbilder verkleinert in ein Full-HD-Bild (1920×1080) gesetzt
+(`auswerten --verkleinern`). Angegeben ist der Durchmesser des Doppelrings
+relativ zur Bildhöhe. Ergebnis für 300 D1-Testbilder:
+
+| Doppelring / Bildhöhe | 70 % | 50 % | 40 % | 30 % |
+|---|---|---|---|---|
+| Scheibe erkannt, nur ganzes Bild | 100 % | 1 % | 0 % | 0 % |
+| Scheibe erkannt, mit Suchfenstern | 100 % | 99.7 % | 100 % | 97.3 % |
+| Dartspitzen gefunden, mit Suchfenstern | 94.3 % | 92.5 % | 93.0 % | 63.6 % |
+
+Das Modell hatte nie eine kleine Scheibe gesehen und fand sie deshalb nicht.
+Zwei Gegenmassnahmen:
+
+1. **Suchfenster:** Findet der erste Durchgang keine Scheibe, sucht das
+   Programm in quadratischen Ausschnitten weiter. Darin erscheint die Scheibe
+   grösser (siehe Tabelle).
+2. **Stärkere Grössenänderung beim Training:** Statt ±30 % werden die Bilder
+   beim Training auf 25 % bis 175 % skaliert. Ein zweites Modell wird damit
+   trainiert. Das Ergebnis folgt.
+
+Bei 30 % Bildhöhe hat die Scheibe zu wenige Pixel, um die Dartspitze
+zuverlässig zu finden. **Empfehlung: Die Kamera so aufstellen, dass der
+Doppelring mindestens 40 % der Bildhöhe einnimmt.**
+
+Weitere Beobachtung: Auch stark schräge Ansichten (bis 60°) erkennt das
+Modell zuverlässig. Die gezeichnete Softdart-Scheibe der virtuellen Kamera
+erkennt es dagegen nicht. Sie sieht zu unecht aus. Wie gut es das echte
+Toledo-301 erkennt, zeigen erst echte Fotos.
 
 ## 10. Grenzen
 

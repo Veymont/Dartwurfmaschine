@@ -29,6 +29,10 @@ erkennt:
 - Webcam stabil befestigen (Stativ, Klemme).
 - Für den Anfang seitlich und leicht erhöht, 30–45° schräg zur Scheibe.
 - Die ganze Scheibe samt Zahlenring muss im Bild sein, möglichst gross.
+  **Der Doppelring sollte mindestens 40 % der Bildhöhe einnehmen.** Bei
+  einer Full-HD-Webcam mit normalem Blickwinkel heisst das ungefähr 1 m
+  Abstand oder weniger. Ist die Scheibe kleiner, findet die KI die
+  Dartspitze deutlich seltener (siehe «So funktioniert die KI», Abschnitt 9).
 - Wenn möglich Autofokus und automatische Belichtung ausschalten.
 
 ## 2. Aufnehmen
