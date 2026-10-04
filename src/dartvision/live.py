@@ -75,7 +75,7 @@ def run_folder(source: FolderSource, detector: Detector, config: Config, session
         cv.destroyAllWindows()
 
 
-MIN_BOARD_FRACTION = 0.40  # Doppelring mindestens 40 % der Bildhöhe (siehe So-funktioniert-die-KI.md)
+MIN_BOARD_FRACTION = 0.30  # Doppelring mindestens 30 % der Bildhöhe (siehe So-funktioniert-die-KI.md)
 
 
 def board_fraction(board_to_image, image_height: int) -> float:

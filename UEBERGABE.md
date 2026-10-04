@@ -628,14 +628,20 @@ funktioniert.
   (1) **Suchfenster** in `detect_dl.py` (ganzes Bild, dann quadratische
   Ausschnitte Mitte/links/rechts): damit 97–100 % Scheibe erkannt bis 30 %
   Bildhöhe, Spitzen bei 40 % noch 93 %, bei 30 % nur 64 %.
-  (2) **Zweites Training** `deepdarts_n_s075` mit `scale=0.75` (25–175 %),
-  80 Epochen, gestartet 19:03, ca. 2 min/Epoche. Danach exportieren und mit
-  `auswerten --verkleinern 0.7/0.5/0.4/0.3` (300 Bilder test_d1) und den
-  normalen Testsätzen mit Modell 1 vergleichen; besseres Modell wird
-  `modelle/dartvision.onnx`. Ergebnisse in `docs/So-funktioniert-die-KI.md`
-  Abschnitt 9 ergänzen.
-  Empfehlung an den Nutzer: Doppelring ≥ 40 % der Bildhöhe (ca. ≤ 1 m
-  Abstand bei Full-HD-Webcam).
+  (2) **Zweites Modell** `deepdarts_n_s075` mit `scale=0.75` (25–175 %),
+  80 Epochen in 1 h 22 min, exportiert nach
+  `modelle/dartvision_v2_skalierung075.onnx` und **als Standard nach
+  `modelle/dartvision.onnx` kopiert**. Mit verkleinerten Testbildern
+  (300 D1, zwei Durchgänge): Spitzen gefunden bei 50/40/30/25 % Bildhöhe
+  93.0/93.0/92.0/91.2 % (Modell 1: 92.5/93.0/63.6/0 %), Fehler 1.1–1.5 mm,
+  56 ms pro Bild. Normale Testsätze: D1 PCS 88.8 %, D2 PCS 62.7 %
+  (Modell 1: 89.0 / 69.3 %; D2 nur 150 Bilder).
+  Empfehlung: Doppelring ≥ 30 %, besser ≥ 40 % der Bildhöhe;
+  `MIN_BOARD_FRACTION` im Befehl `kamera` = 0.30.
+- **Kamera Logitech StreamCam:** `WebcamSource` mit MJPG, Autofokus aus
+  (Konfiguration `camera.autofocus/focus/exposure`), Befehl `kamera` zum
+  Aufstellen (Raster live, Anteil Doppelring, Fokus mit +/-, Dialog mit e).
+  Alles ungeprüft ohne Kamera. Abstand ideal 0.7–1.0 m, höchstens ca. 1.4 m.
 - Modell erkennt die gezeichnete Scheibe der virtuellen Kamera nicht (zu
   unecht). Auch schräge Ansichten bis 60° kein Problem.
 - **Werkzeuge für Etappe 4 geschrieben** (ungeprüft mit echter Webcam):

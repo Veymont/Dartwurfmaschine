@@ -20,18 +20,20 @@ Mit der virtuellen Kamera und den automatischen Tests (`uv run pytest`):
 - **Windows:** Die Tests laufen auf dem Entwicklungs-PC und auf GitHub
   (`windows-latest`).
 
-Mit dem ersten KI-Modell, auf den DeepDarts-Testbildern (Details in
+Mit den KI-Modellen, auf den DeepDarts-Testbildern (Details in
 «So funktioniert die KI», Abschnitt 9):
 
 - Scheibe in 100 % der Bilder erkannt, Fehler der Dartspitzen im Mittel
   1.1 mm (D1) bzw. 1.3 mm (D2).
-- Bei Bildern mit genau einem Dart wird die Spitze in 97–100 % gefunden.
-- Die Punktzahl pro Bild (PCS) ist mit 89 % (D1) bzw. 69 % (D2) schlechter
-  als im DeepDarts-Paper (94.7 % bzw. 84.0 %), vor allem wegen übersehener
-  Spitzen bei 3 Darts im Bild.
-- Die Scheibe muss im Bild gross genug sein: Doppelring mindestens etwa 40 %
-  der Bildhöhe.
-- Das exportierte Modell läuft auf dem Entwicklungs-PC in 20–110 ms pro Bild
+- Bei Bildern mit genau einem Dart wird die Spitze in 97–100 % gefunden
+  (Modell 1).
+- Die Punktzahl pro Bild (PCS) ist mit rund 89 % (D1) bzw. 63–69 % (D2)
+  schlechter als im DeepDarts-Paper (94.7 % bzw. 84.0 %), vor allem wegen
+  übersehener Spitzen bei 3 Darts im Bild.
+- Die Scheibe muss im Bild gross genug sein. Mit Modell 2 werden bei einem
+  Doppelring von 25 % der Bildhöhe noch 91 % der Spitzen gefunden (Fehler
+  1.5 mm). Empfehlung: mindestens 30 %, besser 40 %.
+- Das exportierte Modell läuft auf dem Entwicklungs-PC in 20–60 ms pro Bild
   (ohne Grafikkarte). Auf dem Maschinen-PC noch nicht gemessen.
 
 Wichtig: Das alles gilt für **Steeldart**-Scheiben auf DeepDarts-Fotos. Für

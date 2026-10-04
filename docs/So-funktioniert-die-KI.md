@@ -242,12 +242,33 @@ Zwei Gegenmassnahmen:
    Programm in quadratischen Ausschnitten weiter. Darin erscheint die Scheibe
    grösser (siehe Tabelle).
 2. **Stärkere Grössenänderung beim Training:** Statt ±30 % werden die Bilder
-   beim Training auf 25 % bis 175 % skaliert. Ein zweites Modell wird damit
-   trainiert. Das Ergebnis folgt.
+   beim Training auf 25 % bis 175 % skaliert. Damit habe ich ein zweites
+   Modell trainiert (80 Epochen, 1 h 22 min).
 
-Bei 30 % Bildhöhe hat die Scheibe zu wenige Pixel, um die Dartspitze
-zuverlässig zu finden. **Empfehlung: Die Kamera so aufstellen, dass der
-Doppelring mindestens 40 % der Bildhöhe einnimmt.**
+### Zweites Modell: stärkere Grössenänderung beim Training
+
+Gleicher Versuch, beide Modelle mit Suchfenstern und zwei Durchgängen:
+
+| Doppelring / Bildhöhe | 50 % | 40 % | 30 % | 25 % |
+|---|---|---|---|---|
+| Modell 1: Dartspitzen gefunden | 92.5 % | 93.0 % | 63.6 % | 0 % (Scheibe nicht erkannt) |
+| Modell 2: Dartspitzen gefunden | 93.0 % | 93.0 % | **92.0 %** | **91.2 %** |
+| Modell 2: Fehler der Dartspitzen, Mittel | 1.1 mm | 1.2 mm | 1.2 mm | 1.5 mm |
+| Zeit pro Bild, Modell 1 / Modell 2 | 83 / 56 ms | 85 / 56 ms | 87 / 56 ms | 112 / 57 ms |
+
+Auf den normalen DeepDarts-Testbildern sind beide Modelle etwa gleich gut
+(Modell 2: D1 PCS 88.8 %, Spitzen gefunden 94.3 %, Fehler 1.1 mm; D2 PCS
+62.7 %, 87.4 %, 1.3 mm). Bei D2 ist Modell 2 etwas schwächer, bei nur 150
+Testbildern liegt der Unterschied aber im Bereich des Zufalls.
+
+**Folgerung:** Die Datenaugmentation entscheidet darüber, ob das Modell mit
+Webcam-Bildern überhaupt funktioniert. Modell 2 ist das Standardmodell
+(`modelle/dartvision.onnx`). Es ist ausserdem schneller, weil es die Scheibe
+meist schon im ganzen Bild findet und keine Suchfenster braucht.
+
+**Empfehlung: Die Kamera so aufstellen, dass der Doppelring mindestens 30 %,
+besser 40 % der Bildhöhe einnimmt.** Je grösser die Scheibe im Bild, desto
+mehr Pixel stehen für die Dartspitze zur Verfügung.
 
 Weitere Beobachtung: Auch stark schräge Ansichten (bis 60°) erkennt das
 Modell zuverlässig. Die gezeichnete Softdart-Scheibe der virtuellen Kamera
