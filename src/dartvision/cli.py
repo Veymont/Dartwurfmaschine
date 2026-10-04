@@ -171,7 +171,8 @@ def cmd_datensatz(args: argparse.Namespace) -> int:
         print(f"Eigener Datensatz: {counts['train']} Trainings- und {counts['val']} Validierungsbilder "
               f"(je 2 pro annotiertem Bild)")
         if extra:
-            print("  Zusätzlich im Training: alle DeepDarts-Trainingsbilder")
+            print(f"  Zusätzlich im Training: alle DeepDarts-Trainingsbilder; eigene Bilder "
+                  f"{counts['wiederholung']}-fach, damit sie nicht untergehen")
         print(f"Datensatzbeschreibung: {target / 'data.yaml'}")
         return 0
 

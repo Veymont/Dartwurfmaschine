@@ -85,3 +85,21 @@ def test_build_dataset(annotated_folder, tmp_path):
     tx, ty = crop.to_crop(*truth.tip_image)
     lx, ly = next((x, y) for n, x, y in labels if n == "tip")
     assert math.dist((tx, ty), (lx, ly)) < 1.0
+
+
+def test_build_dataset_with_extra_training_images(annotated_folder, tmp_path):
+    import yaml
+
+    folder, _ = annotated_folder
+    extra = tmp_path / "deepdarts_train"
+    extra.mkdir()
+    for i in range(100):
+        (extra / f"{i}.jpg").write_bytes(b"")
+    target = tmp_path / "eigene"
+    counts = build_dataset([folder], target, val_fraction=0.0, extra_train=[extra])
+    # 8 eigene Bilder gegen 100 fremde: round(0.3*100 / (0.7*8)) = 5-fach
+    assert counts["wiederholung"] == 5
+    listed = (target / "train_eigene.txt").read_text(encoding="utf-8").split()
+    assert len(listed) == 8 * 5
+    data = yaml.safe_load((target / "data.yaml").read_text(encoding="utf-8"))
+    assert data["train"][1] == str(extra.resolve())

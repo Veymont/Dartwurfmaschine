@@ -602,11 +602,26 @@ funktioniert.
   Referenzpunkte stehen. Das ist eine mögliche spätere Verbesserung.
 - **Ausschnitt für Durchgang 2:** halbe Breite = 1.33 × Radius der
   Doppelring-Aussenkante, so gross wie in den DeepDarts-Bildern.
-- **Wartet auf den Nutzer:** DeepDarts herunterladen (`cropped_images.zip`
-  3.35 GB, `labels_pkl.zip`) und nach `daten/deepdarts` entpacken, Lizenz
-  bestätigen. Danach: `datensatz`, `trainieren` (zuerst yolo26n, 60 Epochen),
-  `exportieren`, `auswerten` auf `test_d1.txt` und `test_d2.txt`
-  (mit `--ein-durchgang`, weil die Bilder schon zugeschnitten sind),
-  `benchmark`.
-- **Noch offen in Etappe 3:** Aufnahme- und Annotationsprogramm,
-  `docs/So-funktioniert-die-KI.md`.
+- **DeepDarts** liegt in `daten/deepdarts` (vom Nutzer entpackt, 16'050
+  Bilder + labels.pkl). `datensatz` hat daraus `datensaetze/deepdarts`
+  gemacht (Aufteilung D1 12000/1000/2000, D2 830/70/150, harte Links statt
+  Kopien). Stichprobe mit eingezeichnetem Raster: alle Labels korrekt.
+  Lizenzbestätigung durch den Nutzer steht noch aus (Seite nennt CC BY 4.0).
+- **Erstes Training** `deepdarts_n` (yolo26n, 60 Epochen, batch 32, imgsz 800)
+  gestartet am 4.10.2026 um 18:02, ca. 2.2 min pro Epoche. Ergebnis in
+  `modelle/training/deepdarts_n/` (results.csv, weights/best.pt).
+  Nach Epoche 6: Precision 0.99, Recall 0.98, mAP50 0.987.
+  **Danach:** `exportieren --gewichte modelle/training/deepdarts_n/weights/best.pt`,
+  `auswerten --bilder datensaetze/deepdarts/test_d1.txt --ein-durchgang` und
+  dasselbe mit `test_d2.txt`, `benchmark`. Ergebnisse in
+  `docs/So-funktioniert-die-KI.md` Abschnitt 9 eintragen.
+- **Werkzeuge für Etappe 4 geschrieben** (ungeprüft mit echter Webcam):
+  `messen` (`live.py`, Bildordner oder Webcam), `aufnehmen` (`capture.py`,
+  Kameraposition mit Taste k, `aufnahmen.csv`), `annotieren` (`annotate.py`,
+  Scheibenpunkte pro Position, Spitze vom Modell vorgeschlagen, Lupe,
+  `annotationen.json`), `datensatz --eigene ... [--mit-deepdarts]`
+  (Ausschnitt + ganzes Bild pro Bild; eigene Bilder werden wiederholt, bis
+  sie ca. 30 % des Trainings ausmachen, höchstens 10-fach). Anleitung:
+  `docs/Datenaufnahme.md`.
+- **Dokumentation:** `docs/So-funktioniert-die-KI.md` (Erklärung für die
+  Arbeit, Abschnitt 9 «Ergebnisse» noch leer), `docs/Datenaufnahme.md`.
