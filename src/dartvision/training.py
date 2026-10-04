@@ -40,7 +40,8 @@ def _prepare_ultralytics():
 
 
 def train(data_yaml: Path, base_model: str = "yolo26n.pt", epochs: int = 60, batch: int = 32,
-          imgsz: int = 800, name: str = "deepdarts", workers: int = 8, patience: int = 20) -> Path:
+          imgsz: int = 800, name: str = "deepdarts", workers: int = 8, patience: int = 20,
+          scale: float = 0.75) -> Path:
     """Trainiert das Modell und gibt den Pfad zu best.pt zurück."""
     YOLO = _prepare_ultralytics()
     MODELS_DIR.mkdir(exist_ok=True)
@@ -66,7 +67,7 @@ def train(data_yaml: Path, base_model: str = "yolo26n.pt", epochs: int = 60, bat
         flipud=0.0,            # nicht auf den Kopf stellen, aus demselben Grund
         degrees=5.0,           # kleine Drehungen (Kamera nicht ganz gerade)
         perspective=0.0002,    # leichte Schrägansicht
-        scale=0.3,             # Grösse ±30 %
+        scale=scale,           # Grösse zufällig ändern: 0.75 heisst 25 % bis 175 % (auch kleine Scheiben lernen)
         translate=0.1,         # Verschiebung ±10 %
         mosaic=1.0,            # Mosaik aus vier Bildern
         close_mosaic=10,       # letzte 10 Epochen ohne Mosaik (näher an echten Bildern)

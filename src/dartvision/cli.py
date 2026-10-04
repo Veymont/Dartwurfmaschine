@@ -194,7 +194,7 @@ def cmd_trainieren(args: argparse.Namespace) -> int:
     from .training import train
 
     best = train(_path(args.daten), args.modell, args.epochen, args.batch, args.bildgroesse,
-                 args.name, args.worker)
+                 args.name, args.worker, scale=args.skalierung)
     print(f"Bestes Modell: {best}")
     print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {best}")
     return 0
@@ -219,7 +219,9 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     out = config.output_dir / f"auswertung_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"
     print(f"Werte {len(images)} Bilder aus mit {config.model.path.name} ({config.model.backend}, "
           f"{'ein Durchgang' if args.ein_durchgang else 'zwei Durchgänge'}) ...")
-    s = evaluate(detector, images, config, args.radius_mm, out).summary()
+    if args.verkleinern:
+        print(f"Jedes Bild wird in ein Full-HD-Bild gesetzt, Doppelring = {args.verkleinern:.0%} der Bildhöhe")
+    s = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern).summary()
     print(f"Scheibe erkannt:            {s['scheibe_erkannt_prozent']:.1f} %")
     print(f"Fehler Referenzpunkte:      {s['referenzpunkt_fehler_px_mittel']:.2f} Pixel im Mittel")
     print(f"Dartspitzen gefunden:       {s['spitzen_gefunden_prozent']:.1f} % "
@@ -387,6 +389,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bildgroesse", type=int, default=800)
     p.add_argument("--worker", type=int, default=8, help="Prozesse zum Laden der Bilder")
     p.add_argument("--name", default="deepdarts", help="Name des Trainingslaufs")
+    p.add_argument("--skalierung", type=float, default=0.75,
+                   help="zufällige Grössenänderung beim Training (0.75 = 25 %% bis 175 %%)")
     p.set_defaults(func=cmd_trainieren)
 
     p = sub.add_parser("exportieren", help="trainiertes Modell als ONNX-Datei exportieren")
@@ -404,6 +408,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
     p.add_argument("--radius-mm", type=float, default=170.0,
                    help="Radius der Doppelring-Aussenkante der Testbilder (DeepDarts: 170)")
+    p.add_argument("--verkleinern", type=float, metavar="ANTEIL",
+                   help="Testbild verkleinert in ein Full-HD-Bild setzen, z. B. 0.4 = Doppelring 40 %% der Bildhöhe")
     p.set_defaults(func=cmd_auswerten)
 
     p = sub.add_parser("benchmark", help="Laufzeit der KI-Erkennung messen")

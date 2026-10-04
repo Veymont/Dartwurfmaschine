@@ -60,6 +60,23 @@ def test_splits_follow_deepdarts():
     assert split_of("d1_02_04_2020") == "train"
 
 
+def test_place_in_frame():
+    from dartvision.evaluate import place_in_frame
+    config = load_config(overrides={"synthetic": {"width": 800, "height": 800}})
+    frame = SyntheticSource(config, seed=2).read()
+    points = [(n, u, v) for n, (u, v) in frame.truth.reference_image.items()]
+    big, moved = place_in_frame(frame.image, points, 0.4)
+    assert big.shape == (1080, 1920, 3)
+    bull = dict((n, (x, y)) for n, x, y in moved)["bull"]
+    cal = dict((n, (x, y)) for n, x, y in moved)
+    diameter = 2 * np.mean([np.hypot(cal[f"cal_{i}"][0] - bull[0], cal[f"cal_{i}"][1] - bull[1])
+                            for i in range(1, 9)])
+    assert diameter == pytest.approx(0.4 * 1080, rel=0.01)
+    # Farbe am verschobenen Bull entspricht der am ursprünglichen Bull (ungefähr)
+    u, v = frame.truth.reference_image["bull"]
+    assert np.abs(big[int(bull[1]), int(bull[0])].astype(int) - frame.image[int(v), int(u)].astype(int)).max() < 80
+
+
 def test_label_path():
     from pathlib import Path
     p = Path("C:/x/datensaetze/deepdarts/images/test/d1_a__IMG_1.jpg")

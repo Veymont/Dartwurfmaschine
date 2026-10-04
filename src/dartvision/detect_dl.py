@@ -7,7 +7,9 @@ Punkt ist ein kleines Quadrat, sein Mittelpunkt ist die gesuchte Position
 
 Ablauf mit zwei Durchgängen (two_pass):
 1. Das ganze Kamerabild wird auf 800×800 verkleinert (mit grauem Rand, damit
-   nichts verzerrt wird). Das Modell findet die Scheibe grob.
+   nichts verzerrt wird). Das Modell findet die Scheibe grob. Findet es keine
+   Scheibe, wird in quadratischen Ausschnitten weitergesucht (Mitte, links,
+   rechts bzw. oben, unten). Darin erscheint eine kleine Scheibe grösser.
 2. Aus den gefundenen Referenzpunkten wird ein quadratischer Ausschnitt um die
    Scheibe berechnet, gleich gross wie bei den Trainingsbildern von DeepDarts
    (1.33-facher Radius der Doppelring-Aussenkante). Dieser Ausschnitt wird auf
@@ -79,13 +81,15 @@ class OnnxDetector(Detector):
         centers = (rows[:, 0:2] + rows[:, 2:4]) / 2
         return np.column_stack([centers, rows[:, 4], rows[:, 5]])
 
-    def _keypoints(self, rows: np.ndarray, to_image) -> list[Keypoint]:
-        """Wandelt Modellausgaben in Bildkoordinaten um und entfernt doppelte Spitzen."""
+    def _detect_in(self, img: np.ndarray, window: BoardCrop) -> list[Keypoint]:
+        """Wertet einen Bildausschnitt aus. Gibt die Punkte in Koordinaten des ganzen
+        Bildes zurück und entfernt doppelt gefundene Spitzen."""
+        rows = self.infer(window.apply(img))
         kps = []
         for x, y, conf, cls in rows[np.argsort(-rows[:, 2])]:
             name = CLASS_NAMES[int(round(cls))]
-            u, v = to_image(x, y)
-            if name == "tip" and any(k.name == "tip" and math.dist((k.x, k.y), (u, v)) < 0.01 * self._scale_px
+            u, v = window.to_image(x, y)
+            if name == "tip" and any(k.name == "tip" and math.dist((k.x, k.y), (u, v)) < 0.01 * window.side
                                      for k in kps):
                 continue  # dieselbe Spitze zweimal gefunden
             kps.append(Keypoint(name, float(u), float(v), float(conf)))
@@ -95,28 +99,22 @@ class OnnxDetector(Detector):
         img = frame.image
         h, w = img.shape[:2]
 
-        # Durchgang 1: ganzes Bild, mit Rand auf ein Quadrat gebracht
-        scale = self.size / max(h, w)
-        dx, dy = (self.size - w * scale) / 2, (self.size - h * scale) / 2
-        m1 = np.array([[scale, 0, dx], [0, scale, dy]])
-        square = cv.warpAffine(img, m1, (self.size, self.size), flags=cv.INTER_AREA,
-                               borderValue=(PAD_VALUE,) * 3)
-        self._scale_px = max(h, w)
-        kps = self._keypoints(self.infer(square), lambda x, y: ((x - dx) / scale, (y - dy) / scale))
-        if not self.two_pass:
+        # Durchgang 1: ganzes Bild, mit Rand auf ein Quadrat gebracht; findet das Modell
+        # dort keine Scheibe, wird in quadratischen Ausschnitten weitergesucht.
+        homography, kps = None, []
+        for window in search_windows(w, h, self.size):
+            kps = self._detect_in(img, window)
+            homography = estimate_homography(Detection(kps).reference_points(0.25), ransac_threshold=0.05)
+            if homography is not None:
+                break
+        if not self.two_pass or homography is None:
             return Detection(kps)
 
         # Durchgang 2: Ausschnitt um die Scheibe
-        refs = Detection(kps).reference_points(0.25)
-        homography = estimate_homography(refs, ransac_threshold=0.05)
-        if homography is None:
-            return Detection(kps)
         crop_box = board_crop(homography.board_to_image, self.size)
         if not (8 < crop_box.side < 4 * max(h, w)):
             return Detection(kps)
-        crop = crop_box.apply(img)
-        self._scale_px = crop_box.side
-        return Detection(self._keypoints(self.infer(crop), crop_box.to_image))
+        return Detection(self._detect_in(img, crop_box))
 
 
 class BoardCrop:
@@ -142,6 +140,20 @@ class BoardCrop:
 
     def to_crop(self, x: float, y: float) -> tuple[float, float]:
         return (x - self.ox) * self.k, (y - self.oy) * self.k
+
+
+def search_windows(w: int, h: int, size: int = 800) -> list[BoardCrop]:
+    """Suchfenster für Durchgang 1: zuerst das ganze Bild, dann quadratische
+    Ausschnitte mit der kurzen Bildseite als Kantenlänge (Mitte, dann die Ränder)."""
+    windows = [BoardCrop(w / 2, h / 2, max(w, h), size)]
+    side = min(w, h)
+    if max(w, h) > 1.2 * side:
+        if w >= h:
+            centers = [(w / 2, h / 2), (side / 2, h / 2), (w - side / 2, h / 2)]
+        else:
+            centers = [(w / 2, h / 2), (w / 2, side / 2), (w / 2, h - side / 2)]
+        windows += [BoardCrop(cx, cy, side, size) for cx, cy in centers]
+    return windows
 
 
 def board_crop(board_to_image: np.ndarray, size: int = 800, radius: float = CROP_RADIUS) -> BoardCrop:

@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import cv2 as cv
 import numpy as np
 
 from .camera import Frame
@@ -80,8 +81,29 @@ def _match(pred: list[tuple[float, float]], true: list[tuple[float, float]]):
     return matches
 
 
+def place_in_frame(img: np.ndarray, points: list[tuple[str, float, float]], board_fraction: float,
+                   size: tuple[int, int] = (1920, 1080)):
+    """Setzt ein zugeschnittenes Scheibenbild verkleinert in ein grösseres Bild, wie es eine
+    Webcam liefern würde. board_fraction: Durchmesser des Doppelrings relativ zur Bildhöhe.
+    Der Hintergrund ist das stark vergrösserte und unscharfe Bild selbst."""
+    w_out, h_out = size
+    h, w = img.shape[:2]
+    refs = {n: (x, y) for n, x, y in points if n in REFERENCE_POINTS}
+    hom = estimate_homography(refs, ransac_threshold=1.0)
+    diameter = 2 * np.mean([math.dist(refs["bull"], refs[f"cal_{i}"]) for i in range(1, 9)]) \
+        if hom is not None and "bull" in refs else 0.754 * w
+    s = board_fraction * h_out / diameter
+    frame = cv.GaussianBlur(cv.resize(img, size), (0, 0), 25) // 2
+    x0, y0 = (w_out - w * s) / 2, (h_out - h * s) / 2
+    small = cv.resize(img, None, fx=s, fy=s, interpolation=cv.INTER_AREA) if s < 1 else img
+    k = s / (small.shape[1] / w)  # restliche Skalierung nach dem Verkleinern
+    cv.warpAffine(small, np.array([[k, 0, x0], [0, k, y0]]), size, dst=frame,
+                  flags=cv.INTER_LINEAR, borderMode=cv.BORDER_TRANSPARENT)
+    return frame, [(n, x * s + x0, y * s + y0) for n, x, y in points]
+
+
 def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: float = 170.0,
-             csv_path: Path | None = None) -> EvalResult:
+             csv_path: Path | None = None, board_fraction: float | None = None) -> EvalResult:
     from .deepdarts import read_yolo_labels
 
     result = EvalResult()
@@ -90,6 +112,8 @@ def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: 
         img = read_image(path)
         h, w = img.shape[:2]
         truth = read_yolo_labels(label_path_for(path), w, h)
+        if board_fraction is not None:
+            img, truth = place_in_frame(img, truth, board_fraction)
         true_refs = {n: (x, y) for n, x, y in truth if n in REFERENCE_POINTS}
         true_h = estimate_homography(true_refs, ransac_threshold=1.0)
         if true_h is None:
