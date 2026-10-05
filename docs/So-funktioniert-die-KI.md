@@ -290,6 +290,8 @@ Siehe [Grenzen.md](Grenzen.md). Die wichtigsten Punkte:
 
 ## Quellen
 
+- William McNally, "DeepDarts Dataset", IEEE Dataport, June 12, 2021,
+  doi:10.21227/05e7-xs69 (Trainings- und Testbilder, Lizenz CC BY 4.0).
 - W. McNally, P. Walters, K. Vats, A. Wong, J. McPhee: «DeepDarts: Modeling
   Keypoints as Objects for Automatic Scorekeeping in Darts using a Single
   Camera», CVSports 2021, arXiv 2105.09880.

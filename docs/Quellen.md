@@ -63,16 +63,16 @@ werden sie durch eigene Messungen ersetzt.
 
 ## Datensätze
 
-**DeepDarts-Datensatz:** W. McNally, P. Walters, K. Vats, A. Wong,
-J. McPhee: «DeepDarts Dataset», IEEE DataPort 2021,
-[DOI 10.21227/05e7-xs69](https://ieee-dataport.org/open-access/deepdarts-dataset).
+**DeepDarts-Datensatz:** William McNally, "DeepDarts Dataset", IEEE
+Dataport, June 12, 2021, doi:10.21227/05e7-xs69,
+<https://ieee-dataport.org/open-access/deepdarts-dataset>.
 Der Datensatz ist auf der Seite als **Open Access** gekennzeichnet, mit
 Angabe, wie er zu zitieren ist (von mir beim Download geprüft). Open-Access-
 Datensätze auf IEEE DataPort stehen unter der Lizenz **CC BY 4.0**, so auch
 in den Metadaten der Seite: Nutzung erlaubt, wenn die Quelle genannt wird.
-Zitiervorschlag im Stil von IEEE DataPort:
-W. McNally, P. Walters, K. Vats, A. Wong, J. McPhee, «DeepDarts Dataset»,
-IEEE Dataport, 2021. doi: 10.21227/05e7-xs69. Verwendet: `cropped_images.zip` (16'050
+Zitierweise (IEEE, wie auf der Seite angegeben):
+William McNally, "DeepDarts Dataset", IEEE Dataport, June 12, 2021,
+doi:10.21227/05e7-xs69. Verwendet: `cropped_images.zip` (16'050
 Bilder, 800×800) und `labels_pkl.zip`. Aufteilung in Training, Validierung
 und Test nach den Ordnern aus `dataloader.py` des DeepDarts-Codes.
 
