@@ -516,6 +516,11 @@ für Etappe 3, ca. 3 GB. Vorher fragen.
   Am 4.10.2026 wurde dafür die Geschichte von `main` und des Branches neu
   geschrieben (der «Initial commit» enthielt die Adresse).
 - Nach Commits auf den Branch pushen ist erlaubt, nie direkt auf `main`.
+- Übernahme nach `main` per Pull Request: seit 5.10.2026 darf Claude das
+  selbst tun, **nach einer kurzen Rückfrage** und nur mit grünen Tests. Den
+  Branch dabei nicht löschen. PR #1 (Etappen 1–3) ist am 5.10.2026
+  übernommen. Danach den Branch mit `git merge --ff-only origin/main`
+  nachziehen.
 - GitHub CLI `gh` ist installiert und als Veymont angemeldet
   (`C:\Program Files\GitHub CLI\gh.exe`, in der Bash-Shell ggf.
   `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Damit Testläufe
