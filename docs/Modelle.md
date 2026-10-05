@@ -15,7 +15,29 @@ Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
 | Version | Datum | Grundlage | Daten | Wichtigste Änderung | Status |
 |---|---|---|---|---|---|
 | v1 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | erstes Modell | ersetzt |
-| v2 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | stärkere Grössenänderung beim Training | **Standard** |
+| v2 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | stärkere Grössenänderung beim Training | ersetzt |
+| v3 | 5.10.2026 | v2 | DeepDarts + 17 eigene Handyfotos (schwarze Spitzen) | erstes Nachtraining mit dem Toledo-301 | **Standard** |
+
+## Ergebnisse auf meinem Board (Toledo-301)
+
+Test mit 21 Handyfotos mit **weissen** Spitzen (16 mit Dart, 5 ohne), die
+kein Modell beim Training gesehen hat. Annotiert ohne Vorschläge eines
+Modells, damit die richtige Lösung unabhängig ist. Ausgewertet in voller
+Auflösung, zwei Durchgänge, Mindestsicherheit 0.25.
+
+| | v2 | v3 |
+|---|---|---|
+| Scheibe erkannt | 0 % | **100 %** |
+| Fehler der Referenzpunkte | – | 3.2 Pixel (bei 12-MP-Fotos) |
+| Dartspitzen gefunden | 0 % | 31 % (5 von 16) |
+| Fehler gefundener Dartspitzen (Mittel) | – | 1.5 mm |
+| Falsche Spitzen | 0 | 5 (davon 3 auf einem leeren Foto) |
+
+Mit Mindestsicherheit 0.1 findet v3 37.5 % der Spitzen (6 von 16).
+**Erkenntnis:** 17 eigene Fotos reichen, damit das Modell das Toledo-301
+erkennt. Die weissen Spitzen findet es aber kaum, weil es beim Training nur
+schwarze gesehen hat. Ein Modell überträgt die Spitzenfarbe also schlecht.
+Darum braucht es Trainingsbilder mit beiden Farben.
 
 ## Ergebnisse im Vergleich
 
@@ -66,9 +88,27 @@ Abschnitt 9.
 - **Erkenntnis:** findet die Scheibe auch bei kleiner Darstellung im Bild,
   bei sonst gleicher Genauigkeit. Seither das Standardmodell.
 
+## v3, 5. Oktober 2026
+
+- **Grundlage:** Modell v2 (weitertrainiert)
+- **Daten:** DeepDarts (12'830 Trainingsbilder) und meine 17 Handyfotos mit
+  schwarzen Spitzen (`daten\handy`). Pro Foto zwei Trainingsbilder
+  (Ausschnitt um die Scheibe und ganzes Foto), 30-fach wiederholt, damit sie
+  neben DeepDarts nicht untergehen. Validierung mit den DeepDarts-
+  Validierungsbildern.
+- **Einstellungen:** wie v2, 30 Epochen
+- **Training:** 30 Epochen, 29 min
+- **Code:** Tag `modell-v3` (Commit 73bcfab)
+- **DeepDarts-Testbilder:** kein Vergessen (D1, 500 Bilder: PCS 89.4 %,
+  v2 90.0 %; D2: PCS 62.0 %, v2 62.7 %; Fehler der Spitzen unverändert
+  1.1 bzw. 1.3 mm)
+- **Erkenntnis:** erkennt das Toledo-301 zuverlässig, weisse Spitzen noch
+  kaum (siehe oben).
+
 ## Nächste Versionen (geplant)
 
-- **v3:** Nachtraining mit eigenen Bildern des Toledo-301 (Etappe 4).
+- **v4:** zusätzlich die 21 Fotos mit weissen Spitzen.
+- danach: Bilder der Webcam (Etappe 4).
 
 ## Lizenz der Modelle
 
