@@ -248,7 +248,8 @@ class Annotator:
                     cv.circle(view, vp(p), 6, (80, 220, 80), 2, cv.LINE_AA)
                 target = CLICK_POINTS[len(clicks)]
                 lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}",
-                         f"Klicke {target}: {CLICK_HINTS[target]}, auf der Aussenkante des Doppelrings",
+                         f"Klicke {target}: {CLICK_HINTS[target]}, Aussenkante des Doppelrings",
+                         "genau wo Rot/Gruen aufhoert und Schwarz beginnt, auf der Trennlinie (lieber zu weit innen)",
                          "Rechtsklick: letzten Punkt zuruecknehmen   z oder +: Zoom hinein   -: heraus   0: ganzes Bild   q: beenden"]
                 mini = _mini_board(target)
                 view[view.shape[0] - mini.shape[0] - 10:view.shape[0] - 10, 10:10 + mini.shape[1]] = mini

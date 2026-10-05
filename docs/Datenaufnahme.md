@@ -115,7 +115,10 @@ das gelbe Raster zeigt das Ergebnis.
   4. `cal_4`: Grenze 13/6 (rechts)
 
   Jeweils auf die **Aussenkante des Doppelrings**, genau auf der
-  Segmentgrenze. Ein Rechtsklick nimmt den letzten Punkt zurück.
+  Segmentgrenze: dort, wo der rote bzw. grüne Ring aufhört und das Schwarze
+  beginnt. Der schwarze Ring mit Löchern ausserhalb gehört nicht mehr dazu.
+  Lieber einen Hauch zu weit innen als aussen. Ein Rechtsklick nimmt den
+  letzten Punkt zurück.
 
 **Pro Bild:** die Dartspitze. Gemeint ist die Stelle, wo der Dart in die
 Scheibe eintritt.

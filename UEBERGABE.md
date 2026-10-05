@@ -653,6 +653,13 @@ funktioniert.
   Mausrad), dann v3 nachtrainieren. Beobachtung zum LCD: Beschriftung
   «SCORE», «CRICKET», «DOUBLE 20 19 18 17 16 15 B». Was nach einem Wurf
   angezeigt wird, ist noch offen.
+- **Ringverhältnisse des Toledo-301** aus einer fast frontalen Nahaufnahme
+  gemessen (Median über 137 Strahlen, relativ zur Doppelring-Aussenkante):
+  Doppel innen 0.951, Triple aussen 0.617, Triple innen 0.577, Single-Bull
+  0.092. Steeldart: 0.953 / 0.629 / 0.582 / 0.094. Also kaum Unterschied;
+  Nachmessen in mm bleibt trotzdem nötig (für die mm-Werte). Beim Annotieren
+  klickte der Nutzer zuerst zu weit aussen (schwarzer Lochring ausserhalb
+  des Doppelrings), Hinweis im Fenster und in Datenaufnahme.md ergänzt.
 - **Kamerazoom:** Der Nutzer hat gefragt, ob der digitale Zoom der
   Logitech-Software hilft. Antwort: Er bringt keine zusätzlichen Details
   (Sensor hat nur Full HD) und ist nicht in der Konfiguration festgehalten.
