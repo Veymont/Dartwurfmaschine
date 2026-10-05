@@ -643,6 +643,20 @@ funktioniert.
   (Modell 1: 89.0 / 69.3 %; D2 nur 150 Bilder).
   Empfehlung: Doppelring ≥ 30 %, besser ≥ 40 % der Bildhöhe;
   `MIN_BOARD_FRACTION` im Befehl `kamera` = 0.30.
+- **Erster Toledo-Test (5.10.2026):** 17 Handyfotos in `daten/handy`
+  (12 MP, 5 hochkant, eines ohne Dart, Doppelring nur ca. 15–20 % der
+  Bildhöhe, Board vor grosser Pinnwand). Modell v2 erkennt das Toledo-301
+  nicht, auch nicht in vergrösserten Ausschnitten (max. 1–2 Referenzpunkte
+  im Scheibenausschnitt). Ursache: anderes Aussehen (breite D/T-Ringe,
+  Lochraster, Zahlen auf Plättchen, Gehäuse). **Nächster Schritt:** Nutzer
+  annotiert die Handyfotos (`annotieren daten/handy`, jetzt mit Zoom per
+  Mausrad), dann v3 nachtrainieren. Beobachtung zum LCD: Beschriftung
+  «SCORE», «CRICKET», «DOUBLE 20 19 18 17 16 15 B». Was nach einem Wurf
+  angezeigt wird, ist noch offen.
+- **Kamerazoom:** Der Nutzer hat gefragt, ob der digitale Zoom der
+  Logitech-Software hilft. Antwort: Er bringt keine zusätzlichen Details
+  (Sensor hat nur Full HD) und ist nicht in der Konfiguration festgehalten.
+  Lieber die Kamera näher stellen.
 - **Modellversionen (Wunsch des Nutzers, 5.10.2026):** Jede Version wird
   festgehalten, damit die Entwicklung über die Zeit sichtbar ist. Benennung
   «Modell vN (TT.MM.JJJJ)», Dateien `dartvision_vN_JJJJ-MM-TT.onnx/.pt`,
