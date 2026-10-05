@@ -57,6 +57,29 @@ def test_positions(tmp_path, annotated_folder):
     assert list(positions_for(folder, images).values()) == [1, 1, 2, 2]
 
 
+def test_zoom_view():
+    from dartvision.annotate import ZoomView
+    zv = ZoomView(4000, 3000, max_w=1500, max_h=860)
+    assert zv.size == (1147, 860)
+    # ohne Zoom: ganzes Bild, Ecke auf Ecke
+    assert zv.to_image(0, 0) == pytest.approx((0, 0), abs=1.0)  # Fensterbreite gerundet
+    # Zoom am Mauszeiger: der Bildpunkt unter der Maus bleibt dort
+    before = zv.to_image(600, 400)
+    zv.zoom_at(600, 400, 4.0)
+    assert zv.zoom == 4.0
+    assert zv.to_image(600, 400) == pytest.approx(before, abs=1e-6)
+    # Hin- und Rückrechnung
+    import numpy as np
+    from dartvision.geometry import apply_homography
+    u, v = apply_homography(zv.matrix, [(2100.0, 1400.0)])[0]
+    assert zv.to_image(u, v) == pytest.approx((2100.0, 1400.0))
+    # Nicht über den Bildrand hinaus und nicht kleiner als das ganze Bild
+    zv.zoom_at(0, 0, 0.01)
+    assert zv.zoom == 1.0 and zv.to_image(0, 0) == pytest.approx((0, 0), abs=1.0)
+    img = np.zeros((3000, 4000, 3), np.uint8)
+    assert zv.render(img).shape == (860, 1147, 3)
+
+
 def test_board_crop_roundtrip(annotated_folder):
     _, truths = annotated_folder
     truth = next(iter(truths.values()))

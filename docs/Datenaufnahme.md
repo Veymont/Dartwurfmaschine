@@ -57,6 +57,13 @@ Bewegungen und Vibrationen der Maschine ständig nachstellen würde.
   besser 1 m oder weniger. Je kleiner die Scheibe im Bild, desto ungenauer
   wird die Dartspitze (siehe «So funktioniert die KI», Abschnitt 9).
 - Wenn möglich Autofokus und automatische Belichtung ausschalten.
+- **Kein digitaler Zoom** in der Logitech-Software. Er schneidet nur einen
+  Ausschnitt aus dem Bild und vergrössert ihn, ohne zusätzliche Details
+  (der Sensor hat selbst nur Full HD). Das kann das Programm genauso gut
+  selbst. Besser ist es, die Kamera näher an die Scheibe zu stellen: Dann
+  hat die Scheibe wirklich mehr Bildpunkte. Ausserdem ist eine Einstellung
+  in der Logitech-Software nicht in meiner Konfiguration festgehalten und
+  fehlt auf einem anderen PC.
 
 ## 2. Aufnehmen
 
@@ -121,6 +128,8 @@ Scheibe eintritt.
 | `r` | Scheibenpunkte neu anklicken (z. B. wenn die Kamera verrutscht ist) |
 | `s` | überspringen |
 | `b` | zurück |
+| Mausrad | hinein- und herauszoomen, an der Stelle des Mauszeigers |
+| `0` | wieder das ganze Bild zeigen |
 | `q` | beenden, der Fortschritt bleibt gespeichert |
 
 Oben rechts zeigt eine Lupe den Bereich um den Mauszeiger fünffach

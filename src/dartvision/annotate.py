@@ -42,7 +42,7 @@ from .geometry import (REFERENCE_ANGLES_DEG, REFERENCE_POINTS, STANDARD_RINGS, B
                        apply_homography, estimate_homography)
 from .images import read_image, write_image
 from .overlay import board_to_top, draw_grid
-from .ui import KEY_ENTER, KEY_ESC, fit, text_box, wait_key, window_closed
+from .ui import KEY_ENTER, KEY_ESC, MAX_HEIGHT, MAX_WIDTH, text_box, wait_key, window_closed
 
 WINDOW = "Dartvision annotieren"
 ANNOTATION_FILE = "annotationen.json"
@@ -106,6 +106,60 @@ def _mini_board(highlight: str, size: int = 180, rings: BoardRings = STANDARD_RI
     return img
 
 
+class ZoomView:
+    """Bildausschnitt im Fenster mit Zoom. Rechnet zwischen Fenster- und Bildpixeln um."""
+
+    MAX_ZOOM = 16.0
+
+    def __init__(self, width: int, height: int, max_w: int = MAX_WIDTH, max_h: int = MAX_HEIGHT):
+        self.w, self.h = width, height
+        self.base = min(1.0, max_w / width, max_h / height)
+        self.size = (round(width * self.base), round(height * self.base))
+        self.reset()
+        self._cache = None
+
+    def reset(self) -> None:
+        self.zoom = 1.0
+        self.cx, self.cy = self.w / 2, self.h / 2
+
+    @property
+    def scale(self) -> float:
+        return self.base * self.zoom
+
+    @property
+    def matrix(self) -> np.ndarray:
+        """Bildpixel -> Fensterpixel (3×3)."""
+        s = self.scale
+        return np.array([[s, 0, self.size[0] / 2 - s * self.cx],
+                         [0, s, self.size[1] / 2 - s * self.cy], [0, 0, 1.0]])
+
+    def to_image(self, x: float, y: float) -> tuple[float, float]:
+        m = self.matrix
+        return (x - m[0, 2]) / m[0, 0], (y - m[1, 2]) / m[1, 1]
+
+    def _clamp(self) -> None:
+        half_w, half_h = self.size[0] / (2 * self.scale), self.size[1] / (2 * self.scale)
+        # Passt das Bild in dieser Richtung ganz ins Fenster, bleibt es zentriert.
+        self.cx = self.w / 2 if 2 * half_w >= self.w else min(max(self.cx, half_w), self.w - half_w)
+        self.cy = self.h / 2 if 2 * half_h >= self.h else min(max(self.cy, half_h), self.h - half_h)
+
+    def zoom_at(self, x: float, y: float, factor: float) -> None:
+        """Zoomt so, dass der Bildpunkt unter dem Mauszeiger (x, y) dort bleibt."""
+        px, py = self.to_image(x, y)
+        self.zoom = min(self.MAX_ZOOM, max(1.0, self.zoom * factor))
+        self.cx = px - (x - self.size[0] / 2) / self.scale
+        self.cy = py - (y - self.size[1] / 2) / self.scale
+        self._clamp()
+
+    def render(self, image: np.ndarray) -> np.ndarray:
+        key = (self.zoom, self.cx, self.cy, id(image))
+        if self._cache is None or self._cache[0] != key:
+            interp = cv.INTER_AREA if self.scale < 1 else cv.INTER_LINEAR
+            view = cv.warpAffine(image, self.matrix[:2], self.size, flags=interp)
+            self._cache = (key, view)
+        return self._cache[1].copy()
+
+
 class Annotator:
     def __init__(self, folder: Path, detector: Detector | None = None):
         self.folder = folder
@@ -123,6 +177,7 @@ class Annotator:
         self.mouse = None
         self.click = None
         self.right_click = False
+        self.wheel = 0
 
     def _on_mouse(self, event, x, y, flags, param):
         self.mouse = (x, y)
@@ -130,6 +185,8 @@ class Annotator:
             self.click = (x, y)
         elif event == cv.EVENT_RBUTTONDOWN:
             self.right_click = True
+        elif event == cv.EVENT_MOUSEWHEEL:
+            self.wheel += 1 if cv.getMouseWheelDelta(flags) > 0 else -1
 
     def _propose(self, image: np.ndarray):
         """Vorschlag des Modells: alle Referenzpunkte und die sicherste Dartspitze."""
@@ -172,45 +229,54 @@ class Annotator:
         clicking = refs is None
         clicks: dict[str, tuple[float, float]] = {}
 
-        view_base, scale = fit(image)
-        self.click, self.right_click = None, False
+        zv = ZoomView(image.shape[1], image.shape[0])
+        self.click, self.right_click, self.wheel = None, False, 0
         while True:
-            view = view_base.copy()
-            to_view = np.diag([scale, scale, 1.0])
+            view = zv.render(image)
+            to_view = zv.matrix
+
+            def vp(p):
+                u, v = apply_homography(to_view, [p])[0]
+                return int(round(u)), int(round(v))
+
             if clicking:
-                for name, (x, y) in clicks.items():
-                    cv.circle(view, (int(x * scale), int(y * scale)), 6, (80, 220, 80), 2, cv.LINE_AA)
+                for name, p in clicks.items():
+                    cv.circle(view, vp(p), 6, (80, 220, 80), 2, cv.LINE_AA)
                 target = CLICK_POINTS[len(clicks)]
                 lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}",
                          f"Klicke {target}: {CLICK_HINTS[target]}, auf der Aussenkante des Doppelrings",
-                         "Rechtsklick: letzten Punkt zuruecknehmen   q: beenden"]
+                         "Rechtsklick: letzten Punkt zuruecknehmen   Mausrad: Zoom   0: ganzes Bild   q: beenden"]
                 mini = _mini_board(target)
                 view[view.shape[0] - mini.shape[0] - 10:view.shape[0] - 10, 10:10 + mini.shape[1]] = mini
             else:
                 homography = estimate_homography(refs, ransac_threshold=1.0)
                 draw_grid(view, to_view @ homography.board_to_image, STANDARD_RINGS, color=(0, 230, 255))
                 if tip is not None:
-                    cv.drawMarker(view, (int(tip[0] * scale), int(tip[1] * scale)), (255, 0, 255),
-                                  cv.MARKER_CROSS, 24, 2, cv.LINE_AA)
+                    cv.drawMarker(view, vp(tip), (255, 0, 255), cv.MARKER_CROSS, 24, 2, cv.LINE_AA)
                 status = "Spitze: " + ("gesetzt" if tip else "fehlt (Klick setzen oder n fuer kein Dart)")
                 lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}   {status}",
                          "Enter: speichern   Klick: Spitze setzen   n: kein Dart   r: Scheibe neu anklicken",
-                         "s: ueberspringen   b: zurueck   q: beenden"]
+                         "Mausrad: Zoom   0: ganzes Bild   s: ueberspringen   b: zurueck   q: beenden"]
                 if warning:
                     lines.append(warning)
             text_box(view, lines)
-            self._draw_magnifier(view, image, scale)
+            self._draw_magnifier(view, image, zv)
             cv.imshow(WINDOW, view)
 
             key = wait_key(20)
             if key in (ord("q"), KEY_ESC) or window_closed(WINDOW):
                 return None
+            if self.wheel and self.mouse is not None:
+                zv.zoom_at(*self.mouse, 2.0 if self.wheel > 0 else 0.5)
+                self.wheel = 0
+            if key == ord("0"):
+                zv.reset()
             if self.right_click:
                 self.right_click = False
                 if clicking and clicks:
                     clicks.pop(list(clicks)[-1])
             if self.click is not None:
-                x, y = self.click[0] / scale, self.click[1] / scale
+                x, y = zv.to_image(*self.click)
                 self.click = None
                 if clicking:
                     clicks[CLICK_POINTS[len(clicks)]] = (x, y)
@@ -243,12 +309,12 @@ class Annotator:
                 save_annotations(self.folder, self.data)
                 return 1
 
-    def _draw_magnifier(self, view: np.ndarray, image: np.ndarray, scale: float,
+    def _draw_magnifier(self, view: np.ndarray, image: np.ndarray, zv: ZoomView,
                         radius: int = 40, zoom: int = 5) -> None:
         """Lupe: vergrösserter Ausschnitt um den Mauszeiger, oben rechts im Fenster."""
         if self.mouse is None:
             return
-        cx, cy = int(self.mouse[0] / scale), int(self.mouse[1] / scale)
+        cx, cy = zv.to_image(*self.mouse)
         patch = cv.getRectSubPix(image, (2 * radius + 1, 2 * radius + 1), (float(cx), float(cy)))
         big = cv.resize(patch, None, fx=zoom, fy=zoom, interpolation=cv.INTER_NEAREST)
         c = big.shape[0] // 2
