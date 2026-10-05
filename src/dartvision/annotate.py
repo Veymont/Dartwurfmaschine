@@ -425,7 +425,8 @@ def _is_val(name: str, fraction: float) -> bool:
 
 
 def build_dataset(folders: list[Path], target: Path, val_fraction: float = 0.15,
-                  size: int = 800, extra_train: list[Path] | None = None) -> dict[str, int]:
+                  size: int = 800, extra_train: list[Path] | None = None,
+                  extra_val: list[Path] | None = None, max_repeat: int = 10) -> dict[str, int]:
     """Erstellt aus annotierten Ordnern einen YOLO-Datensatz.
 
     Pro Bild entstehen zwei Trainingsbilder:
@@ -469,13 +470,17 @@ def build_dataset(folders: list[Path], target: Path, val_fraction: float = 0.15,
         import yaml
 
         # Die eigenen Bilder gingen neben den vielen DeepDarts-Bildern unter. Sie werden
-        # deshalb mehrfach aufgeführt, sodass sie etwa 30 % des Trainings ausmachen (höchstens 10-fach).
+        # deshalb mehrfach aufgeführt, sodass sie etwa 30 % des Trainings ausmachen (höchstens max_repeat-fach).
         own = sorted(str(p.resolve()) for p in (target / "images" / "train").iterdir())
         n_extra = sum(1 for d in extra_train for _ in d.iterdir())
-        repeat = int(min(10, max(1, round(0.3 * n_extra / (0.7 * max(1, len(own)))))))
+        repeat = int(min(max_repeat, max(1, round(0.3 * n_extra / (0.7 * max(1, len(own)))))))
         (target / "train_eigene.txt").write_text("\n".join(own * repeat) + "\n", encoding="utf-8")
         data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         data["train"] = [str((target / "train_eigene.txt").resolve())] + [str(p.resolve()) for p in extra_train]
+        if extra_val:
+            # Validierung zusätzlich mit fremden Bildern, z. B. wenn es nur wenige eigene gibt
+            own_val = ["images/val"] if counts["val"] else []
+            data["val"] = own_val + [str(p.resolve()) for p in extra_val]
         yaml_path.write_text("# Erzeugt von dartvision (Befehl datensatz --eigene)\n"
                              + yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
         counts["wiederholung"] = repeat
