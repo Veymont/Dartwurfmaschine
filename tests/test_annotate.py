@@ -130,6 +130,17 @@ def test_zoom_view():
     assert zv.render(img).shape == (860, 1147, 3)
 
 
+def test_load_truth_from_annotations(annotated_folder):
+    from dartvision.evaluate import load_truth
+    folder, truths = annotated_folder
+    points = load_truth(folder / "bilder" / "0001.jpg", 960, 540)
+    names = [n for n, _, _ in points]
+    assert names.count("tip") == 1 and len(names) == 10
+    tip = next((x, y) for n, x, y in points if n == "tip")
+    assert math.dist(tip, truths["0001.jpg"].tip_image) < 1e-6
+    assert load_truth(folder / "bilder" / "nicht_da.jpg", 960, 540) is None
+
+
 def test_board_crop_roundtrip(annotated_folder):
     _, truths = annotated_folder
     truth = next(iter(truths.values()))

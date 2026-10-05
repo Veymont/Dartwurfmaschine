@@ -102,16 +102,38 @@ def place_in_frame(img: np.ndarray, points: list[tuple[str, float, float]], boar
     return frame, [(n, x * s + x0, y * s + y0) for n, x, y in points]
 
 
-def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: float = 170.0,
-             csv_path: Path | None = None, board_fraction: float | None = None) -> EvalResult:
+def load_truth(path: Path, width: int, height: int) -> list[tuple[str, float, float]] | None:
+    """Richtige Lösung zu einem Bild: aus einer YOLO-Labeldatei (DeepDarts) oder aus
+    annotationen.json eines eigenen Ordners. None, wenn das Bild nicht annotiert ist."""
+    import json
+
     from .deepdarts import read_yolo_labels
 
+    if "images" in path.parts and label_path_for(path).is_file():
+        return read_yolo_labels(label_path_for(path), width, height)
+    for folder in (path.parent, path.parent.parent):
+        ann = folder / "annotationen.json"
+        if ann.is_file():
+            entry = json.loads(ann.read_text(encoding="utf-8"))["bilder"].get(path.name)
+            if not entry or entry.get("status") not in ("ok", "leer"):
+                return None
+            points = [(n, float(x), float(y)) for n, (x, y) in entry["punkte"].items()]
+            if entry.get("spitze"):
+                points.append(("tip", float(entry["spitze"][0]), float(entry["spitze"][1])))
+            return points
+    return None
+
+
+def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: float = 170.0,
+             csv_path: Path | None = None, board_fraction: float | None = None) -> EvalResult:
     result = EvalResult()
     rows = []
     for path in images:
         img = read_image(path)
         h, w = img.shape[:2]
-        truth = read_yolo_labels(label_path_for(path), w, h)
+        truth = load_truth(path, w, h)
+        if truth is None:
+            continue  # nicht annotiert
         if board_fraction is not None:
             img, truth = place_in_frame(img, truth, board_fraction)
         true_refs = {n: (x, y) for n, x, y in truth if n in REFERENCE_POINTS}
