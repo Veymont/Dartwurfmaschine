@@ -660,6 +660,12 @@ funktioniert.
   Nachmessen in mm bleibt trotzdem nötig (für die mm-Werte). Beim Annotieren
   klickte der Nutzer zuerst zu weit aussen (schwarzer Lochring ausserhalb
   des Doppelrings), Hinweis im Fenster und in Datenaufnahme.md ergänzt.
+- **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
+  Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
+  etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung
+  (`daten/handy` = **schwarz**, 17 Fotos; neue z. B. `daten/handy_weiss`,
+  Webcam `sitzung1_schwarz`/`sitzung1_weiss`). In Etappe 5 pro Farbe
+  auswerten und die besser erkannte Farbe für die Maschine wählen.
 - **Kamerazoom:** Der Nutzer hat gefragt, ob der digitale Zoom der
   Logitech-Software hilft. Antwort: Er bringt keine zusätzlichen Details
   (Sensor hat nur Full HD) und ist nicht in der Konfiguration festgehalten.

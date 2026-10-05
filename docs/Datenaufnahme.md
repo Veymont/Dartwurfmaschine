@@ -89,6 +89,15 @@ Board-Anzeige ab. Das ist vor allem für den Testsatz in Etappe 5 gedacht.
 Die Bilder landen in `daten\eigene\sitzung1\bilder`. Eine unterbrochene
 Sitzung lässt sich mit demselben Namen fortsetzen.
 
+### Spitzenfarbe
+
+Ich habe schwarze und weisse Softtip-Spitzen. Beide kommen für die Maschine
+in Frage. Deshalb nehme ich etwa die Hälfte der Bilder mit jeder Farbe auf
+und trenne sie nach Sitzung, z. B. `sitzung1_schwarz` und `sitzung1_weiss`.
+So lässt sich beim Testsatz vergleichen, bei welcher Farbe die KI die
+Dartspitze besser findet. Diese Farbe nehme ich dann für die Maschine.
+Die ersten 17 Handyfotos (`daten\handy`) sind mit **schwarzen** Spitzen.
+
 ### Wie viele Bilder?
 
 | Stufe | Würfe | Hinweis |
