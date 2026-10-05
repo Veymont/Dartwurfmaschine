@@ -48,6 +48,12 @@ def test_all_reference_points_from_four_clicks(annotated_folder):
         assert math.dist((x, y), truth.reference_image[name]) < 1e-3
 
 
+def test_all_reference_points_rejects_impossible_geometry():
+    # 4 Punkte auf einer Linie ergeben keine Scheibe
+    line = {"cal_1": (100, 100), "cal_2": (200, 200), "cal_3": (300, 300), "cal_4": (400, 400)}
+    assert all_reference_points(line) is None
+
+
 def test_positions(tmp_path, annotated_folder):
     folder, _ = annotated_folder
     images = list_images(folder)

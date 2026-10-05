@@ -85,7 +85,11 @@ def all_reference_points(clicked: dict[str, tuple[float, float]]) -> dict[str, t
         return None
     names = list(REFERENCE_POINTS)
     pts = apply_homography(homography.board_to_image, [REFERENCE_POINTS[n] for n in names])
-    return {n: (float(x), float(y)) for n, (x, y) in zip(names, pts)}
+    refs = {n: (float(x), float(y)) for n, (x, y) in zip(names, pts)}
+    # Unmögliche Geometrie (z. B. falsche Vorschläge des Modells) verwerfen
+    if not np.all(np.isfinite(pts)) or estimate_homography(refs, ransac_threshold=1.0) is None:
+        return None
+    return refs
 
 
 def positions_for(folder: Path, images: list[Path]) -> dict[str, int]:
@@ -255,6 +259,9 @@ class Annotator:
                 view[view.shape[0] - mini.shape[0] - 10:view.shape[0] - 10, 10:10 + mini.shape[1]] = mini
             else:
                 homography = estimate_homography(refs, ransac_threshold=1.0)
+                if homography is None:  # aus diesen Punkten lässt sich keine Scheibe berechnen
+                    refs, clicking, clicks = None, True, {}
+                    continue
                 draw_grid(view, to_view @ homography.board_to_image, STANDARD_RINGS, color=(0, 230, 255))
                 if tip is not None:
                     cv.drawMarker(view, vp(tip), (255, 0, 255), cv.MARKER_CROSS, 24, 2, cv.LINE_AA)
