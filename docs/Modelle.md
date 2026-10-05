@@ -16,7 +16,8 @@ Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
 |---|---|---|---|---|---|
 | v1 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | erstes Modell | ersetzt |
 | v2 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | stärkere Grössenänderung beim Training | ersetzt |
-| v3 | 5.10.2026 | v2 | DeepDarts + 17 eigene Handyfotos (schwarze Spitzen) | erstes Nachtraining mit dem Toledo-301 | **Standard** |
+| v3 | 5.10.2026 | v2 | DeepDarts + 17 eigene Handyfotos (schwarze Spitzen) | erstes Nachtraining mit dem Toledo-301 | ersetzt |
+| v4 | 5.10.2026 | v3 | DeepDarts + 38 eigene Handyfotos (schwarze und weisse Spitzen) | beide Spitzenfarben | **Standard** |
 
 ## Ergebnisse auf meinem Board (Toledo-301)
 
@@ -105,10 +106,26 @@ Abschnitt 9.
 - **Erkenntnis:** erkennt das Toledo-301 zuverlässig, weisse Spitzen noch
   kaum (siehe oben).
 
+## v4, 5. Oktober 2026
+
+- **Grundlage:** Modell v3 (weitertrainiert)
+- **Daten:** DeepDarts und alle 38 Handyfotos (`daten\handy` schwarz,
+  `daten\handy_weiss` weiss), je zwei Trainingsbilder pro Foto, 30-fach
+  wiederholt
+- **Training:** 30 Epochen, 31 min
+- **Code:** Tag `modell-v4` (Commit 995a657, Trainingscode unverändert seit v3)
+- **Auf den eigenen Fotos** (beim Training gesehen, also **kein
+  unabhängiger Test**): Scheibe 100 %, Spitzen schwarz 100 %, weiss 87.5 %
+  (14 von 16), Fehler 0.4–0.5 mm. Zeigt nur, dass das Lernen geklappt hat.
+- **DeepDarts-Testbilder:** D1 (500 Bilder) PCS 88.4 %, Spitzen 94.5 %,
+  1.1 mm; D2 PCS 61.3 %, Spitzen 87.9 %, 1.4 mm, aber 16 falsche Spitzen
+  (v3: 7). Leicht schlechter als v3, für mein Board aber wichtiger.
+- **Offen:** Für das Toledo-301 gibt es noch keinen unabhängigen Test mit
+  v4. Den liefern die ersten Webcam-Würfe.
+
 ## Nächste Versionen (geplant)
 
-- **v4:** zusätzlich die 21 Fotos mit weissen Spitzen.
-- danach: Bilder der Webcam (Etappe 4).
+- **v5:** mit Bildern der Webcam (Etappe 4).
 
 ## Lizenz der Modelle
 

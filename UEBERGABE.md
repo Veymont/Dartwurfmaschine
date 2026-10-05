@@ -667,9 +667,9 @@ funktioniert.
   (v2: 0 %), Spitzen 31 % (5/16), Fehler 1.5 mm, 5 Fehlerkennungen. Kein
   Vergessen auf DeepDarts. Release `modell-v3`, Tag auf 73bcfab.
   `auswerten --bilder daten/handy_weiss` liest die Annotationen direkt.
-- **Modell v4** läuft (gestartet 5.10.2026 ca. 15:15): v3 weitertrainiert
-  mit allen 38 Handyfotos (`datensaetze/v4_handy_alle`), 30 Epochen. Danach
-  exportieren, auf DeepDarts prüfen, Release `modell-v4`, `docs/Modelle.md`.
+- **Modell v4 (Standard, Release modell-v4):** v3 weitertrainiert
+  mit allen 38 Handyfotos (`datensaetze/v4_handy_alle`), 30 Epochen, fertig.
+  Ergebnisse in `docs/Modelle.md`.
   Kein unabhängiger Toledo-Test mehr übrig: der nächste ehrliche Test sind
   die ersten Webcam-Würfe.
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
