@@ -1,0 +1,48 @@
+[project]
+name = "dartvision"
+version = "0.1.0"
+description = "Kamera-Treffererkennung für die Dartwurfmaschine (Maturaarbeit)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Laufzeitpakete: Diese braucht auch der Maschinen-PC.
+dependencies = [
+    "numpy>=2.0",
+    "onnxruntime>=1.30.0",  # Reserve, falls OpenCV das ONNX-Modell nicht korrekt lädt
+    "opencv-python>=5.0.0.93,<6",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+# Nur für die Entwicklung (automatische Tests)
+dev = ["pytest>=8"]
+# Nur für das Training auf dem Entwicklungs-PC (gross, ca. 3 GB).
+# Installieren mit: uv sync --all-groups
+train = [
+    "onnx>=1.23",
+    "pandas>=2.2",
+    "torch>=2.14.1",
+    "torchvision>=0.29.1",
+    "ultralytics>=8.4.173",
+]
+
+[tool.uv]
+# Das Projekt ist für Windows gedacht (Entwicklungs-PC, Maschinen-PC, GitHub Actions).
+environments = ["sys_platform == 'win32'"]
+
+# PyTorch mit CUDA 13.0 für die Grafikkarte. Auf PyPI gibt es nur die Fassung
+# ohne Grafikkartenunterstützung, deshalb kommt torch vom PyTorch-Server.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130" }]
+torchvision = [{ index = "pytorch-cu130" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

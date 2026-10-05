@@ -1,0 +1,29 @@
+# Python und uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Trainingsbilder, Datensätze und trainierte Modelle gehören nicht ins Repository
+daten/
+datensaetze/
+modelle/
+runs/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.zip
+*.pkl
+
+# Ausgaben des Programms (Sitzungen, Kontrollbilder)
+sitzungen/
+
+# Editor und System
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
