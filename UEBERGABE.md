@@ -440,7 +440,7 @@ docs/
    Felderzuordnung).
 5. **Was zeigt das LCD nach einem Wurf?** Nur die Punktzahl oder auch das Feld
    (Single/Double/Triple)?
-6. **DeepDarts-Lizenz** beim Download bestätigen (CC BY 4.0?).
+6. ~~DeepDarts-Lizenz~~ Erledigt 5.10.2026: Seite zeigt «Open Access» mit Zitierangabe (IEEE: CC BY 4.0), eingetragen in docs/Quellen.md.
 7. **Repository** am Ende öffentlich machen? (Empfehlung ja, Entscheid beim
    Nutzer, nicht dringend.)
 8. **VS Code** installieren? Freiwillig, nur zum Anschauen von Code und
@@ -613,7 +613,7 @@ funktioniert.
   Bilder + labels.pkl). `datensatz` hat daraus `datensaetze/deepdarts`
   gemacht (Aufteilung D1 12000/1000/2000, D2 830/70/150, harte Links statt
   Kopien). Stichprobe mit eingezeichnetem Raster: alle Labels korrekt.
-  Lizenzbestätigung durch den Nutzer steht noch aus (Seite nennt CC BY 4.0).
+  Lizenz vom Nutzer geprüft: Open Access mit Zitierangabe (CC BY 4.0).
 - **Erstes Modell** `deepdarts_n` (yolo26n, scale 0.3): Abbruch nach 57
   Epochen (55 min). Exportiert nach `modelle/dartvision_v1_skalierung03.onnx`
   (aktuell auch noch `modelle/dartvision.onnx`). Testergebnisse (ein
