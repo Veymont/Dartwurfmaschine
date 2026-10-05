@@ -20,6 +20,7 @@ Bedienung:
   n            Bild ohne Dart speichern
   s            Bild überspringen
   b            zurück zum vorherigen Bild
+  z oder +     hineinzoomen (an der Mausposition), - herauszoomen, 0 ganzes Bild
   q            beenden
 """
 
@@ -180,13 +181,16 @@ class Annotator:
         self.wheel = 0
 
     def _on_mouse(self, event, x, y, flags, param):
+        if event in (cv.EVENT_MOUSEWHEEL, cv.EVENT_MOUSEHWHEEL):
+            # Unter Windows liefert OpenCV beim Mausrad Bildschirm- statt Fensterkoordinaten.
+            # Deshalb gilt hier die letzte Position aus einer normalen Mausbewegung.
+            self.wheel += 1 if cv.getMouseWheelDelta(flags) > 0 else -1
+            return
         self.mouse = (x, y)
         if event == cv.EVENT_LBUTTONDOWN:
             self.click = (x, y)
         elif event == cv.EVENT_RBUTTONDOWN:
             self.right_click = True
-        elif event == cv.EVENT_MOUSEWHEEL:
-            self.wheel += 1 if cv.getMouseWheelDelta(flags) > 0 else -1
 
     def _propose(self, image: np.ndarray):
         """Vorschlag des Modells: alle Referenzpunkte und die sicherste Dartspitze."""
@@ -245,7 +249,7 @@ class Annotator:
                 target = CLICK_POINTS[len(clicks)]
                 lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}",
                          f"Klicke {target}: {CLICK_HINTS[target]}, auf der Aussenkante des Doppelrings",
-                         "Rechtsklick: letzten Punkt zuruecknehmen   Mausrad: Zoom   0: ganzes Bild   q: beenden"]
+                         "Rechtsklick: letzten Punkt zuruecknehmen   z oder +: Zoom hinein   -: heraus   0: ganzes Bild   q: beenden"]
                 mini = _mini_board(target)
                 view[view.shape[0] - mini.shape[0] - 10:view.shape[0] - 10, 10:10 + mini.shape[1]] = mini
             else:
@@ -256,7 +260,7 @@ class Annotator:
                 status = "Spitze: " + ("gesetzt" if tip else "fehlt (Klick setzen oder n fuer kein Dart)")
                 lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}   {status}",
                          "Enter: speichern   Klick: Spitze setzen   n: kein Dart   r: Scheibe neu anklicken",
-                         "Mausrad: Zoom   0: ganzes Bild   s: ueberspringen   b: zurueck   q: beenden"]
+                         "z oder +: Zoom hinein   -: heraus   0: ganzes Bild   s: ueberspringen   b: zurueck   q: beenden"]
                 if warning:
                     lines.append(warning)
             text_box(view, lines)
@@ -266,8 +270,14 @@ class Annotator:
             key = wait_key(20)
             if key in (ord("q"), KEY_ESC) or window_closed(WINDOW):
                 return None
-            if self.wheel and self.mouse is not None:
-                zv.zoom_at(*self.mouse, 2.0 if self.wheel > 0 else 0.5)
+            # Zoom: Mausrad oder Tasten + / z (hinein) und - (heraus), an der Mausposition
+            if key in (ord("+"), ord("z")):
+                self.wheel += 1
+            elif key == ord("-"):
+                self.wheel -= 1
+            if self.wheel:
+                mx, my = self.mouse if self.mouse is not None else (zv.size[0] / 2, zv.size[1] / 2)
+                zv.zoom_at(mx, my, 2.0 if self.wheel > 0 else 0.5)
                 self.wheel = 0
             if key == ord("0"):
                 zv.reset()

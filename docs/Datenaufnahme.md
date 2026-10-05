@@ -128,7 +128,8 @@ Scheibe eintritt.
 | `r` | Scheibenpunkte neu anklicken (z. B. wenn die Kamera verrutscht ist) |
 | `s` | überspringen |
 | `b` | zurück |
-| Mausrad | hinein- und herauszoomen, an der Stelle des Mauszeigers |
+| `z` oder `+` | hineinzoomen, an der Stelle des Mauszeigers (auch Mausrad) |
+| `-` | herauszoomen |
 | `0` | wieder das ganze Bild zeigen |
 | `q` | beenden, der Fortschritt bleibt gespeichert |
 
