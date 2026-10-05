@@ -48,6 +48,50 @@ def test_all_reference_points_from_four_clicks(annotated_folder):
         assert math.dist((x, y), truth.reference_image[name]) < 1e-3
 
 
+def test_ref_clicker_skip_and_undo():
+    from dartvision.annotate import RefClicker
+    c = RefClicker()
+    assert c.target == "cal_1"
+    c.click((1, 1))
+    c.click((2, 2))
+    c.skip()                      # cal_3 nicht sichtbar
+    assert c.target == "cal_4"
+    c.click((4, 4))
+    assert c.target == "cal_5" and not c.done
+    c.undo()                      # cal_4 zurücknehmen
+    assert c.target == "cal_4" and "cal_4" not in c.clicks
+    c.click((4, 4))
+    c.click((5, 5))               # Ersatzpunkt cal_5
+    assert c.done and set(c.clicks) == {"cal_1", "cal_2", "cal_4", "cal_5"}
+
+
+def test_ref_clicker_with_replacement_gives_board(annotated_folder):
+    from dartvision.annotate import RefClicker
+    _, truths = annotated_folder
+    truth = next(iter(truths.values()))
+    c = RefClicker()
+    for name in ("cal_1", "cal_2"):
+        c.click(truth.reference_image[name])
+    c.skip()                      # cal_3 verdeckt
+    c.skip()                      # cal_4 verdeckt
+    c.skip()                      # cal_5 verdeckt
+    c.click(truth.reference_image["cal_6"])
+    c.skip()                      # cal_7 verdeckt
+    c.click(truth.reference_image["cal_8"])
+    assert c.done
+    refs = all_reference_points(c.clicks)
+    for name, (x, y) in refs.items():
+        assert math.dist((x, y), truth.reference_image[name]) < 1e-3
+
+
+def test_ref_clicker_exhausted():
+    from dartvision.annotate import RefClicker
+    c = RefClicker()
+    for _ in range(len(RefClicker.ORDER)):
+        c.skip()
+    assert c.exhausted and c.target is None
+
+
 def test_all_reference_points_rejects_impossible_geometry():
     # 4 Punkte auf einer Linie ergeben keine Scheibe
     line = {"cal_1": (100, 100), "cal_2": (200, 200), "cal_3": (300, 300), "cal_4": (400, 400)}

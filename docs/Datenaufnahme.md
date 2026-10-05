@@ -129,6 +129,7 @@ Scheibe eintritt.
 | Linksklick | Spitze neu setzen, danach Enter |
 | `n` | kein Dart im Bild (leere Scheibe) |
 | `r` | Scheibenpunkte neu anklicken (z. B. wenn die Kamera verrutscht ist) |
+| `x` | beim Anklicken der Scheibe: Punkt nicht sichtbar, überspringen. Das Programm fragt dann nach einem Ersatzpunkt (Grenzen 18/4, 15/2, 7/16, 9/12 oder Bullmitte). Es braucht immer 4 Punkte. |
 | `s` | überspringen |
 | `b` | zurück |
 | `z` oder `+` | hineinzoomen, an der Stelle des Mauszeigers (auch Mausrad) |

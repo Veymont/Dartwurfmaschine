@@ -17,6 +17,7 @@ Bedienung:
   Linksklick   Dartspitze setzen (bzw. Scheibenpunkt beim Anklicken der Scheibe)
   Rechtsklick  letzten Scheibenpunkt zurücknehmen
   r            Scheibenpunkte neu anklicken (z. B. wenn die Kamera verrutscht ist)
+  x            Scheibenpunkt nicht sichtbar: überspringen, es kommt ein Ersatzpunkt
   n            Bild ohne Dart speichern
   s            Bild überspringen
   b            zurück zum vorherigen Bild
@@ -48,12 +49,66 @@ from .ui import KEY_ENTER, KEY_ESC, MAX_HEIGHT, MAX_WIDTH, text_box, wait_key, w
 WINDOW = "Dartvision annotieren"
 ANNOTATION_FILE = "annotationen.json"
 CLICK_POINTS = ("cal_1", "cal_2", "cal_3", "cal_4")
+# Ersatzpunkte, falls einer der ersten vier nicht sichtbar ist (Taste x)
+FALLBACK_POINTS = ("cal_5", "cal_6", "cal_7", "cal_8", "bull")
 CLICK_HINTS = {
-    "cal_1": "Grenze 5/20 (oben)",
-    "cal_2": "Grenze 17/3 (unten)",
-    "cal_3": "Grenze 8/11 (links)",
-    "cal_4": "Grenze 13/6 (rechts)",
+    "cal_1": "Grenze 5/20 (oben), Aussenkante des Doppelrings",
+    "cal_2": "Grenze 17/3 (unten), Aussenkante des Doppelrings",
+    "cal_3": "Grenze 8/11 (links), Aussenkante des Doppelrings",
+    "cal_4": "Grenze 13/6 (rechts), Aussenkante des Doppelrings",
+    "cal_5": "Grenze 18/4 (rechts oben), Aussenkante des Doppelrings",
+    "cal_6": "Grenze 15/2 (rechts unten), Aussenkante des Doppelrings",
+    "cal_7": "Grenze 7/16 (links unten), Aussenkante des Doppelrings",
+    "cal_8": "Grenze 9/12 (links oben), Aussenkante des Doppelrings",
+    "bull": "Mitte des Bulls (roter Punkt in der Mitte)",
 }
+
+
+class RefClicker:
+    """Reihenfolge beim Anklicken der Scheibenpunkte.
+
+    Normal sind es cal_1 bis cal_4. Ist ein Punkt nicht sichtbar, wird er mit
+    der Taste x übersprungen und es kommt ein Ersatzpunkt dazu. Es braucht
+    immer 4 angeklickte Punkte.
+    """
+
+    NEEDED = 4
+    ORDER = CLICK_POINTS + FALLBACK_POINTS
+
+    def __init__(self):
+        self.index = 0
+        self.clicks: dict[str, tuple[float, float]] = {}
+        self._history: list[str | None] = []
+
+    @property
+    def target(self) -> str | None:
+        return self.ORDER[self.index] if self.index < len(self.ORDER) else None
+
+    @property
+    def done(self) -> bool:
+        return len(self.clicks) >= self.NEEDED
+
+    @property
+    def exhausted(self) -> bool:
+        return self.target is None and not self.done
+
+    def click(self, point: tuple[float, float]) -> None:
+        if self.target is not None:
+            self.clicks[self.target] = point
+            self._history.append(self.target)
+            self.index += 1
+
+    def skip(self) -> None:
+        if self.target is not None:
+            self._history.append(None)
+            self.index += 1
+
+    def undo(self) -> None:
+        if self._history:
+            last = self._history.pop()
+            self.index -= 1
+            if last is not None:
+                del self.clicks[last]
 
 
 def image_folder(folder: Path) -> Path:
@@ -105,8 +160,12 @@ def _mini_board(highlight: str, size: int = 180, rings: BoardRings = STANDARD_RI
     img = np.full((size, size, 3), 40, np.uint8)
     h = board_to_top(size, 1.25)
     draw_grid(img, h, rings, color=(180, 180, 180), numbers=True)
-    a = math.radians(REFERENCE_ANGLES_DEG[highlight])
-    u, v = apply_homography(h, [(math.cos(a), math.sin(a))])[0]
+    if highlight in REFERENCE_ANGLES_DEG:
+        a = math.radians(REFERENCE_ANGLES_DEG[highlight])
+        point = (math.cos(a), math.sin(a))
+    else:
+        point = (0.0, 0.0)  # Bull
+    u, v = apply_homography(h, [point])[0]
     cv.circle(img, (int(u), int(v)), 7, (0, 0, 255), 2, cv.LINE_AA)
     return img
 
@@ -235,7 +294,7 @@ class Annotator:
             if shift > 6:
                 warning = f"Achtung: Modell sieht die Scheibe {shift:.0f} Pixel verschoben. Kamera verrutscht? r druecken."
         clicking = refs is None
-        clicks: dict[str, tuple[float, float]] = {}
+        clicker = RefClicker()
 
         zv = ZoomView(image.shape[1], image.shape[0])
         self.click, self.right_click, self.wheel = None, False, 0
@@ -248,19 +307,24 @@ class Annotator:
                 return int(round(u)), int(round(v))
 
             if clicking:
-                for name, p in clicks.items():
+                for name, p in clicker.clicks.items():
                     cv.circle(view, vp(p), 6, (80, 220, 80), 2, cv.LINE_AA)
-                target = CLICK_POINTS[len(clicks)]
-                lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}",
-                         f"Klicke {target}: {CLICK_HINTS[target]}, Aussenkante des Doppelrings",
-                         "genau wo Rot/Gruen aufhoert und Schwarz beginnt, auf der Trennlinie (lieber zu weit innen)",
-                         "Rechtsklick: letzten Punkt zuruecknehmen   z oder +: Zoom hinein   -: heraus   0: ganzes Bild   q: beenden"]
+                target = clicker.target
+                hint = ("genau wo Rot/Gruen aufhoert und Schwarz beginnt, auf der Trennlinie (lieber zu weit innen)"
+                        if target != "bull" else "genau in die Mitte des roten Punkts")
+                lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}   "
+                         f"Punkt {len(clicker.clicks) + 1} von {RefClicker.NEEDED}",
+                         f"Klicke {target}: {CLICK_HINTS[target]}", hint,
+                         "x: Punkt nicht sichtbar, ueberspringen   Rechtsklick: zuruecknehmen",
+                         "z oder +: Zoom hinein   -: heraus   0: ganzes Bild   q: beenden"]
+                if warning:
+                    lines.append(warning)
                 mini = _mini_board(target)
                 view[view.shape[0] - mini.shape[0] - 10:view.shape[0] - 10, 10:10 + mini.shape[1]] = mini
             else:
                 homography = estimate_homography(refs, ransac_threshold=1.0)
                 if homography is None:  # aus diesen Punkten lässt sich keine Scheibe berechnen
-                    refs, clicking, clicks = None, True, {}
+                    refs, clicking, clicker = None, True, RefClicker()
                     continue
                 draw_grid(view, to_view @ homography.board_to_image, STANDARD_RINGS, color=(0, 230, 255))
                 if tip is not None:
@@ -291,26 +355,33 @@ class Annotator:
                 zv.reset()
             if self.right_click:
                 self.right_click = False
-                if clicking and clicks:
-                    clicks.pop(list(clicks)[-1])
+                if clicking:
+                    clicker.undo()
+            if clicking and key == ord("x"):
+                clicker.skip()
             if self.click is not None:
                 x, y = zv.to_image(*self.click)
                 self.click = None
                 if clicking:
-                    clicks[CLICK_POINTS[len(clicks)]] = (x, y)
-                    if len(clicks) == len(CLICK_POINTS):
-                        refs = all_reference_points(clicks)
-                        clicking = refs is None
-                        clicks = {}
-                        if refs is not None:
-                            self.position_refs[pos] = refs
-                            warning = ""
+                    clicker.click((x, y))
                 else:
                     tip = (x, y)
+            if clicking and clicker.done:
+                refs = all_reference_points(clicker.clicks)
+                clicking = refs is None
+                clicker = RefClicker()
+                if refs is not None:
+                    self.position_refs[pos] = refs
+                    warning = ""
+                else:
+                    warning = "Diese Punkte ergeben keine Scheibe. Bitte neu anklicken."
+            elif clicking and clicker.exhausted:
+                clicker = RefClicker()
+                warning = "Es braucht 4 sichtbare Punkte. Bitte neu anfangen."
             if clicking:
                 continue
             if key == ord("r"):
-                clicking, clicks = True, {}
+                clicking, clicker = True, RefClicker()
             elif key == ord("s"):
                 return 1
             elif key == ord("b"):
