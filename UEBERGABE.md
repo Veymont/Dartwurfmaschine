@@ -643,6 +643,15 @@ funktioniert.
   (Modell 1: 89.0 / 69.3 %; D2 nur 150 Bilder).
   Empfehlung: Doppelring ≥ 30 %, besser ≥ 40 % der Bildhöhe;
   `MIN_BOARD_FRACTION` im Befehl `kamera` = 0.30.
+- **Modellversionen (Wunsch des Nutzers, 5.10.2026):** Jede Version wird
+  festgehalten, damit die Entwicklung über die Zeit sichtbar ist. Benennung
+  «Modell vN (TT.MM.JJJJ)», Dateien `dartvision_vN_JJJJ-MM-TT.onnx/.pt`,
+  Git-Tag `modell-vN` auf dem Commit des Trainingscodes, GitHub Release mit
+  beiden Dateien und Ergebnissen, Eintrag in `docs/Modelle.md`. Vorhanden:
+  v1 und v2 (beide 4.10.2026, v2 = Standard und «Latest»). Nächste: v3
+  (Nachtraining mit Toledo-Bildern). Releases mit `gh release create
+  modell-vN --verify-tag` nach `git tag -a` + Push (die Kurzform der
+  Commit-Kennung als `--target` lehnt GitHub ab).
 - **Kamera Logitech StreamCam:** `WebcamSource` mit MJPG, Autofokus aus
   (Konfiguration `camera.autofocus/focus/exposure`), Befehl `kamera` zum
   Aufstellen (Raster live, Anteil Doppelring, Fokus mit +/-, Dialog mit e).
