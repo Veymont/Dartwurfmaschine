@@ -42,7 +42,11 @@ uv run python -m dartvision kamera
 
 Er zeigt das Live-Bild mit dem erkannten Raster und meldet, wie viel der
 Bildhöhe der Doppelring einnimmt. Mit `+` und `-` lässt sich der Fokus von
-Hand einstellen, bis das Bild scharf ist. `e` öffnet den
+Hand einstellen. Dabei hilft die angezeigte **Schärfe**: eine Zahl, die
+misst, wie stark die Kanten im Bereich der Scheibe sind. Je höher, desto
+schärfer. Ich verstelle den Fokus in beide Richtungen, bis die Zahl am
+grössten ist. Das Programm merkt sich, bei welchem Fokuswert das Bild am
+schärfsten war, und nennt ihn beim Beenden. `e` öffnet den
 Einstellungsdialog des Kameratreibers. Beim Beenden mit `q` zeigt das
 Programm die aktuellen Werte. Den Fokuswert trage ich in
 `config/standard.yaml` unter `camera: focus:` ein, damit die Kamera immer

@@ -88,6 +88,30 @@ def board_fraction(board_to_image, image_height: int) -> float:
     return float((pts.max(axis=0) - pts.min(axis=0)).max() / image_height)
 
 
+def sharpness(image, board_to_image=None) -> float:
+    """Schärfemass: Varianz des Laplace-Filters (Kantenstärke) im Bereich der Scheibe.
+
+    Je schärfer das Bild, desto stärker die Kanten und desto grösser der Wert.
+    Ohne erkannte Scheibe wird die Bildmitte verwendet. Der Wert ist nur zum
+    Vergleichen bei gleicher Kameraposition geeignet, nicht als absolute Grösse.
+    """
+    import numpy as np
+
+    from .geometry import apply_homography
+    h, w = image.shape[:2]
+    if board_to_image is not None:
+        a = np.linspace(0, 2 * np.pi, 36, endpoint=False)
+        pts = apply_homography(board_to_image, np.column_stack([np.cos(a), np.sin(a)]))
+        x0, y0 = np.clip(pts.min(axis=0).astype(int), 0, [w - 1, h - 1])
+        x1, y1 = np.clip(pts.max(axis=0).astype(int), 1, [w, h])
+    else:
+        x0, y0, x1, y1 = w // 4, h // 4, 3 * w // 4, 3 * h // 4
+    roi = cv.cvtColor(image[y0:y1, x0:x1], cv.COLOR_BGR2GRAY)
+    if roi.size == 0:
+        return 0.0
+    return float(cv.Laplacian(roi, cv.CV_64F).var())
+
+
 def run_camera_check(source, detector: Detector, config: Config, interval_s: float = 0.4) -> None:
     """Live-Bild mit erkanntem Raster: Hilfe beim Aufstellen und Scharfstellen der Kamera.
 
@@ -98,13 +122,25 @@ def run_camera_check(source, detector: Detector, config: Config, interval_s: flo
     from .measure import measure_detection
     from .overlay import draw_grid
 
-    focus = config.camera.focus if config.camera.focus is not None else 0
+    focus = config.camera.focus
+    if focus is None:  # aktuellen Wert der Kamera übernehmen
+        current = source.settings().get("fokus", 0) if hasattr(source, "settings") else 0
+        focus = int(current) if current and current > 0 else 0
     last, info, homography = 0.0, ["Suche Scheibe ..."], None
+    sharp, best = None, {}  # geglättete Schärfe, beste Schärfe pro Fokuswert
+    settle = 15             # Bilder warten, bis ein neuer Fokus wirkt
     while True:
         frame = source.read()
         if frame is None:
             print("Kein Bild von der Webcam.")
             break
+        s = sharpness(frame.image, homography.board_to_image if homography is not None else None)
+        sharp = s if sharp is None else 0.8 * sharp + 0.2 * s  # glätten, damit die Zahl ruhig bleibt
+        if settle > 0:
+            settle -= 1
+        else:
+            best[focus] = max(best.get(focus, 0.0), sharp)
+        best_focus = max(best, key=best.get) if best else focus
         if time.time() - last > interval_s:
             last = time.time()
             m = measure_detection(detector.detect(frame), config)
@@ -122,17 +158,26 @@ def run_camera_check(source, detector: Detector, config: Config, interval_s: flo
         if homography is not None:
             draw_grid(view, homography.board_to_image, config.rings, thickness=2)
         view, _ = fit(view)
-        text_box(view, info + [f"Fokus: {focus}   +/-: Fokus   e: Kameraeinstellungen   q: beenden"])
+        best_text = f"{best[best_focus]:.0f}" if best else "-"
+        text_box(view, info + [f"Schaerfe: {sharp:.0f}   (bisher am schaerfsten bei Fokus {best_focus}: "
+                               f"{best_text})",
+                               f"Fokus: {focus}   +/-: Fokus   e: Kameraeinstellungen   q: beenden"])
         cv.imshow(WINDOW, view)
         key = wait_key(1)
         if key in (ord("q"), KEY_ESC) or window_closed(WINDOW):
             break
         if key in (ord("+"), ord("-")) and hasattr(source, "set_focus"):
             focus = max(0, min(255, focus + (5 if key == ord("+") else -5)))
+            settle, sharp = 15, None
             source.set_focus(focus)
         elif key == ord("e") and hasattr(source, "open_settings_dialog"):
             source.open_settings_dialog()
     cv.destroyAllWindows()
+    if best:
+        best_focus = max(best, key=best.get)
+        print(f"Am schärfsten war das Bild bei Fokus {best_focus} (Schärfe {best[best_focus]:.0f}).")
+        for f in sorted(best):
+            print(f"  Fokus {f:>3}: Schärfe {best[f]:.0f}")
     if hasattr(source, "settings"):
         print("Aktuelle Kamerawerte (für config/standard.yaml, Abschnitt camera):")
         for name, value in source.settings().items():

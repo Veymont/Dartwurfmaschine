@@ -113,6 +113,17 @@ def test_control_image(config, tmp_path):
     assert img.ndim == 3 and img.shape[0] > 720
 
 
+def test_sharpness_drops_when_blurred(config):
+    import cv2 as cv
+
+    from dartvision.live import sharpness
+    frame = SyntheticSource(config, seed=6).read()
+    sharp = sharpness(frame.image, frame.truth.board_to_image)
+    blurred = sharpness(cv.GaussianBlur(frame.image, (0, 0), 3), frame.truth.board_to_image)
+    assert sharp > 2 * blurred > 0
+    assert sharpness(frame.image) > 0  # ohne Scheibe: Bildmitte
+
+
 def test_demo_command(tmp_path, capsys):
     own = tmp_path / "test.yaml"
     own.write_text(f"output:\n  directory: '{tmp_path.as_posix()}'\n", encoding="utf-8")
