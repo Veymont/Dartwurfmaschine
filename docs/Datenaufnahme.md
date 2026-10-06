@@ -167,6 +167,14 @@ uv run python -m dartvision trainieren --daten datensaetze\eigene\data.yaml --mo
 uv run python -m dartvision exportieren --gewichte modelle\training\toledo\weights\best.pt
 ```
 
+Nach neuen Annotationen wird auch die Durchschnittsscheibe für die
+Feinanpassung des Rasters neu erzeugt (Testsätze sind absichtlich nicht
+enthalten):
+
+```powershell
+uv run python -m dartvision vorlage
+```
+
 Pro annotiertem Bild entstehen zwei Trainingsbilder: ein Ausschnitt um die
 Scheibe (wie die DeepDarts-Bilder) und das ganze Bild (für den ersten
 Durchgang der Erkennung). Mit `--mit-deepdarts` lernt das Modell zusätzlich

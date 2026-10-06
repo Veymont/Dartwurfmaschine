@@ -33,6 +33,7 @@ class Measurement:
     # Farbprüfung (nur Zusatz, ändert nie das Ergebnis der KI)
     color_grid: float | None = None                # Anteil der Farbstichproben, die zum Raster passen
     color_field: str | None = None                 # "passt", "passt nicht" oder "unsicher"
+    refine_shift: float | None = None              # Verschiebung durch die Feinanpassung (normiert)
 
 
 def measure_detection(detection: Detection, config: Config) -> Measurement:
@@ -71,6 +72,43 @@ def measure_detection(detection: Detection, config: Config) -> Measurement:
     )
 
 
+_TEMPLATES: dict = {}
+
+
+def load_template(path):
+    """Durchschnittsscheibe für die Feinanpassung laden (einmal pro Programmlauf)."""
+    import numpy as np
+
+    if path is None or not path.is_file():
+        return None
+    key = (str(path), path.stat().st_mtime)
+    if key not in _TEMPLATES:
+        _TEMPLATES[key] = np.load(path)
+    return _TEMPLATES[key]
+
+
+def apply_refinement(m: Measurement, image, config: Config, template) -> None:
+    """Feinanpassung des Rasters mit der Durchschnittsscheibe (siehe refine.py).
+    Treffer, Feld und Abstand zur Feldgrenze werden mit dem verbesserten Raster neu berechnet."""
+    from .refine import refine_homography
+
+    if m.homography is None or template is None:
+        return
+    r = refine_homography(image, m.homography.image_to_board, config.rings, template=template)
+    if not r.accepted:
+        m.warnings.append(f"Feinanpassung nicht übernommen ({r.reason}).")
+        return
+    m.refine_shift = r.shift
+    m.homography = HomographyResult(r.image_to_board, m.homography.inliers, m.homography.outliers,
+                                    m.homography.rms_error)
+    if m.ok:
+        x, y = apply_homography(r.image_to_board, [m.tip_image])[0]
+        m.tip_board = (float(x), float(y))
+        m.field = score_field(x, y, config.rings, config.bull_outer_score)
+        m.boundary_distance = boundary_distance(x, y, config.rings)
+        m.message = f"Treffer {m.field.name}"
+
+
 def add_color_check(m: Measurement, image, config: Config) -> None:
     """Ergänzt die Farbprüfung als Zweitmeinung. Sie schreibt nur Hinweise und
     ändert nie das Ergebnis der KI: Schatten der Stege, der Dartschaft oder das
@@ -94,8 +132,10 @@ def add_color_check(m: Measurement, image, config: Config) -> None:
 
 
 def measure(frame: Frame, detector: Detector, config: Config) -> Measurement:
-    """Erkennt und vermisst den Treffer in einem Bild, mit Farbprüfung als Zusatz."""
+    """Erkennt und vermisst den Treffer in einem Bild, mit Feinanpassung und Farbprüfung."""
     m = measure_detection(detector.detect(frame), config)
+    if config.refine:
+        apply_refinement(m, frame.image, config, load_template(config.model.template))
     if config.color_check:
         add_color_check(m, frame.image, config)
     return m

@@ -36,6 +36,9 @@ detection:
   min_tip_confidence: 0.05
   # Farbprüfung als Zweitmeinung (nur Hinweise, ändert nie das Ergebnis der KI)
   color_check: true
+  # Feinanpassung des Rasters mit der Durchschnittsscheibe (model.template).
+  # Fehlt die Vorlage, wird ohne Feinanpassung gemessen.
+  refine: true
   # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
   min_reference_points: 4
   # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe
@@ -68,6 +71,9 @@ model:
   # Zwei Durchgänge: zuerst das ganze Bild grob, dann ein Ausschnitt um die
   # Scheibe in voller Auflösung. Genauer, braucht aber doppelt so lange.
   two_pass: true
+  # Durchschnittsscheibe für die Feinanpassung, erzeugt mit dem Befehl «vorlage»
+  # aus annotierten Bildern meines Boards
+  template: modelle/scheibenvorlage.npy
 
 output:
   # Ordner für die Sitzungen (CSV-Datei und Kontrollbilder pro Wurf)

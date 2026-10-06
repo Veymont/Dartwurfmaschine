@@ -68,7 +68,10 @@ def cmd_demo(args: argparse.Namespace) -> int:
     from .session import Session
     from .synthetic import GroundTruthDetector, SyntheticSource
 
-    overrides = {"target": args.ziel} if args.ziel else None
+    # Die virtuelle Kamera zeichnet eine Scheibe; die Durchschnittsscheibe des echten Boards passt nicht dazu.
+    overrides = {"detection": {"refine": False}}
+    if args.ziel:
+        overrides["target"] = args.ziel
     config = load_config(args.config, overrides)
     seed = args.seed if args.seed is not None else int(np.random.default_rng().integers(1_000_000))
     rng = np.random.default_rng(seed)
@@ -223,7 +226,10 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
           f"{'ein Durchgang' if args.ein_durchgang else 'zwei Durchgänge'}) ...")
     if args.verkleinern:
         print(f"Jedes Bild wird in ein Full-HD-Bild gesetzt, Doppelring = {args.verkleinern:.0%} der Bildhöhe")
-    s = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern).summary()
+    from .measure import load_template
+    template = load_template(config.model.template) if config.refine else None
+    print(f"Feinanpassung: {'ja' if template is not None else 'nein'}")
+    s = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern, template).summary()
     print(f"Scheibe erkannt:            {s['scheibe_erkannt_prozent']:.1f} %")
     print(f"Fehler Referenzpunkte:      {s['referenzpunkt_fehler_px_mittel']:.2f} Pixel im Mittel")
     print(f"Dartspitzen gefunden:       {s['spitzen_gefunden_prozent']:.1f} % "
@@ -313,6 +319,41 @@ def cmd_messen(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_vorlage(args: argparse.Namespace) -> int:
+    import json
+
+    from .annotate import image_folder
+    from .geometry import estimate_homography
+    from .images import read_image, write_image
+    from .refine import build_template
+
+    config = load_config(args.config)
+    folders = [_path(f) for f in args.ordner] if args.ordner else sorted(
+        p for p in _path("daten/eigene").iterdir()
+        if p.is_dir() and not p.name.startswith("test") and (p / "annotationen.json").is_file())
+    samples = []
+    for folder in folders:
+        ann = json.loads((folder / "annotationen.json").read_text(encoding="utf-8"))["bilder"]
+        for name, e in sorted(ann.items()):
+            if e.get("status") not in ("ok", "leer"):
+                continue
+            h = estimate_homography({k: tuple(v) for k, v in e["punkte"].items()}, ransac_threshold=1.0)
+            samples.append((read_image(image_folder(folder) / name), h.image_to_board))
+        print(f"  {folder.relative_to(PROJECT_ROOT)}: {len(ann)} Bilder")
+    if not samples:
+        raise ValueError("Keine annotierten Bilder gefunden.")
+    import cv2 as cv
+    import numpy as np
+    template = build_template(samples, config.rings)
+    target = config.model.template
+    target.parent.mkdir(parents=True, exist_ok=True)
+    np.save(target, template)
+    write_image(target.with_suffix(".png"), cv.normalize(template, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8))
+    print(f"Durchschnittsscheibe aus {len(samples)} Bildern: {target}")
+    print("Testsätze (Ordner test...) sind absichtlich nicht enthalten.")
+    return 0
+
+
 def cmd_kamera(args: argparse.Namespace) -> int:
     from .camera import create_source
     from .detect_dl import OnnxDetector
@@ -385,6 +426,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die Board-Anzeige abfragen")
     p.add_argument("--ohne-fenster", action="store_true", help="nur speichern, nichts anzeigen")
     p.set_defaults(func=cmd_messen)
+
+    p = sub.add_parser("vorlage", help="Durchschnittsscheibe für die Feinanpassung des Rasters erzeugen")
+    _add_config_arg(p)
+    p.add_argument("ordner", nargs="*",
+                   help="annotierte Ordner (Standard: alle unter daten/eigene ausser test...)")
+    p.set_defaults(func=cmd_vorlage)
 
     p = sub.add_parser("kamera", help="Kamera aufstellen und scharfstellen (Live-Bild mit Raster)")
     _add_config_arg(p)

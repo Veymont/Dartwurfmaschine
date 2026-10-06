@@ -17,7 +17,8 @@ from dartvision.synthetic import GroundTruthDetector, SyntheticSource, board_vis
 
 @pytest.fixture(scope="module")
 def config():
-    return load_config(overrides={"synthetic": {"width": 960, "height": 540}})
+    # ohne Feinanpassung: die Durchschnittsscheibe stammt vom echten Board, nicht von der Zeichnung
+    return load_config(overrides={"synthetic": {"width": 960, "height": 540}, "detection": {"refine": False}})
 
 
 def test_synthetic_frames_are_consistent(config):

@@ -707,6 +707,15 @@ funktioniert.
   training_webcam1 leicht verschobene Raster übernommen (Idee 10). Ausgangswerte: Raster KI gegen Annotation
   1.0–1.1 mm (max 1.4 mm), Spitze Median 1.7 mm. PR #2 (Etappe 4) am
   6.10.2026 nach main übernommen.
+- **Entscheide zum Verbesserungsplan (6.10.2026):** Idee 6 (LCD) gestrichen
+  («Schummeln»), Idee 2 (leeres Bild vor dem Wurf) vorerst gestrichen.
+  Schwerpunkte: mehr Trainingsdaten, Idee 3 (41 Punkte), Ideen 4/10.
+- **Feinanpassung (Idee 4) umgesetzt:** `refine.py`, gelernte
+  Durchschnittsscheibe `modelle/scheibenvorlage.npy` (Befehl `vorlage`, aus
+  allen `daten/eigene/*` ausser `test*`), ECC-Verfahren, Sicherung max.
+  5 mm. Raster gegen Annotation 1.0–1.15 → 0.75–0.83 mm. In `measure()` und
+  `auswerten` aktiv (`detection.refine`), in der Demo aus. Ein ideales
+  Farbmodell funktionierte NICHT (breite Stege des Toledo-301).
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
   Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
   etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung

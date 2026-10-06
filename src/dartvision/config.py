@@ -36,6 +36,7 @@ class ModelConfig:
     backend: str
     input_size: int
     two_pass: bool
+    template: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,7 @@ class Config:
     min_confidence: float            # für die Referenzpunkte
     min_tip_confidence: float        # für die Dartspitze
     color_check: bool                # Farbprüfung als Zweitmeinung
+    refine: bool                     # Feinanpassung des Rasters mit der Durchschnittsscheibe
     min_reference_points: int
     ransac_threshold_mm: float
     camera: CameraConfig
@@ -139,6 +141,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
             min_confidence=float(det["min_confidence"]),
             min_tip_confidence=float(det.get("min_tip_confidence", det["min_confidence"])),
             color_check=bool(det.get("color_check", True)),
+            refine=bool(det.get("refine", True)),
             min_reference_points=int(det["min_reference_points"]),
             ransac_threshold_mm=float(det["ransac_threshold_mm"]),
             camera=CameraConfig(
@@ -156,6 +159,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
                 backend=str(data["model"]["backend"]).lower(),
                 input_size=int(data["model"]["input_size"]),
                 two_pass=bool(data["model"]["two_pass"]),
+                template=_resolve(data["model"].get("template")),
             ),
             output_dir=_resolve(data["output"]["directory"]),
             synthetic=SyntheticConfig(

@@ -125,7 +125,11 @@ def load_truth(path: Path, width: int, height: int) -> list[tuple[str, float, fl
 
 
 def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: float = 170.0,
-             csv_path: Path | None = None, board_fraction: float | None = None) -> EvalResult:
+             csv_path: Path | None = None, board_fraction: float | None = None,
+             template=None) -> EvalResult:
+    """template: Durchschnittsscheibe für die Feinanpassung (None = ohne Feinanpassung)."""
+    from .refine import refine_homography
+
     result = EvalResult()
     rows = []
     for path in images:
@@ -156,6 +160,10 @@ def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: 
                 result.ref_errors_px.setdefault(name, []).append(math.dist((x, y), true_refs[name]))
         pred_h = estimate_homography(pred_refs, config.ransac_threshold, config.min_reference_points)
         pred_tips = []
+        if pred_h is not None and template is not None:
+            r = refine_homography(img, pred_h.image_to_board, config.rings, template=template)
+            if r.accepted:
+                pred_h.image_to_board = r.image_to_board
         if pred_h is not None:
             result.board_found += 1
             tips = det.tips(config.min_tip_confidence)

@@ -21,6 +21,47 @@ Softdart-Boards haben einige Millimeter Abstand.
 Jede Massnahme unten wird am festen Testsatz gemessen (vorher/nachher).
 Bleibt der Gewinn unter der Messgenauigkeit, wird sie nicht übernommen.
 
+## Entscheide (6. Oktober 2026)
+
+- **Idee 6 (LCD auslesen): gestrichen.** Das wäre Schummeln, die Kamera soll
+  selbst messen.
+- **Idee 2 (leeres Bild vor dem Wurf): vorerst gestrichen.** Beim Sammeln
+  von Hand zu umständlich. An der Maschine liefe es automatisch, deshalb
+  bleibt es als spätere Option notiert.
+- **Schwerpunkte:** mehr Trainingsdaten für die Spitzen, mehr Referenzpunkte
+  (Idee 3), Feinabstimmung des Rasters (Ideen 4 und 10). Die Farben spielen
+  im Training über Idee 10 mit: Die Raster der Trainingsdaten werden vor dem
+  Training an den Farbkanten nachgeschärft.
+
+## Ergebnis Idee 4: Feinanpassung mit Durchschnittsscheibe
+
+Erster Versuch mit einem idealen Farbmodell: unbrauchbar. Das Verfahren
+wollte das Raster um 7–8 mm verkleinern, weil das Toledo-301 breite schwarze
+Stege zwischen den Ringen hat, die das ideale Modell nicht kennt. Die
+Sicherung hat das abgelehnt.
+
+Zweiter Versuch mit einer **gelernten Durchschnittsscheibe**: Alle 66
+annotierten Trainingsbilder der Webcam werden entzerrt und gemittelt (Befehl
+`vorlage`). Gemessen am Webcam-Testsatz, der nicht in der Vorlage steckt:
+
+| | Schwarz vorher | Schwarz nachher | Weiss vorher | Weiss nachher |
+|---|---|---|---|---|
+| Raster gegen Annotation | 1.15 mm | 0.83 mm | 1.01 mm | 0.75 mm |
+| Schwanken des Rasters von Bild zu Bild | 0.49 px | 0.37 px | 0.37 px | 0.08 px |
+| Spitze, Median | 1.84 mm | 1.84 mm | 1.65 mm | 1.35 mm |
+| Spitze, Mittel | 2.67 mm | 2.60 mm | 2.12 mm | 2.06 mm |
+| Feld richtig | 9 von 10 | 9 von 10 | 9 von 10 | 8 von 10 |
+
+Das Raster liegt gut 25 % näher an der Annotation. Bei Weiss rutschte ein
+Wurf nahe einer Feldgrenze auf die andere Seite; bei 10 Würfen ist das im
+Bereich des Zufalls. Zusatzaufwand ca. 56 ms pro Bild. Die Feinanpassung ist
+eingeschaltet (`detection.refine`), die Demo mit der virtuellen Kamera
+verwendet sie nicht (gezeichnete Scheibe sieht anders aus).
+
+Auch gelernt: Das Raster der KI schwankt von Bild zu Bild kaum (ca. 0.3 mm).
+Die Abweichung zur Annotation ist also eine gleichbleibende Verschiebung,
+kein Zittern. Mehrbild-Messung (Idee 1) bringt deshalb vermutlich wenig.
+
 ## Ideen
 
 ### 1. Mehrbild-Messung und Testzeit-Augmentation
@@ -157,6 +198,7 @@ lässt sich mit den Pfeiltasten um einzelne Pixel nachschieben.
 | Schritt | Ideen | Wer | Voraussetzung |
 |---|---|---|---|
 | A | fester Testsatz von links | ich | – |
+| (erledigt) | 4 Feinanpassung mit Durchschnittsscheibe | Claude | – |
 | B | 5 Feldwahrscheinlichkeit, 1 Testzeit-Augmentation, 9 Annotationsgenauigkeit | Claude, ich (9) | A |
 | C | 4 Feinanpassung mit Farben, 10 Labels nachschärfen, 7 Kamerakalibrierung | Claude, ich (7, 10) | A |
 | D | 2 Referenzbild und Differenzbild, 1 Mehrbild-Messung | Claude, ich (Aufnahmen mit leerem Bild vor jedem Wurf) | A |
