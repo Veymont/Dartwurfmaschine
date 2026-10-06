@@ -59,7 +59,9 @@ class Config:
     bull_outer_score: int
     target_name: str                 # Ziel als Text, z. B. "BULL" oder "x=10 mm, y=0 mm"
     target: tuple[float, float]      # Ziel in normierten Koordinaten
-    min_confidence: float
+    min_confidence: float            # für die Referenzpunkte
+    min_tip_confidence: float        # für die Dartspitze
+    color_check: bool                # Farbprüfung als Zweitmeinung
     min_reference_points: int
     ransac_threshold_mm: float
     camera: CameraConfig
@@ -135,6 +137,8 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
             target_name=target_name,
             target=target,
             min_confidence=float(det["min_confidence"]),
+            min_tip_confidence=float(det.get("min_tip_confidence", det["min_confidence"])),
+            color_check=bool(det.get("color_check", True)),
             min_reference_points=int(det["min_reference_points"]),
             ransac_threshold_mm=float(det["ransac_threshold_mm"]),
             camera=CameraConfig(
@@ -180,6 +184,6 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
         )
     if config.min_reference_points < 4:
         raise ValueError("min_reference_points muss mindestens 4 sein.")
-    if not 0.0 <= config.min_confidence <= 1.0:
-        raise ValueError("min_confidence muss zwischen 0 und 1 liegen.")
+    if not (0.0 <= config.min_confidence <= 1.0 and 0.0 <= config.min_tip_confidence <= 1.0):
+        raise ValueError("min_confidence und min_tip_confidence müssen zwischen 0 und 1 liegen.")
     return config

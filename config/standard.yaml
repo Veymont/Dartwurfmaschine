@@ -29,6 +29,13 @@ target: BULL
 detection:
   # Mindestsicherheit, ab der ein erkannter Punkt verwendet wird (0 bis 1).
   min_confidence: 0.25
+  # Mindestsicherheit für die Dartspitze. Tiefer, weil immer genau ein Dart
+  # steckt und das Programm ohnehin die sicherste Spitze nimmt. Mit Modell v5
+  # hatten echte Spitzen im Webcam-Testsatz mindestens 0.06, leere Scheiben
+  # gar keinen Kandidaten (6.10.2026). Mit dem Testsatz von links prüfen.
+  min_tip_confidence: 0.05
+  # Farbprüfung als Zweitmeinung (nur Hinweise, ändert nie das Ergebnis der KI)
+  color_check: true
   # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
   min_reference_points: 4
   # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe
@@ -45,7 +52,8 @@ camera:
   # Bewegung nachstellt. null = Einstellung der Kamera nicht verändern.
   # Passende Werte findet der Befehl «kamera» (Tasten + und - für den Fokus).
   autofocus: false      # false = Autofokus aus
-  focus: null           # 0 bis 255, bei Logitech in Schritten von 5
+  focus: 0              # 0 bis 255, bei Logitech in Schritten von 5 (0 = am schärfsten bei meiner
+                        # StreamCam, gemessen am 6.10.2026 mit dem Befehl «kamera»)
   exposure: null        # z. B. -6 (entspricht 1/64 s); null = automatisch
   # Pfad für die Quellen video und folder
   path: null

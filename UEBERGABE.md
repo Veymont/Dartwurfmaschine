@@ -516,6 +516,11 @@ für Etappe 3, ca. 3 GB. Vorher fragen.
   Am 4.10.2026 wurde dafür die Geschichte von `main` und des Branches neu
   geschrieben (der «Initial commit» enthielt die Adresse).
 - Nach Commits auf den Branch pushen ist erlaubt, nie direkt auf `main`.
+- Übernahme nach `main` per Pull Request: seit 5.10.2026 darf Claude das
+  selbst tun, **nach einer kurzen Rückfrage** und nur mit grünen Tests. Den
+  Branch dabei nicht löschen. PR #1 (Etappen 1–3) ist am 5.10.2026
+  übernommen. Danach den Branch mit `git merge --ff-only origin/main`
+  nachziehen.
 - GitHub CLI `gh` ist installiert und als Veymont angemeldet
   (`C:\Program Files\GitHub CLI\gh.exe`, in der Bash-Shell ggf.
   `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Damit Testläufe
@@ -638,6 +643,84 @@ funktioniert.
   (Modell 1: 89.0 / 69.3 %; D2 nur 150 Bilder).
   Empfehlung: Doppelring ≥ 30 %, besser ≥ 40 % der Bildhöhe;
   `MIN_BOARD_FRACTION` im Befehl `kamera` = 0.30.
+- **Erster Toledo-Test (5.10.2026):** 17 Handyfotos in `daten/handy`
+  (12 MP, 5 hochkant, eines ohne Dart, Doppelring nur ca. 15–20 % der
+  Bildhöhe, Board vor grosser Pinnwand). Modell v2 erkennt das Toledo-301
+  nicht, auch nicht in vergrösserten Ausschnitten (max. 1–2 Referenzpunkte
+  im Scheibenausschnitt). Ursache: anderes Aussehen (breite D/T-Ringe,
+  Lochraster, Zahlen auf Plättchen, Gehäuse). **Nächster Schritt:** Nutzer
+  annotiert die Handyfotos (`annotieren daten/handy`, jetzt mit Zoom per
+  Mausrad), dann v3 nachtrainieren. Beobachtung zum LCD: Beschriftung
+  «SCORE», «CRICKET», «DOUBLE 20 19 18 17 16 15 B». Was nach einem Wurf
+  angezeigt wird, ist noch offen.
+- **Ringverhältnisse des Toledo-301** aus einer fast frontalen Nahaufnahme
+  gemessen (Median über 137 Strahlen, relativ zur Doppelring-Aussenkante):
+  Doppel innen 0.951, Triple aussen 0.617, Triple innen 0.577, Single-Bull
+  0.092. Steeldart: 0.953 / 0.629 / 0.582 / 0.094. Also kaum Unterschied;
+  Nachmessen in mm bleibt trotzdem nötig (für die mm-Werte). Beim Annotieren
+  klickte der Nutzer zuerst zu weit aussen (schwarzer Lochring ausserhalb
+  des Doppelrings), Hinweis im Fenster und in Datenaufnahme.md ergänzt.
+- **Modell v3 (5.10.2026, Standard):** v2 weitertrainiert mit DeepDarts +
+  17 Handyfotos schwarz (`datensaetze/v3_handy_schwarz`, eigene Bilder
+  30-fach, Validierung DeepDarts). Test auf 21 Fotos weiss
+  (`daten/handy_weiss`, ohne Modellvorschläge annotiert): Scheibe 100 %
+  (v2: 0 %), Spitzen 31 % (5/16), Fehler 1.5 mm, 5 Fehlerkennungen. Kein
+  Vergessen auf DeepDarts. Release `modell-v3`, Tag auf 73bcfab.
+  `auswerten --bilder daten/handy_weiss` liest die Annotationen direkt.
+- **Modell v4 (Standard, Release modell-v4):** v3 weitertrainiert
+  mit allen 38 Handyfotos (`datensaetze/v4_handy_alle`), 30 Epochen, fertig.
+  Ergebnisse in `docs/Modelle.md`.
+  Kein unabhängiger Toledo-Test mehr übrig: der nächste ehrliche Test sind
+  die ersten Webcam-Würfe.
+- **Webcam-Test (6.10.2026):** StreamCam, Fokus 0 in der Konfiguration, ca.
+  1 m, fast frontal, Doppelring ca. 40 % der Bildhöhe. 20 Würfe von Hand in
+  `daten/eigene/test_v4_schwarz` und `test_v4_weiss`, ohne Modell annotiert.
+  **Fester Webcam-Testsatz, nie trainieren.** Ergebnis v4: Scheibe 100 %,
+  Spitzen nur 4/10 (schwarz) und 3/10 (weiss), Fehler 3–4 mm; meist gar
+  kein Kandidat. Ursache: Darts auf der Webcam klein (ca. 0.75 mm/px),
+  seitlich, weich. Nächster Schritt: Webcam-Trainingsbilder (Farben
+  gemischt, mehrere Kamerapositionen mit Taste k), annotieren mit
+  v4-Vorschlägen, dann v5.
+- **Modell v5 (6.10.2026, Standard, Release modell-v5):** v4 weitertrainiert
+  mit DeepDarts + Handyfotos + `daten/eigene/training_webcam1` (66 Bilder,
+  Duplikate nach `aussortiert/` verschoben, Protokoll korrigiert). Webcam-
+  Testsatz: Spitzen 20/20, Median 1.6–1.8 mm, Feld 18/20, keine falschen
+  Spitzen. Neu: `detection.min_tip_confidence` 0.05 (Referenzpunkte 0.25),
+  gewählt mit Blick auf den Testsatz, deshalb mit neuem Testsatz prüfen.
+  Nächster Schritt: Testsatz von links (je 20 pro Farbe + leere), dann
+  Etappe 5 (Genauigkeitszahl, Laufzeit Maschinen-PC).
+- **Farbprüfung (6.10.2026, Wunsch des Nutzers):** `color_check.py`,
+  Rasterprüfung (80 Farbstichproben) und Feldprüfung (Farbe neben dem
+  Treffer). **Nur Zusatz, ändert nie das Ergebnis der KI** (ausdrücklicher
+  Wunsch: Schatten der Stege können täuschen). Auf 179 annotierten Bildern:
+  Raster 99 %, Feld 0 Fehlalarme / 13 unsicher von 117; falsches
+  Nachbarsegment nur ca. 40 % erkannt. Abschaltbar mit
+  `detection.color_check: false`.
+- **Vorgehen ab jetzt (vom Nutzer vorgeschlagen, 6.10.2026):** Runden mit
+  je ca. 40 Trainingswürfen von links, Training, Messung an einem festen
+  Testsatz von links (40 Würfe + 5 leere, `test_links_schwarz/weiss`, ohne
+  Modell annotiert, mit `--anzeige`), Lernkurve führen. Aufhören, wenn die
+  Zeit ausgeht oder zwei Runden kaum noch etwas bringen; danach andere Winkel.
+  Noch zu bauen: Befehl für die Lernkurve über alle Modellversionen.
+- **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
+  Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
+  etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung
+  (`daten/handy` = **schwarz**, 17 Fotos; neue z. B. `daten/handy_weiss`,
+  Webcam `sitzung1_schwarz`/`sitzung1_weiss`). In Etappe 5 pro Farbe
+  auswerten und die besser erkannte Farbe für die Maschine wählen.
+- **Kamerazoom:** Der Nutzer hat gefragt, ob der digitale Zoom der
+  Logitech-Software hilft. Antwort: Er bringt keine zusätzlichen Details
+  (Sensor hat nur Full HD) und ist nicht in der Konfiguration festgehalten.
+  Lieber die Kamera näher stellen.
+- **Modellversionen (Wunsch des Nutzers, 5.10.2026):** Jede Version wird
+  festgehalten, damit die Entwicklung über die Zeit sichtbar ist. Benennung
+  «Modell vN (TT.MM.JJJJ)», Dateien `dartvision_vN_JJJJ-MM-TT.onnx/.pt`,
+  Git-Tag `modell-vN` auf dem Commit des Trainingscodes, GitHub Release mit
+  beiden Dateien und Ergebnissen, Eintrag in `docs/Modelle.md`. Vorhanden:
+  v1 und v2 (beide 4.10.2026, v2 = Standard und «Latest»). Nächste: v3
+  (Nachtraining mit Toledo-Bildern). Releases mit `gh release create
+  modell-vN --verify-tag` nach `git tag -a` + Push (die Kurzform der
+  Commit-Kennung als `--target` lehnt GitHub ab).
 - **Kamera Logitech StreamCam:** `WebcamSource` mit MJPG, Autofokus aus
   (Konfiguration `camera.autofocus/focus/exposure`), Befehl `kamera` zum
   Aufstellen (Raster live, Anteil Doppelring, Fokus mit +/-, Dialog mit e).

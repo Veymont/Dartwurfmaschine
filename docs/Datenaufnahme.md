@@ -42,7 +42,11 @@ uv run python -m dartvision kamera
 
 Er zeigt das Live-Bild mit dem erkannten Raster und meldet, wie viel der
 Bildhöhe der Doppelring einnimmt. Mit `+` und `-` lässt sich der Fokus von
-Hand einstellen, bis das Bild scharf ist. `e` öffnet den
+Hand einstellen. Dabei hilft die angezeigte **Schärfe**: eine Zahl, die
+misst, wie stark die Kanten im Bereich der Scheibe sind. Je höher, desto
+schärfer. Ich verstelle den Fokus in beide Richtungen, bis die Zahl am
+grössten ist. Das Programm merkt sich, bei welchem Fokuswert das Bild am
+schärfsten war, und nennt ihn beim Beenden. `e` öffnet den
 Einstellungsdialog des Kameratreibers. Beim Beenden mit `q` zeigt das
 Programm die aktuellen Werte. Den Fokuswert trage ich in
 `config/standard.yaml` unter `camera: focus:` ein, damit die Kamera immer
@@ -57,6 +61,13 @@ Bewegungen und Vibrationen der Maschine ständig nachstellen würde.
   besser 1 m oder weniger. Je kleiner die Scheibe im Bild, desto ungenauer
   wird die Dartspitze (siehe «So funktioniert die KI», Abschnitt 9).
 - Wenn möglich Autofokus und automatische Belichtung ausschalten.
+- **Kein digitaler Zoom** in der Logitech-Software. Er schneidet nur einen
+  Ausschnitt aus dem Bild und vergrössert ihn, ohne zusätzliche Details
+  (der Sensor hat selbst nur Full HD). Das kann das Programm genauso gut
+  selbst. Besser ist es, die Kamera näher an die Scheibe zu stellen: Dann
+  hat die Scheibe wirklich mehr Bildpunkte. Ausserdem ist eine Einstellung
+  in der Logitech-Software nicht in meiner Konfiguration festgehalten und
+  fehlt auf einem anderen PC.
 
 ## 2. Aufnehmen
 
@@ -81,6 +92,15 @@ Board-Anzeige ab. Das ist vor allem für den Testsatz in Etappe 5 gedacht.
 
 Die Bilder landen in `daten\eigene\sitzung1\bilder`. Eine unterbrochene
 Sitzung lässt sich mit demselben Namen fortsetzen.
+
+### Spitzenfarbe
+
+Ich habe schwarze und weisse Softtip-Spitzen. Beide kommen für die Maschine
+in Frage. Deshalb nehme ich etwa die Hälfte der Bilder mit jeder Farbe auf
+und trenne sie nach Sitzung, z. B. `sitzung1_schwarz` und `sitzung1_weiss`.
+So lässt sich beim Testsatz vergleichen, bei welcher Farbe die KI die
+Dartspitze besser findet. Diese Farbe nehme ich dann für die Maschine.
+Die ersten 17 Handyfotos (`daten\handy`) sind mit **schwarzen** Spitzen.
 
 ### Wie viele Bilder?
 
@@ -108,7 +128,10 @@ das gelbe Raster zeigt das Ergebnis.
   4. `cal_4`: Grenze 13/6 (rechts)
 
   Jeweils auf die **Aussenkante des Doppelrings**, genau auf der
-  Segmentgrenze. Ein Rechtsklick nimmt den letzten Punkt zurück.
+  Segmentgrenze: dort, wo der rote bzw. grüne Ring aufhört und das Schwarze
+  beginnt. Der schwarze Ring mit Löchern ausserhalb gehört nicht mehr dazu.
+  Lieber einen Hauch zu weit innen als aussen. Ein Rechtsklick nimmt den
+  letzten Punkt zurück.
 
 **Pro Bild:** die Dartspitze. Gemeint ist die Stelle, wo der Dart in die
 Scheibe eintritt.
@@ -119,8 +142,12 @@ Scheibe eintritt.
 | Linksklick | Spitze neu setzen, danach Enter |
 | `n` | kein Dart im Bild (leere Scheibe) |
 | `r` | Scheibenpunkte neu anklicken (z. B. wenn die Kamera verrutscht ist) |
+| `x` | beim Anklicken der Scheibe: Punkt nicht sichtbar, überspringen. Das Programm fragt dann nach einem Ersatzpunkt (Grenzen 18/4, 15/2, 7/16, 9/12 oder Bullmitte). Es braucht immer 4 Punkte. |
 | `s` | überspringen |
 | `b` | zurück |
+| `z` oder `+` | hineinzoomen, an der Stelle des Mauszeigers (auch Mausrad) |
+| `-` | herauszoomen |
+| `0` | wieder das ganze Bild zeigen |
 | `q` | beenden, der Fortschritt bleibt gespeichert |
 
 Oben rechts zeigt eine Lupe den Bereich um den Mauszeiger fünffach

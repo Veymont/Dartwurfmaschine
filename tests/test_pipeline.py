@@ -64,7 +64,7 @@ def test_measurement_reports_missing_board_and_tip(config):
     assert not m.ok and "keine Dartspitze" in m.message
     assert m.homography is not None
 
-    low = Keypoint("tip", *frame.truth.tip_image, confidence=0.1)
+    low = Keypoint("tip", *frame.truth.tip_image, confidence=0.01)  # unter min_tip_confidence
     assert not measure_detection(Detection(kps + [low]), config).ok
 
 
@@ -111,6 +111,17 @@ def test_control_image(config, tmp_path):
     rec = session.add(measure(frame, detector, config), truth=frame.truth.tip_board)
     img = control_image(frame.image, rec, config, session.reference.position, [])
     assert img.ndim == 3 and img.shape[0] > 720
+
+
+def test_sharpness_drops_when_blurred(config):
+    import cv2 as cv
+
+    from dartvision.live import sharpness
+    frame = SyntheticSource(config, seed=6).read()
+    sharp = sharpness(frame.image, frame.truth.board_to_image)
+    blurred = sharpness(cv.GaussianBlur(frame.image, (0, 0), 3), frame.truth.board_to_image)
+    assert sharp > 2 * blurred > 0
+    assert sharpness(frame.image) > 0  # ohne Scheibe: Bildmitte
 
 
 def test_demo_command(tmp_path, capsys):

@@ -48,6 +48,56 @@ def test_all_reference_points_from_four_clicks(annotated_folder):
         assert math.dist((x, y), truth.reference_image[name]) < 1e-3
 
 
+def test_ref_clicker_skip_and_undo():
+    from dartvision.annotate import RefClicker
+    c = RefClicker()
+    assert c.target == "cal_1"
+    c.click((1, 1))
+    c.click((2, 2))
+    c.skip()                      # cal_3 nicht sichtbar
+    assert c.target == "cal_4"
+    c.click((4, 4))
+    assert c.target == "cal_5" and not c.done
+    c.undo()                      # cal_4 zurücknehmen
+    assert c.target == "cal_4" and "cal_4" not in c.clicks
+    c.click((4, 4))
+    c.click((5, 5))               # Ersatzpunkt cal_5
+    assert c.done and set(c.clicks) == {"cal_1", "cal_2", "cal_4", "cal_5"}
+
+
+def test_ref_clicker_with_replacement_gives_board(annotated_folder):
+    from dartvision.annotate import RefClicker
+    _, truths = annotated_folder
+    truth = next(iter(truths.values()))
+    c = RefClicker()
+    for name in ("cal_1", "cal_2"):
+        c.click(truth.reference_image[name])
+    c.skip()                      # cal_3 verdeckt
+    c.skip()                      # cal_4 verdeckt
+    c.skip()                      # cal_5 verdeckt
+    c.click(truth.reference_image["cal_6"])
+    c.skip()                      # cal_7 verdeckt
+    c.click(truth.reference_image["cal_8"])
+    assert c.done
+    refs = all_reference_points(c.clicks)
+    for name, (x, y) in refs.items():
+        assert math.dist((x, y), truth.reference_image[name]) < 1e-3
+
+
+def test_ref_clicker_exhausted():
+    from dartvision.annotate import RefClicker
+    c = RefClicker()
+    for _ in range(len(RefClicker.ORDER)):
+        c.skip()
+    assert c.exhausted and c.target is None
+
+
+def test_all_reference_points_rejects_impossible_geometry():
+    # 4 Punkte auf einer Linie ergeben keine Scheibe
+    line = {"cal_1": (100, 100), "cal_2": (200, 200), "cal_3": (300, 300), "cal_4": (400, 400)}
+    assert all_reference_points(line) is None
+
+
 def test_positions(tmp_path, annotated_folder):
     folder, _ = annotated_folder
     images = list_images(folder)
@@ -55,6 +105,40 @@ def test_positions(tmp_path, annotated_folder):
     rows = [";".join(META_COLUMNS)] + [f"{p.name};{1 + i // 2};2026-10-04T12:00:00;ja;" for i, p in enumerate(images)]
     (folder / META_FILE).write_text("\n".join(rows) + "\n", encoding="utf-8-sig")
     assert list(positions_for(folder, images).values()) == [1, 1, 2, 2]
+
+
+def test_zoom_view():
+    from dartvision.annotate import ZoomView
+    zv = ZoomView(4000, 3000, max_w=1500, max_h=860)
+    assert zv.size == (1147, 860)
+    # ohne Zoom: ganzes Bild, Ecke auf Ecke
+    assert zv.to_image(0, 0) == pytest.approx((0, 0), abs=1.0)  # Fensterbreite gerundet
+    # Zoom am Mauszeiger: der Bildpunkt unter der Maus bleibt dort
+    before = zv.to_image(600, 400)
+    zv.zoom_at(600, 400, 4.0)
+    assert zv.zoom == 4.0
+    assert zv.to_image(600, 400) == pytest.approx(before, abs=1e-6)
+    # Hin- und Rückrechnung
+    import numpy as np
+    from dartvision.geometry import apply_homography
+    u, v = apply_homography(zv.matrix, [(2100.0, 1400.0)])[0]
+    assert zv.to_image(u, v) == pytest.approx((2100.0, 1400.0))
+    # Nicht über den Bildrand hinaus und nicht kleiner als das ganze Bild
+    zv.zoom_at(0, 0, 0.01)
+    assert zv.zoom == 1.0 and zv.to_image(0, 0) == pytest.approx((0, 0), abs=1.0)
+    img = np.zeros((3000, 4000, 3), np.uint8)
+    assert zv.render(img).shape == (860, 1147, 3)
+
+
+def test_load_truth_from_annotations(annotated_folder):
+    from dartvision.evaluate import load_truth
+    folder, truths = annotated_folder
+    points = load_truth(folder / "bilder" / "0001.jpg", 960, 540)
+    names = [n for n, _, _ in points]
+    assert names.count("tip") == 1 and len(names) == 10
+    tip = next((x, y) for n, x, y in points if n == "tip")
+    assert math.dist(tip, truths["0001.jpg"].tip_image) < 1e-6
+    assert load_truth(folder / "bilder" / "nicht_da.jpg", 960, 540) is None
 
 
 def test_board_crop_roundtrip(annotated_folder):

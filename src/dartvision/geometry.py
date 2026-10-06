@@ -254,6 +254,8 @@ def estimate_homography(image_points: Mapping[str, tuple[float, float]],
         mask = None if mask is None else mask.ravel().astype(bool)
     if h is None or mask is None or mask.sum() < max(4, min_points):
         return None
+    if not np.all(np.isfinite(h)) or abs(np.linalg.det(h)) < 1e-12:
+        return None  # entartete Lösung, z. B. alle Punkte auf einer Linie
 
     residuals = np.linalg.norm(apply_homography(h, src) - dst, axis=1)
     rms = float(np.sqrt(np.mean(residuals[mask] ** 2)))

@@ -167,7 +167,9 @@ def cmd_datensatz(args: argparse.Namespace) -> int:
 
         target = _path(args.ziel if args.ziel != "datensaetze/deepdarts" else "datensaetze/eigene")
         extra = [_path("datensaetze/deepdarts/images/train")] if args.mit_deepdarts else None
-        counts = build_dataset([_path(f) for f in args.eigene], target, extra_train=extra)
+        extra_val = [_path("datensaetze/deepdarts/images/val")] if args.mit_deepdarts else None
+        counts = build_dataset([_path(f) for f in args.eigene], target, val_fraction=args.val_anteil,
+                               extra_train=extra, extra_val=extra_val, max_repeat=args.wiederholung_max)
         print(f"Eigener Datensatz: {counts['train']} Trainings- und {counts['val']} Validierungsbilder "
               f"(je 2 pro annotiertem Bild)")
         if extra:
@@ -369,7 +371,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--eigene", nargs="+", metavar="ORDNER",
                    help="statt DeepDarts: eigene annotierte Ordner, z. B. daten/eigene/sitzung1")
     p.add_argument("--mit-deepdarts", action="store_true",
-                   help="beim eigenen Datensatz die DeepDarts-Trainingsbilder mitverwenden")
+                   help="beim eigenen Datensatz die DeepDarts-Trainings- und Validierungsbilder mitverwenden")
+    p.add_argument("--val-anteil", type=float, default=0.15,
+                   help="Anteil der eigenen Bilder für die Validierung (Standard 0.15, 0 = alle fürs Training)")
+    p.add_argument("--wiederholung-max", type=int, default=10,
+                   help="eigene Bilder höchstens so oft wiederholen (Standard 10)")
     p.set_defaults(func=cmd_datensatz)
 
     p = sub.add_parser("messen", help="Würfe mit dem KI-Modell auswerten (Bildordner oder Webcam)")

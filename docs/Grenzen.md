@@ -36,8 +36,15 @@ Mit den KI-Modellen, auf den DeepDarts-Testbildern (Details in
 - Das exportierte Modell läuft auf dem Entwicklungs-PC in 20–60 ms pro Bild
   (ohne Grafikkarte). Auf dem Maschinen-PC noch nicht gemessen.
 
-Wichtig: Das alles gilt für **Steeldart**-Scheiben auf DeepDarts-Fotos. Für
-das Toledo-301 ist noch nichts gemessen.
+Wichtig: Das alles gilt für **Steeldart**-Scheiben auf DeepDarts-Fotos.
+
+**Erster Test mit dem Toledo-301 (5.10.2026):** 17 Handyfotos (12 MP, aus
+verschiedenen Winkeln, Doppelring nur ca. 15–20 % der Bildhöhe). Modell v2
+hat die Scheibe in **keinem** Foto brauchbar erkannt, auch nicht in stark
+vergrösserten Ausschnitten. Grund: Das Toledo-301 sieht anders aus als eine
+Steeldartscheibe (breite Doppel- und Triple-Ringe, Lochraster, dicke
+schwarze Stege, Zahlen auf runden Plättchen, Gehäuse mit LCD). Das Modell
+muss deshalb mit eigenen Bildern nachtrainiert werden (Etappe 4).
 
 ## Was die virtuelle Kamera nicht kann
 
@@ -76,3 +83,7 @@ das Toledo-301 ist noch nichts gemessen.
   Spitze im Loch. Nur Punkte auf der Scheibenebene lassen sich mit der
   Homographie richtig umrechnen.
 - Die Streuung der Maschine ist vermutlich grösser als der Messfehler.
+- Die Farbprüfung (Zweitmeinung) kann durch Schatten der Stege, den
+  Dartschaft, Licht und Spiegelungen getäuscht werden. Sie gibt nur Hinweise
+  und ändert nie das Ergebnis der KI. Ein «passt» ist kein Beweis, dass das
+  Feld stimmt; ein «passt nicht» ist ein ernst zu nehmender Hinweis.

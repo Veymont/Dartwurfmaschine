@@ -1,0 +1,218 @@
+# Modellversionen
+
+Hier halte ich fest, wie sich das KI-Modell über die Zeit entwickelt: jede
+Version mit Datum, Trainingseinstellungen und Ergebnissen. Die Modelldateien
+selbst liegen nicht im Repository, sondern als **GitHub Release** (Tag
+`modell-vN`). Der Tag zeigt auf den Stand des Codes, mit dem das Modell
+trainiert wurde.
+
+Dateinamen: `dartvision_vN_JJJJ-MM-TT.onnx` (für den Einsatz) und
+`dartvision_vN_JJJJ-MM-TT.pt` (PyTorch, zum Weitertrainieren). Das aktuelle
+Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
+
+## Übersicht
+
+| Version | Datum | Grundlage | Daten | Wichtigste Änderung | Status |
+|---|---|---|---|---|---|
+| v1 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | erstes Modell | ersetzt |
+| v2 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | stärkere Grössenänderung beim Training | ersetzt |
+| v3 | 5.10.2026 | v2 | DeepDarts + 17 eigene Handyfotos (schwarze Spitzen) | erstes Nachtraining mit dem Toledo-301 | ersetzt |
+| v4 | 5.10.2026 | v3 | DeepDarts + 38 eigene Handyfotos (schwarze und weisse Spitzen) | beide Spitzenfarben | ersetzt |
+| v5 | 6.10.2026 | v4 | DeepDarts + 38 Handyfotos + 66 Webcam-Bilder | erste Bilder von der Webcam | **Standard** |
+
+## Ergebnisse auf meinem Board (Toledo-301)
+
+Test mit 21 Handyfotos mit **weissen** Spitzen (16 mit Dart, 5 ohne), die
+kein Modell beim Training gesehen hat. Annotiert ohne Vorschläge eines
+Modells, damit die richtige Lösung unabhängig ist. Ausgewertet in voller
+Auflösung, zwei Durchgänge, Mindestsicherheit 0.25.
+
+| | v2 | v3 |
+|---|---|---|
+| Scheibe erkannt | 0 % | **100 %** |
+| Fehler der Referenzpunkte | – | 3.2 Pixel (bei 12-MP-Fotos) |
+| Dartspitzen gefunden | 0 % | 31 % (5 von 16) |
+| Fehler gefundener Dartspitzen (Mittel) | – | 1.5 mm |
+| Falsche Spitzen | 0 | 5 (davon 3 auf einem leeren Foto) |
+
+Mit Mindestsicherheit 0.1 findet v3 37.5 % der Spitzen (6 von 16).
+**Erkenntnis:** 17 eigene Fotos reichen, damit das Modell das Toledo-301
+erkennt. Die weissen Spitzen findet es aber kaum, weil es beim Training nur
+schwarze gesehen hat. Ein Modell überträgt die Spitzenfarbe also schlecht.
+Darum braucht es Trainingsbilder mit beiden Farben.
+
+## Ergebnisse im Vergleich
+
+Alle Werte auf den DeepDarts-Testbildern, die die Modelle nie gesehen haben,
+mit dem ONNX-Modell und OpenCV auf dem Prozessor (Intel i9-13900K).
+
+| | v1 | v2 |
+|---|---|---|
+| D1: Punktzahl im Bild richtig (PCS) | 89.0 % | 88.8 % |
+| D1: Dartspitzen gefunden | 94.7 % | 94.3 % |
+| D1: Fehler der Dartspitzen (Mittel) | 1.1 mm | 1.1 mm |
+| D2: Punktzahl im Bild richtig (PCS) | 69.3 % | 62.7 % |
+| D2: Dartspitzen gefunden | 89.6 % | 87.4 % |
+| D2: Fehler der Dartspitzen (Mittel) | 1.3 mm | 1.3 mm |
+| Spitzen gefunden, Doppelring 50 % der Bildhöhe | 92.5 % | 93.0 % |
+| Spitzen gefunden, Doppelring 40 % der Bildhöhe | 93.0 % | 93.0 % |
+| Spitzen gefunden, Doppelring 30 % der Bildhöhe | 63.6 % | 92.0 % |
+| Spitzen gefunden, Doppelring 25 % der Bildhöhe | 0 % | 91.2 % |
+| Zeit pro Bild (Full HD, zwei Durchgänge) | 83–112 ms | 56 ms |
+
+Zum Vergleich das DeepDarts-Paper: PCS 94.7 % (D1) und 84.0 % (D2).
+Wie die Werte gemessen werden, steht in «So funktioniert die KI»,
+Abschnitt 9.
+
+## v1, 4. Oktober 2026
+
+- **Grundlage:** YOLO26n, von Ultralytics auf COCO vortrainiert
+- **Daten:** DeepDarts, 12'830 Trainings- und 1'070 Validierungsbilder
+- **Einstellungen:** Bildgrösse 800, Batch 32, höchstens 60 Epochen,
+  Grössenänderung ±30 % (`scale 0.3`), Drehung ±5°, kein Spiegeln
+- **Training:** nach 57 Epochen abgebrochen, weil sich das Modell 20 Epochen
+  lang nicht mehr verbessert hatte. Beste Epoche: 37. Dauer 55 min auf der
+  RTX 4090.
+- **Code:** Tag `modell-v1` (Commit f11c2a5)
+- **Erkenntnis:** sehr genau auf den DeepDarts-Ausschnitten, aber die Scheibe
+  wird nicht gefunden, wenn sie im Bild klein ist, wie bei einer Webcam.
+
+## v2, 4. Oktober 2026
+
+- **Grundlage:** YOLO26n, von Ultralytics auf COCO vortrainiert
+- **Daten:** wie v1
+- **Einstellungen:** wie v1, aber Grössenänderung 25 % bis 175 %
+  (`scale 0.75`) und höchstens 80 Epochen
+- **Training:** alle 80 Epochen, beste Epoche: 80 (hat sich bis zum Schluss
+  noch verbessert, ein längeres Training könnte noch etwas bringen). Dauer
+  1 h 22 min.
+- **Code:** Tag `modell-v2` (Commit b5d5f91)
+- **Erkenntnis:** findet die Scheibe auch bei kleiner Darstellung im Bild,
+  bei sonst gleicher Genauigkeit. Seither das Standardmodell.
+
+## v3, 5. Oktober 2026
+
+- **Grundlage:** Modell v2 (weitertrainiert)
+- **Daten:** DeepDarts (12'830 Trainingsbilder) und meine 17 Handyfotos mit
+  schwarzen Spitzen (`daten\handy`). Pro Foto zwei Trainingsbilder
+  (Ausschnitt um die Scheibe und ganzes Foto), 30-fach wiederholt, damit sie
+  neben DeepDarts nicht untergehen. Validierung mit den DeepDarts-
+  Validierungsbildern.
+- **Einstellungen:** wie v2, 30 Epochen
+- **Training:** 30 Epochen, 29 min
+- **Code:** Tag `modell-v3` (Commit 73bcfab)
+- **DeepDarts-Testbilder:** kein Vergessen (D1, 500 Bilder: PCS 89.4 %,
+  v2 90.0 %; D2: PCS 62.0 %, v2 62.7 %; Fehler der Spitzen unverändert
+  1.1 bzw. 1.3 mm)
+- **Erkenntnis:** erkennt das Toledo-301 zuverlässig, weisse Spitzen noch
+  kaum (siehe oben).
+
+## v4, 5. Oktober 2026
+
+- **Grundlage:** Modell v3 (weitertrainiert)
+- **Daten:** DeepDarts und alle 38 Handyfotos (`daten\handy` schwarz,
+  `daten\handy_weiss` weiss), je zwei Trainingsbilder pro Foto, 30-fach
+  wiederholt
+- **Training:** 30 Epochen, 31 min
+- **Code:** Tag `modell-v4` (Commit 995a657, Trainingscode unverändert seit v3)
+- **Auf den eigenen Fotos** (beim Training gesehen, also **kein
+  unabhängiger Test**): Scheibe 100 %, Spitzen schwarz 100 %, weiss 87.5 %
+  (14 von 16), Fehler 0.4–0.5 mm. Zeigt nur, dass das Lernen geklappt hat.
+- **DeepDarts-Testbilder:** D1 (500 Bilder) PCS 88.4 %, Spitzen 94.5 %,
+  1.1 mm; D2 PCS 61.3 %, Spitzen 87.9 %, 1.4 mm, aber 16 falsche Spitzen
+  (v3: 7). Leicht schlechter als v3, für mein Board aber wichtiger.
+- **Offen:** Für das Toledo-301 gibt es noch keinen unabhängigen Test mit
+  v4. Den liefern die ersten Webcam-Würfe.
+
+## Erster Test mit der Webcam (6. Oktober 2026)
+
+Logitech StreamCam, Full HD, Fokus 0, ca. 1 m vor der Scheibe, fast
+frontal, Doppelring ca. 40 % der Bildhöhe. 20 Würfe von Hand (10 mit
+schwarzer, 10 mit weisser Spitze), annotiert ohne Modellvorschläge
+(`daten\eigene\test_v4_schwarz` und `test_v4_weiss`). Diese 20 Bilder
+bleiben ab jetzt mein fester **Webcam-Testsatz** und werden nie trainiert.
+
+| | v3 schwarz | v3 weiss | v4 schwarz | v4 weiss |
+|---|---|---|---|---|
+| Scheibe erkannt | 100 % | 100 % | 100 % | 100 % |
+| Fehler der Referenzpunkte | 1.2 px | 1.1 px | 1.6 px | 1.4 px |
+| Dartspitzen gefunden | 3 von 10 | 3 von 10 | 4 von 10 | 3 von 10 |
+| Fehler gefundener Spitzen (Mittel) | 5.0 mm | 3.1 mm | 4.3 mm | 3.1 mm |
+| Falsche Spitzen | 1 | 0 | 3 | 0 |
+
+**Erkenntnisse:**
+- Die **Scheibe** wird auch auf Webcam-Bildern zuverlässig und genau
+  erkannt (Referenzpunkte auf ca. 1.5 Pixel, das sind ca. 1 mm).
+- Die **Dartspitze** findet das Modell nur in 3–4 von 10 Bildern. In den
+  meisten anderen meldet es gar keinen Kandidaten. Die Darts sehen auf den
+  Webcam-Bildern anders aus als auf den Handyfotos: kleiner (ca. 0.75 mm
+  pro Pixel statt ca. 0.2 mm), seitlich gesehen und durch die Bildaufbereitung
+  der Webcam weicher. Solche Bilder hat das Modell nie gesehen.
+- Gefundene Spitzen liegen 3–5 mm daneben (Handyfotos: 0.5–1.5 mm), weil
+  ein Pixel auf der Webcam deutlich mehr Millimetern entspricht.
+- **Spitzenfarbe:** kein Unterschied erkennbar (4 gegen 3 von 10). Bei so
+  wenigen Würfen sagt das nichts. Entscheid erst mit mehr Daten.
+- **Folgerung:** Es braucht Trainingsbilder von der Webcam selbst (v5).
+
+## v5, 6. Oktober 2026
+
+- **Grundlage:** Modell v4 (weitertrainiert)
+- **Daten:** DeepDarts, alle 38 Handyfotos und 66 Bilder der Webcam
+  (`daten\eigene\training_webcam1`: 39 Würfe von links, 20 von vorne, je
+  etwa zur Hälfte schwarze und weisse Spitzen, 7 leere Scheiben). Pro Bild
+  zwei Trainingsbilder, eigene Bilder 26-fach wiederholt. Die Scheibenpunkte
+  hat v4 beim Annotieren vorgeschlagen, die Spitzen habe ich meist selbst
+  gesetzt.
+- **Training:** 30 Epochen, 37 min
+- **Code:** Tag `modell-v5` (Commit 385e120)
+
+**Ergebnis auf dem festen Webcam-Testsatz** (nie trainiert):
+
+| | v4 schwarz | **v5 schwarz** | v4 weiss | **v5 weiss** |
+|---|---|---|---|---|
+| Scheibe erkannt | 10 von 10 | 10 von 10 | 10 von 10 | 10 von 10 |
+| Dartspitze gefunden | 4 von 10 | **10 von 10** | 3 von 10 | **10 von 10** |
+| Fehler der Spitze, Median | 4.4 mm | **1.8 mm** | 2.7 mm | **1.6 mm** |
+| Fehler der Spitze, Mittel | 4.3 mm | 2.7 mm | 3.1 mm | 2.1 mm |
+| Feld richtig | 3 von 10 | **9 von 10** | 3 von 10 | **9 von 10** |
+| Falsche Spitzen | 3 | **0** | 0 | **0** |
+
+Werte für v5 mit der neuen Mindestsicherheit für die Spitze von 0.05 (siehe
+unten). Mit der alten Schwelle 0.25 fand v5 bei Weiss 8 von 10.
+
+**Erkenntnisse:**
+- 66 Webcam-Bilder genügen, damit das Modell die Darts auf der Webcam
+  findet: von 7 auf 20 von 20 Spitzen.
+- Die meisten Spitzen liegen 1–3 mm daneben. Zwei Würfe mit schwarzer Spitze
+  liegen 6–7 mm daneben: Das Modell setzt den Punkt dort etwas weiter hinten
+  am Dart als ich beim Annotieren. Hier zeigt sich, dass auch meine
+  Annotation nicht immer gleich ist.
+- **Spitzenfarbe:** Schwarz und Weiss schneiden praktisch gleich ab. Weiss
+  hat etwas kleinere Fehler, aber bei je 10 Würfen ist das kein gesicherter
+  Unterschied.
+- **Mindestsicherheit für die Spitze:** Die zwei weissen Spitzen, die bei
+  0.25 fehlten, fand v5 an der richtigen Stelle mit 0.06 und 0.09
+  Sicherheit. Auf leeren Scheiben meldete v5 selbst bei 0.01 keinen
+  Kandidaten (diese Bilder waren allerdings im Training). Darum gilt für die
+  Spitze neu eine eigene Schwelle von 0.05 (`min_tip_confidence`).
+  **Einschränkung:** Diese Schwelle habe ich mit Blick auf den Testsatz
+  gewählt. Der Testsatz ist für diese Einstellung also nicht mehr ganz
+  unabhängig. Prüfen mit dem nächsten Testsatz (von links, mit leeren
+  Scheiben).
+- **DeepDarts-Testbilder:** D1 (500 Bilder) PCS 88.0 %, D2 64.0 %, Fehler
+  1.1 / 1.4 mm. Kein Vergessen.
+
+## Nächste Versionen (geplant)
+
+- Testsatz **von links** (die Sicht der Maschine) mit je 20 Würfen pro
+  Farbe und einigen leeren Scheiben, für die endgültige Genauigkeitszahl
+  (Etappe 5).
+- **v6:** falls nötig, mit weiteren Webcam-Bildern, vor allem von links
+  aus leicht unterschiedlichen Positionen.
+
+## Lizenz der Modelle
+
+Die Modelle bauen auf den vortrainierten YOLO26-Gewichten von Ultralytics auf
+und stehen deshalb wie diese unter **AGPL-3.0**. Trainiert wurden sie mit dem
+DeepDarts-Datensatz (William McNally, "DeepDarts Dataset", IEEE Dataport,
+June 12, 2021, doi:10.21227/05e7-xs69, CC BY 4.0).
