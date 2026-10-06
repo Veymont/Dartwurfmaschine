@@ -45,7 +45,8 @@ camera:
   # Bewegung nachstellt. null = Einstellung der Kamera nicht verändern.
   # Passende Werte findet der Befehl «kamera» (Tasten + und - für den Fokus).
   autofocus: false      # false = Autofokus aus
-  focus: null           # 0 bis 255, bei Logitech in Schritten von 5
+  focus: 0              # 0 bis 255, bei Logitech in Schritten von 5 (0 = am schärfsten bei meiner
+                        # StreamCam, gemessen am 6.10.2026 mit dem Befehl «kamera»)
   exposure: null        # z. B. -6 (entspricht 1/64 s); null = automatisch
   # Pfad für die Quellen video und folder
   path: null

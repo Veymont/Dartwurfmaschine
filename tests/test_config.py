@@ -25,7 +25,7 @@ def test_override_file(tmp_path):
 
 def test_camera_settings():
     config = load_config()
-    assert config.camera.autofocus is False and config.camera.focus is None
+    assert config.camera.autofocus is False and config.camera.focus == 0  # gemessen mit «kamera»
     config = load_config(overrides={"camera": {"focus": 35, "exposure": -6, "autofocus": None}})
     assert (config.camera.autofocus, config.camera.focus, config.camera.exposure) == (None, 35, -6.0)
 
