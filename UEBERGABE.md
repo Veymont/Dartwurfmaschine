@@ -689,6 +689,19 @@ funktioniert.
   gewählt mit Blick auf den Testsatz, deshalb mit neuem Testsatz prüfen.
   Nächster Schritt: Testsatz von links (je 20 pro Farbe + leere), dann
   Etappe 5 (Genauigkeitszahl, Laufzeit Maschinen-PC).
+- **Farbprüfung (6.10.2026, Wunsch des Nutzers):** `color_check.py`,
+  Rasterprüfung (80 Farbstichproben) und Feldprüfung (Farbe neben dem
+  Treffer). **Nur Zusatz, ändert nie das Ergebnis der KI** (ausdrücklicher
+  Wunsch: Schatten der Stege können täuschen). Auf 179 annotierten Bildern:
+  Raster 99 %, Feld 0 Fehlalarme / 13 unsicher von 117; falsches
+  Nachbarsegment nur ca. 40 % erkannt. Abschaltbar mit
+  `detection.color_check: false`.
+- **Vorgehen ab jetzt (vom Nutzer vorgeschlagen, 6.10.2026):** Runden mit
+  je ca. 40 Trainingswürfen von links, Training, Messung an einem festen
+  Testsatz von links (40 Würfe + 5 leere, `test_links_schwarz/weiss`, ohne
+  Modell annotiert, mit `--anzeige`), Lernkurve führen. Aufhören, wenn die
+  Zeit ausgeht oder zwei Runden kaum noch etwas bringen; danach andere Winkel.
+  Noch zu bauen: Befehl für die Lernkurve über alle Modellversionen.
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
   Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
   etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung
