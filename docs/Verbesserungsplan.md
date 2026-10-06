@@ -134,13 +134,31 @@ genau die Spitze angeklickt wird.
 - **Hilft:** ehrliche Genauigkeitszahl für die Arbeit
 - **Aufwand:** klein (ca. 10 min)
 
+### 10. Labels nachschärfen
+
+Beim Annotieren der Webcam-Bilder habe ich das vorgeschlagene Raster ab und
+zu übernommen, obwohl es ganz leicht daneben lag. Das ist heikel: Das
+Modell lernt dann seine eigene kleine Verschiebung wieder mit
+(Selbstverstärkung). Der Testsatz ist nicht betroffen, den habe ich ohne
+Vorschläge selbst geklickt.
+
+Abhilfe: Die farbgestützte Feinanpassung (Idee 4) wird auch auf die
+gespeicherten Annotationen angewendet. Bilder, deren Raster sich dabei um
+mehr als ca. 1 mm verschiebt, werden mir zur Kontrolle gezeigt. Ausserdem
+bekommt das Annotationsprogramm eine Kontrollansicht: Vor dem Speichern
+lassen sich zwei Referenzpunkte stark vergrössert prüfen, und das Raster
+lässt sich mit den Pfeiltasten um einzelne Pixel nachschieben.
+
+- **Hilft:** Punkte, indirekt alles (sauberere Trainingsdaten)
+- **Aufwand:** klein bis mittel, setzt Idee 4 voraus
+
 ## Reihenfolge
 
 | Schritt | Ideen | Wer | Voraussetzung |
 |---|---|---|---|
 | A | fester Testsatz von links | ich | – |
 | B | 5 Feldwahrscheinlichkeit, 1 Testzeit-Augmentation, 9 Annotationsgenauigkeit | Claude, ich (9) | A |
-| C | 4 Feinanpassung mit Farben, 7 Kamerakalibrierung | Claude, ich (7) | A |
+| C | 4 Feinanpassung mit Farben, 10 Labels nachschärfen, 7 Kamerakalibrierung | Claude, ich (7, 10) | A |
 | D | 2 Referenzbild und Differenzbild, 1 Mehrbild-Messung | Claude, ich (Aufnahmen mit leerem Bild vor jedem Wurf) | A |
 | E | 3 mehr Referenzpunkte (v6), dazu Runden mit neuen Trainingsbildern und 8 | Claude, ich | A, D |
 | F | 6 LCD auslesen (zuerst Machbarkeit) | Claude | Frage zum LCD geklärt |

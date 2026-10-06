@@ -703,7 +703,8 @@ funktioniert.
   Zeit ausgeht oder zwei Runden kaum noch etwas bringen; danach andere Winkel.
   Noch zu bauen: Befehl für die Lernkurve über alle Modellversionen.
 - **Verbesserungsplan (6.10.2026, Wunsch des Nutzers):** `docs/Verbesserungsplan.md`
-  mit 9 Ideen und Reihenfolge A–F. Ausgangswerte: Raster KI gegen Annotation
+  mit 10 Ideen und Reihenfolge A–F. Der Nutzer hat beim Annotieren von
+  training_webcam1 leicht verschobene Raster übernommen (Idee 10). Ausgangswerte: Raster KI gegen Annotation
   1.0–1.1 mm (max 1.4 mm), Spitze Median 1.7 mm. PR #2 (Etappe 4) am
   6.10.2026 nach main übernommen.
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
