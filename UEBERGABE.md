@@ -681,6 +681,14 @@ funktioniert.
   seitlich, weich. Nächster Schritt: Webcam-Trainingsbilder (Farben
   gemischt, mehrere Kamerapositionen mit Taste k), annotieren mit
   v4-Vorschlägen, dann v5.
+- **Modell v5 (6.10.2026, Standard, Release modell-v5):** v4 weitertrainiert
+  mit DeepDarts + Handyfotos + `daten/eigene/training_webcam1` (66 Bilder,
+  Duplikate nach `aussortiert/` verschoben, Protokoll korrigiert). Webcam-
+  Testsatz: Spitzen 20/20, Median 1.6–1.8 mm, Feld 18/20, keine falschen
+  Spitzen. Neu: `detection.min_tip_confidence` 0.05 (Referenzpunkte 0.25),
+  gewählt mit Blick auf den Testsatz, deshalb mit neuem Testsatz prüfen.
+  Nächster Schritt: Testsatz von links (je 20 pro Farbe + leere), dann
+  Etappe 5 (Genauigkeitszahl, Laufzeit Maschinen-PC).
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
   Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
   etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung
