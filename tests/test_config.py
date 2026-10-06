@@ -21,6 +21,7 @@ def test_override_file(tmp_path):
     assert config.radius_mm == pytest.approx(200.0)
     assert config.target == pytest.approx(field_center("T20", config.rings))
     assert config.min_confidence == pytest.approx(0.25)  # aus standard.yaml übernommen
+    assert config.min_tip_confidence == pytest.approx(0.05)
 
 
 def test_camera_settings():

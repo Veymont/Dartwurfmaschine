@@ -29,6 +29,11 @@ target: BULL
 detection:
   # Mindestsicherheit, ab der ein erkannter Punkt verwendet wird (0 bis 1).
   min_confidence: 0.25
+  # Mindestsicherheit für die Dartspitze. Tiefer, weil immer genau ein Dart
+  # steckt und das Programm ohnehin die sicherste Spitze nimmt. Mit Modell v5
+  # hatten echte Spitzen im Webcam-Testsatz mindestens 0.06, leere Scheiben
+  # gar keinen Kandidaten (6.10.2026). Mit dem Testsatz von links prüfen.
+  min_tip_confidence: 0.05
   # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
   min_reference_points: 4
   # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe

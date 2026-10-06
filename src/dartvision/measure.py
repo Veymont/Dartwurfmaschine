@@ -45,7 +45,7 @@ def measure_detection(detection: Detection, config: Config) -> Measurement:
     if homography.outliers:
         warnings.append(f"Verworfene Referenzpunkte: {', '.join(homography.outliers)}")
 
-    tips = detection.tips(config.min_confidence)
+    tips = detection.tips(config.min_tip_confidence)
     if not tips:
         return Measurement(False, "Scheibe erkannt, aber keine Dartspitze gefunden.", detection,
                            homography, warnings=warnings)

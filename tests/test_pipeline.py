@@ -64,7 +64,7 @@ def test_measurement_reports_missing_board_and_tip(config):
     assert not m.ok and "keine Dartspitze" in m.message
     assert m.homography is not None
 
-    low = Keypoint("tip", *frame.truth.tip_image, confidence=0.1)
+    low = Keypoint("tip", *frame.truth.tip_image, confidence=0.01)  # unter min_tip_confidence
     assert not measure_detection(Detection(kps + [low]), config).ok
 
 

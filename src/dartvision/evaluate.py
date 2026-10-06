@@ -158,7 +158,7 @@ def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: 
         pred_tips = []
         if pred_h is not None:
             result.board_found += 1
-            tips = det.tips(config.min_confidence)
+            tips = det.tips(config.min_tip_confidence)
             if tips:
                 pred_tips = [tuple(p) for p in apply_homography(pred_h.image_to_board,
                                                                 [(k.x, k.y) for k in tips])]
