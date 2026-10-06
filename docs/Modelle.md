@@ -123,9 +123,40 @@ Abschnitt 9.
 - **Offen:** Für das Toledo-301 gibt es noch keinen unabhängigen Test mit
   v4. Den liefern die ersten Webcam-Würfe.
 
+## Erster Test mit der Webcam (6. Oktober 2026)
+
+Logitech StreamCam, Full HD, Fokus 0, ca. 1 m vor der Scheibe, fast
+frontal, Doppelring ca. 40 % der Bildhöhe. 20 Würfe von Hand (10 mit
+schwarzer, 10 mit weisser Spitze), annotiert ohne Modellvorschläge
+(`daten\eigene\test_v4_schwarz` und `test_v4_weiss`). Diese 20 Bilder
+bleiben ab jetzt mein fester **Webcam-Testsatz** und werden nie trainiert.
+
+| | v3 schwarz | v3 weiss | v4 schwarz | v4 weiss |
+|---|---|---|---|---|
+| Scheibe erkannt | 100 % | 100 % | 100 % | 100 % |
+| Fehler der Referenzpunkte | 1.2 px | 1.1 px | 1.6 px | 1.4 px |
+| Dartspitzen gefunden | 3 von 10 | 3 von 10 | 4 von 10 | 3 von 10 |
+| Fehler gefundener Spitzen (Mittel) | 5.0 mm | 3.1 mm | 4.3 mm | 3.1 mm |
+| Falsche Spitzen | 1 | 0 | 3 | 0 |
+
+**Erkenntnisse:**
+- Die **Scheibe** wird auch auf Webcam-Bildern zuverlässig und genau
+  erkannt (Referenzpunkte auf ca. 1.5 Pixel, das sind ca. 1 mm).
+- Die **Dartspitze** findet das Modell nur in 3–4 von 10 Bildern. In den
+  meisten anderen meldet es gar keinen Kandidaten. Die Darts sehen auf den
+  Webcam-Bildern anders aus als auf den Handyfotos: kleiner (ca. 0.75 mm
+  pro Pixel statt ca. 0.2 mm), seitlich gesehen und durch die Bildaufbereitung
+  der Webcam weicher. Solche Bilder hat das Modell nie gesehen.
+- Gefundene Spitzen liegen 3–5 mm daneben (Handyfotos: 0.5–1.5 mm), weil
+  ein Pixel auf der Webcam deutlich mehr Millimetern entspricht.
+- **Spitzenfarbe:** kein Unterschied erkennbar (4 gegen 3 von 10). Bei so
+  wenigen Würfen sagt das nichts. Entscheid erst mit mehr Daten.
+- **Folgerung:** Es braucht Trainingsbilder von der Webcam selbst (v5).
+
 ## Nächste Versionen (geplant)
 
-- **v5:** mit Bildern der Webcam (Etappe 4).
+- **v5:** mit Trainingsbildern der Webcam aus mehreren Kamerapositionen
+  (Etappe 4). Test auf dem festen Webcam-Testsatz.
 
 ## Lizenz der Modelle
 

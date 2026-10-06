@@ -672,6 +672,15 @@ funktioniert.
   Ergebnisse in `docs/Modelle.md`.
   Kein unabhängiger Toledo-Test mehr übrig: der nächste ehrliche Test sind
   die ersten Webcam-Würfe.
+- **Webcam-Test (6.10.2026):** StreamCam, Fokus 0 in der Konfiguration, ca.
+  1 m, fast frontal, Doppelring ca. 40 % der Bildhöhe. 20 Würfe von Hand in
+  `daten/eigene/test_v4_schwarz` und `test_v4_weiss`, ohne Modell annotiert.
+  **Fester Webcam-Testsatz, nie trainieren.** Ergebnis v4: Scheibe 100 %,
+  Spitzen nur 4/10 (schwarz) und 3/10 (weiss), Fehler 3–4 mm; meist gar
+  kein Kandidat. Ursache: Darts auf der Webcam klein (ca. 0.75 mm/px),
+  seitlich, weich. Nächster Schritt: Webcam-Trainingsbilder (Farben
+  gemischt, mehrere Kamerapositionen mit Taste k), annotieren mit
+  v4-Vorschlägen, dann v5.
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
   Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
   etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung
