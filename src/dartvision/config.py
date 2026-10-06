@@ -61,6 +61,7 @@ class Config:
     target: tuple[float, float]      # Ziel in normierten Koordinaten
     min_confidence: float            # für die Referenzpunkte
     min_tip_confidence: float        # für die Dartspitze
+    color_check: bool                # Farbprüfung als Zweitmeinung
     min_reference_points: int
     ransac_threshold_mm: float
     camera: CameraConfig
@@ -137,6 +138,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
             target=target,
             min_confidence=float(det["min_confidence"]),
             min_tip_confidence=float(det.get("min_tip_confidence", det["min_confidence"])),
+            color_check=bool(det.get("color_check", True)),
             min_reference_points=int(det["min_reference_points"]),
             ransac_threshold_mm=float(det["ransac_threshold_mm"]),
             camera=CameraConfig(

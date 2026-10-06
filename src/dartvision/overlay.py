@@ -164,6 +164,9 @@ def info_lines(rec: ThrowRecord, config: Config) -> list[str]:
     if m.homography is not None:
         lines.append(f"Referenzpunkte: {len(m.homography.inliers)} verwendet, "
                      f"{len(m.homography.outliers)} verworfen, Restfehler {m.homography.rms_error * r:.2f} mm")
+    if m.color_grid is not None:
+        field_text = f", Feld: {m.color_field}" if m.color_field else ""
+        lines.append(f"Farbpruefung (nur Zusatz): Raster {m.color_grid:.0%}{field_text}")
     if rec.error is not None:
         lines.append(f"Virtuelle Kamera: Messfehler gegenueber der richtigen Loesung {rec.error * r:.2f} mm")
     lines += [f"Hinweis: {w}" for w in m.warnings]

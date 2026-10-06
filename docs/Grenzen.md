@@ -83,3 +83,7 @@ muss deshalb mit eigenen Bildern nachtrainiert werden (Etappe 4).
   Spitze im Loch. Nur Punkte auf der Scheibenebene lassen sich mit der
   Homographie richtig umrechnen.
 - Die Streuung der Maschine ist vermutlich grösser als der Messfehler.
+- Die Farbprüfung (Zweitmeinung) kann durch Schatten der Stege, den
+  Dartschaft, Licht und Spiegelungen getäuscht werden. Sie gibt nur Hinweise
+  und ändert nie das Ergebnis der KI. Ein «passt» ist kein Beweis, dass das
+  Feld stimmt; ein «passt nicht» ist ein ernst zu nehmender Hinweis.

@@ -32,6 +32,7 @@ CSV_COLUMNS = [
     "ref_dx_norm", "ref_dy_norm", "ref_dx_mm", "ref_dy_mm", "ref_abstand_mm",
     "anzeige_board", "anzeige_passt", "referenzpunkte", "restfehler_mm",
     "wahr_x_mm", "wahr_y_mm", "messfehler_mm", "bild", "hinweise",
+    "farbe_raster_prozent", "farbe_feld",
 ]
 
 
@@ -135,6 +136,8 @@ class Session:
             _fmt(mm(truth[0]), 2), _fmt(mm(truth[1]), 2), _fmt(mm(rec.error), 2),
             rec.image,
             " | ".join(m.warnings),
+            "" if m.color_grid is None else f"{100 * m.color_grid:.0f}",
+            m.color_field or "",
         ]
         with self.csv_path.open("a", newline="", encoding="utf-8-sig") as f:
             csv.writer(f, delimiter=";").writerow(row)

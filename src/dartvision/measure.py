@@ -30,6 +30,9 @@ class Measurement:
     field: Field | None = None
     boundary_distance: float | None = None         # normiert
     warnings: list[str] = dc_field(default_factory=list)
+    # Farbprüfung (nur Zusatz, ändert nie das Ergebnis der KI)
+    color_grid: float | None = None                # Anteil der Farbstichproben, die zum Raster passen
+    color_field: str | None = None                 # "passt", "passt nicht" oder "unsicher"
 
 
 def measure_detection(detection: Detection, config: Config) -> Measurement:
@@ -68,6 +71,31 @@ def measure_detection(detection: Detection, config: Config) -> Measurement:
     )
 
 
+def add_color_check(m: Measurement, image, config: Config) -> None:
+    """Ergänzt die Farbprüfung als Zweitmeinung. Sie schreibt nur Hinweise und
+    ändert nie das Ergebnis der KI: Schatten der Stege, der Dartschaft oder das
+    Licht können die Farben täuschen."""
+    from .color_check import check_field, check_grid
+
+    if m.homography is None:
+        return
+    grid = check_grid(image, m.homography.image_to_board, config.rings)
+    if grid.total:
+        m.color_grid = grid.fraction
+        if grid.fraction < 0.8:
+            m.warnings.append(f"Farbprüfung: Nur {grid.fraction:.0%} der Farben passen zum Raster. "
+                              f"Ist die Scheibe richtig erkannt?")
+    if m.ok:
+        fc = check_field(image, m.homography.image_to_board, m.tip_board, m.field, m.boundary_distance)
+        m.color_field = fc.verdict
+        if fc.verdict == "passt nicht":
+            m.warnings.append(f"Farbprüfung: Neben dem Treffer ist es {fc.seen}, erwartet wäre "
+                              f"{fc.expected}. Feld {m.field.name} bitte prüfen.")
+
+
 def measure(frame: Frame, detector: Detector, config: Config) -> Measurement:
-    """Erkennt und vermisst den Treffer in einem Bild."""
-    return measure_detection(detector.detect(frame), config)
+    """Erkennt und vermisst den Treffer in einem Bild, mit Farbprüfung als Zusatz."""
+    m = measure_detection(detector.detect(frame), config)
+    if config.color_check:
+        add_color_check(m, frame.image, config)
+    return m

@@ -178,6 +178,35 @@ arbeitet das Programm in zwei Durchgängen:
    gleich gross wie bei den Trainingsbildern. Dieser wird in voller Auflösung
    noch einmal ausgewertet.
 
+## 7b. Zweitmeinung: die Farbprüfung
+
+Zusätzlich zur KI gibt es eine einfache Prüfung ohne KI, die nur die Farben
+der Scheibe auswertet. Die Farben folgen festen Regeln: Segmente wie die 20
+haben schwarze Single-Felder und rote Doppel- und Triple-Felder, Segmente wie
+die 1 cremefarbene Single-Felder und grüne Ringe. Unterschieden werden die
+Farben im HSV-Farbraum (Farbton, Sättigung, Helligkeit), weil das robuster
+gegen Lichtänderungen ist als die Rot-, Grün- und Blauwerte.
+
+- **Rasterprüfung:** Die Scheibe wird mit der Homographie entzerrt. An 80
+  Stellen (20 Segmente × 4 Ringe) wird verglichen, ob die Farbe zum Raster
+  passt. Auf allen 179 annotierten Bildern passten im Mittel 99 %. Ein um ein
+  Segment verdrehtes Raster ergab 0 %, ein 8 % zu grosses ca. 50 %. Ein falsch
+  erkanntes Raster fällt also sofort auf.
+- **Feldprüfung:** Auf einem kleinen Kreis um den Treffer wird die Farbe des
+  getroffenen Feldes bestimmt und mit dem berechneten Feld verglichen.
+  «Schwarz» direkt neben dem Treffer zählt dabei nicht als Beweis, weil auch
+  der Dartschaft und die Schatten der Stege dunkel sind.
+
+**Wie zuverlässig?** Bei 117 Würfen mit bekanntem Feld gab es keinen
+einzigen Fehlalarm («passt nicht»), 13 Mal «unsicher». Bei absichtlich
+falschem Feld erkennt die Prüfung einen falschen Ring fast immer, ein
+falsches Nachbarsegment aber nur in etwa 40 % der Fälle und sagt in 12 %
+fälschlich «passt». Deshalb gilt: Die Farbprüfung ist **nur eine
+Zweitmeinung**. Sie ändert nie das Ergebnis der KI, sondern schreibt einen
+Hinweis ins Protokoll und ins Kontrollbild. Je nach Blickwinkel werfen die
+Stege Schatten auf das Nachbarfeld, und Licht oder Spiegelungen können die
+Farben verfälschen.
+
 ## 8. Ausführen ohne Grafikkarte
 
 Trainiert wird mit PyTorch auf der Grafikkarte (RTX 4090). Für den Einsatz

@@ -34,6 +34,8 @@ detection:
   # hatten echte Spitzen im Webcam-Testsatz mindestens 0.06, leere Scheiben
   # gar keinen Kandidaten (6.10.2026). Mit dem Testsatz von links prüfen.
   min_tip_confidence: 0.05
+  # Farbprüfung als Zweitmeinung (nur Hinweise, ändert nie das Ergebnis der KI)
+  color_check: true
   # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
   min_reference_points: 4
   # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe
