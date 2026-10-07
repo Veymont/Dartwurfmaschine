@@ -203,7 +203,7 @@ lässt sich mit den Pfeiltasten um einzelne Pixel nachschieben.
 | C | 4 Feinanpassung mit Farben, 10 Labels nachschärfen, 7 Kamerakalibrierung | Claude, ich (7, 10) | A |
 | D | 2 Referenzbild und Differenzbild, 1 Mehrbild-Messung | Claude, ich (Aufnahmen mit leerem Bild vor jedem Wurf) | A |
 | E | 3 mehr Referenzpunkte (v6), dazu Runden mit neuen Trainingsbildern und 8 | Claude, ich | A, D |
-| F | 6 LCD auslesen (zuerst Machbarkeit) | Claude | Frage zum LCD geklärt |
+| ~~F~~ | ~~6 LCD auslesen~~: gestrichen | – | – |
 
 Nach jedem Schritt: Messung am Testsatz, Eintrag in `docs/Modelle.md`
 bzw. hier. Was nichts bringt, fliegt wieder raus.

@@ -43,9 +43,9 @@ Den Code schreibt die KI Claude (vibe coding, siehe README). Die Spalte
 |---|---|---|---|
 | 1 | Grundgerüst, Geometrie, virtuelle Kamera, Sitzung, Kontrollbilder, Tests, Demo | Plan freigeben, Demo prüfen | erledigt |
 | 2 | Einrichtung auf dem Entwicklungs-PC | Installationen freigeben | erledigt |
-| 3 | KI-Teil: DeepDarts ins YOLO-Format umwandeln, Training, Export nach ONNX, Inferenz mit OpenCV, Aufnahme- und Annotationswerkzeug, Benchmark | DeepDarts herunterladen, Ergebnisse prüfen | in Arbeit |
-| 4 | Schnelltest mit ca. 20 Würfen, danach 50–150 eigene Würfe, Nachtraining | Würfe aufnehmen und annotieren | offen |
-| 5 | Testsatz (ca. 40 Würfe): eine Genauigkeitszahl, Laufzeit auf dem Maschinen-PC | Testwürfe, Board-Anzeige abtippen | offen |
+| 3 | KI-Teil: DeepDarts ins YOLO-Format umwandeln, Training, Export nach ONNX, Inferenz mit OpenCV, Aufnahme- und Annotationswerkzeug, Benchmark | DeepDarts herunterladen, Ergebnisse prüfen | erledigt |
+| 4 | Eigene Bilder (Handy, Webcam), Nachtraining in Runden, Feinabstimmung | Würfe aufnehmen und annotieren | in Arbeit |
+| 5 | Testsatz: eine Genauigkeitszahl, Laufzeit auf dem Maschinen-PC | Testwürfe aufnehmen und annotieren | offen |
 | 6 | Korrektur und Arduino | Maschine, Probewürfe | später |
 
 ## Projektstruktur

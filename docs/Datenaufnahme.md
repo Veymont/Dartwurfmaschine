@@ -91,8 +91,6 @@ gehaltene Taste erzeugt also keine Doppel.
 Es steckt immer nur **ein** Dart in der Scheibe: Nach dem Foto den Dart
 herausziehen, dann der nächste Wurf.
 
-Mit `--anzeige` fragt das Programm nach jedem Bild die Punktzahl der
-Board-Anzeige ab. Das ist vor allem für den Testsatz in Etappe 5 gedacht.
 
 Die Bilder landen in `daten\eigene\sitzung1\bilder`. Eine unterbrochene
 Sitzung lässt sich mit demselben Namen fortsetzen.

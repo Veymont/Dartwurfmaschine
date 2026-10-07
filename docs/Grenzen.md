@@ -16,7 +16,7 @@ Mit der virtuellen Kamera und den automatischen Tests (`uv run pytest`):
   1.5 mm, wenn 1 Pixel etwa 1 mm auf der Scheibe entspricht. Er stammt fast
   ganz vom simulierten Rauschen der Dartspitze.
 - **Sitzung:** Referenzwurf, Abweichung zum Ziel, Verschiebung zum
-  Referenzwurf, Vergleich mit der Board-Anzeige, CSV-Datei.
+  Referenzwurf, CSV-Datei.
 - **Windows:** Die Tests laufen auf dem Entwicklungs-PC und auf GitHub
   (`windows-latest`).
 

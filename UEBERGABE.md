@@ -717,6 +717,16 @@ funktioniert.
   5 mm. Raster gegen Annotation 1.0–1.15 → 0.75–0.83 mm. In `measure()` und
   `auswerten` aktiv (`detection.refine`), in der Demo aus. Ein ideales
   Farbmodell funktionierte NICHT (breite Stege des Toledo-301).
+- **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
+  LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.
+  Nicht mehr `--anzeige` vorschlagen. Frage 5 in Abschnitt 8 ist damit
+  hinfällig.
+- **Testsatz test_links (7.10.2026):** 55 Bilder, 4 linke Kamerapositionen
+  (Kamera pro Position stabil), 24 schwarz, 25 weiss, 6 leer, Farbe in
+  aufnahmen.csv. Vorgehen jetzt («rollender Test»): Jede neue Aufnahme wird
+  zuerst ohne Modell annotiert und als Test für das aktuelle Modell
+  ausgewertet, danach ins Training aufgenommen. test_v4_schwarz/weiss bleiben
+  als fester Vergleich und werden nie trainiert.
 - **Spitzenfarbe (5.10.2026):** Der Nutzer hat schwarze und weisse
   Softtip-Spitzen; beide sind für die Maschine möglich. Entscheid: Bilder
   etwa halb-halb mit beiden Farben, getrennt nach Ordner/Sitzung
