@@ -728,8 +728,11 @@ funktioniert.
   Bild; Bild 0023 aussortiert) ohne Modell annotiert. v6 besser als v5
   (55 gegen 48 von 99), Einbruch durch Position 4 (lange Darts im Bild).
   **v6 ist Standard** (Release modell-v6). Ordner umbenannt in
-  training_links2. Vorlage aus 220 Bildern. **v7** trainiert (datensaetze/v7,
-  Start v6 last.pt, 30 Epochen). Nutzer: weisse Spitzen beim Annotieren
+  training_links2. Vorlage aus 220 Bildern. **v7**: erster Lauf brach nach
+  21 Epochen ab (Early Stopping auf DeepDarts-Validierung, beim
+  Weitertrainieren falsch) -> modelle/training/v7_abgebrochen_21. Neu: Option
+  `trainieren --geduld 0` (kein Abbruch); beim Weitertrainieren mit eigenen
+  Bildern IMMER --geduld 0 verwenden. v7 neu trainiert mit 30 Epochen. Nutzer: weisse Spitzen beim Annotieren
   leichter zu erkennen.
 - **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
   LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.

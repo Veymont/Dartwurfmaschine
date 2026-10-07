@@ -199,7 +199,7 @@ def cmd_trainieren(args: argparse.Namespace) -> int:
     from .training import train
 
     best = train(_path(args.daten), args.modell, args.epochen, args.batch, args.bildgroesse,
-                 args.name, args.worker, scale=args.skalierung)
+                 args.name, args.worker, patience=args.geduld, scale=args.skalierung)
     print(f"Bestes Modell: {best}")
     print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {best}")
     return 0
@@ -468,6 +468,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bildgroesse", type=int, default=800)
     p.add_argument("--worker", type=int, default=8, help="Prozesse zum Laden der Bilder")
     p.add_argument("--name", default="deepdarts", help="Name des Trainingslaufs")
+    p.add_argument("--geduld", type=int, default=20,
+                   help="Abbruch, wenn sich das Modell so viele Epochen nicht verbessert (0 = nie abbrechen; "
+                        "beim Weitertrainieren mit eigenen Bildern 0 verwenden)")
     p.add_argument("--skalierung", type=float, default=0.75,
                    help="zufällige Grössenänderung beim Training (0.75 = 25 %% bis 175 %%)")
     p.set_defaults(func=cmd_trainieren)

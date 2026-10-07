@@ -57,7 +57,7 @@ def train(data_yaml: Path, base_model: str = "yolo26n.pt", epochs: int = 60, bat
         batch=batch,
         imgsz=imgsz,
         workers=workers,
-        patience=patience,     # abbrechen, wenn 20 Epochen lang keine Verbesserung
+        patience=patience,     # abbrechen, wenn so viele Epochen keine Verbesserung (0 = nie)
         project=str(TRAINING_DIR),
         name=name,
         exist_ok=True,
