@@ -717,6 +717,13 @@ funktioniert.
   5 mm. Raster gegen Annotation 1.0–1.15 → 0.75–0.83 mm. In `measure()` und
   `auswerten` aktiv (`detection.refine`), in der Demo aus. Ein ideales
   Farbmodell funktionierte NICHT (breite Stege des Toledo-301).
+- **Runde 1 rollender Test (7.10.2026):** test_links annotiert (neu, ohne Modell,
+  mit Hilfe der beim Aufnehmen getippten Punktzahl im Annotationsfenster),
+  v5 getestet: 44/49 Spitzen, Median 2.4 mm, Feld 86 %, keine falschen
+  Spitzen auf leeren Scheiben (Details docs/Modelle.md, Lernkurve). Danach
+  Ordner umbenannt in **training_links1** und mittrainiert: Modell v6
+  (datensaetze/v6, Start v5 last.pt, 30 Epochen), Vorlage neu aus 121 Bildern.
+  Erste Annotation liegt als annotationen_erster_versuch.json daneben.
 - **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
   LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.
   Nicht mehr `--anzeige` vorschlagen. Frage 5 in Abschnitt 8 ist damit

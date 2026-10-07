@@ -202,6 +202,24 @@ unten). Mit der alten Schwelle 0.25 fand v5 bei Weiss 8 von 10.
 - **DeepDarts-Testbilder:** D1 (500 Bilder) PCS 88.0 %, D2 64.0 %, Fehler
   1.1 / 1.4 mm. Kein Vergessen.
 
+## Lernkurve: rollender Test von links
+
+Ab jetzt wird jede neue Aufnahme zuerst als Test für das aktuelle Modell
+verwendet (annotiert ohne Modellvorschläge) und erst danach trainiert. So
+wird jedes Modell an Bildern gemessen, die es nie gesehen hat. Alle Werte
+mit Feinanpassung des Rasters und Mindestsicherheit 0.05 für die Spitze.
+
+| Runde | Testbilder | Modell (Webcam-Bilder im Training) | Spitze gefunden | Fehler Median / Mittel | Feld richtig | falsche Spitzen auf leeren Scheiben |
+|---|---|---|---|---|---|---|
+| 1 | 49 Würfe + 6 leer, 4 linke Positionen, 7.10.2026 | v5 (66) | 44 von 49 (90 %) | 2.4 / 2.9 mm | 86 % | 0 |
+
+Runde 1 im Detail: Schwarz 23 von 24 (Median 2.7 mm, Feld 92 %), Weiss 21
+von 25 (Median 1.8 mm, Feld 80 %). Schwächste Position: die am stärksten
+schräge (Position 3), dort fehlten 3 von 5 weissen Spitzen. Auf den leeren
+Scheiben meldete v5 nie eine Spitze; die 8 «zusätzlichen» Spitzen sind
+jeweils ein zweiter Kandidat neben dem richtigen. Danach kamen diese Bilder
+ins Training (Ordner `training_links1`, vorher `test_links`).
+
 ## Nächste Versionen (geplant)
 
 - Testsatz **von links** (die Sicht der Maschine) mit je 20 Würfen pro
