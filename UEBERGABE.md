@@ -724,6 +724,13 @@ funktioniert.
   Ordner umbenannt in **training_links1** und mittrainiert: Modell v6
   (datensaetze/v6, Start v5 last.pt, 30 Epochen), Vorlage neu aus 121 Bildern.
   Erste Annotation liegt als annotationen_erster_versuch.json daneben.
+- **Runde 2 (7.10.2026):** test_runde2 (99 Würfe, 4 linke Positionen, kein leeres
+  Bild; Bild 0023 aussortiert) ohne Modell annotiert. v6 besser als v5
+  (55 gegen 48 von 99), Einbruch durch Position 4 (lange Darts im Bild).
+  **v6 ist Standard** (Release modell-v6). Ordner umbenannt in
+  training_links2. Vorlage aus 220 Bildern. **v7** trainiert (datensaetze/v7,
+  Start v6 last.pt, 30 Epochen). Nutzer: weisse Spitzen beim Annotieren
+  leichter zu erkennen.
 - **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
   LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.
   Nicht mehr `--anzeige` vorschlagen. Frage 5 in Abschnitt 8 ist damit

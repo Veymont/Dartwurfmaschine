@@ -18,7 +18,8 @@ Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
 | v2 | 4.10.2026 | YOLO26n (COCO) | DeepDarts | stärkere Grössenänderung beim Training | ersetzt |
 | v3 | 5.10.2026 | v2 | DeepDarts + 17 eigene Handyfotos (schwarze Spitzen) | erstes Nachtraining mit dem Toledo-301 | ersetzt |
 | v4 | 5.10.2026 | v3 | DeepDarts + 38 eigene Handyfotos (schwarze und weisse Spitzen) | beide Spitzenfarben | ersetzt |
-| v5 | 6.10.2026 | v4 | DeepDarts + 38 Handyfotos + 66 Webcam-Bilder | erste Bilder von der Webcam | **Standard** |
+| v5 | 6.10.2026 | v4 | DeepDarts + 38 Handyfotos + 66 Webcam-Bilder | erste Bilder von der Webcam | ersetzt |
+| v6 | 7.10.2026 | v5 | + 55 Webcam-Bilder von links (4 Positionen) | linke Positionen | **Standard** |
 
 ## Ergebnisse auf meinem Board (Toledo-301)
 
@@ -212,6 +213,7 @@ mit Feinanpassung des Rasters und Mindestsicherheit 0.05 für die Spitze.
 | Runde | Testbilder | Modell (Webcam-Bilder im Training) | Spitze gefunden | Fehler Median / Mittel | Feld richtig | falsche Spitzen auf leeren Scheiben |
 |---|---|---|---|---|---|---|
 | 1 | 49 Würfe + 6 leer, 4 linke Positionen, 7.10.2026 | v5 (66) | 44 von 49 (90 %) | 2.4 / 2.9 mm | 86 % | 0 |
+| 2 | 99 Würfe, 4 neue linke Positionen, 7.10.2026 | v6 (121) | 55 von 99 (56 %) | 3.6 / 4.5 mm | 49 % | – |
 
 Runde 1 im Detail: Schwarz 23 von 24 (Median 2.7 mm, Feld 92 %), Weiss 21
 von 25 (Median 1.8 mm, Feld 80 %). Schwächste Position: die am stärksten
@@ -220,8 +222,40 @@ Scheiben meldete v5 nie eine Spitze; die 8 «zusätzlichen» Spitzen sind
 jeweils ein zweiter Kandidat neben dem richtigen. Danach kamen diese Bilder
 ins Training (Ordner `training_links1`, vorher `test_links`).
 
+**Runde 2 im Detail:** Der Einbruch kommt fast ganz von einer neuen
+Kameraposition (Position 4, 40 Würfe). Von dort erscheinen die Darts im Bild
+sehr lang, der Schaft liegt fast flach. Das Modell setzte die Spitze oft auf
+den Schaft oder an den Flight (Fehler im Median 38 mm) oder fand nichts.
+Raster und Farbprüfung waren dort einwandfrei (99–100 %), es lag also nur an
+der Spitze. Die anderen drei Positionen:
+
+| Position | v5: gemessen / davon unter 10 mm | v6: gemessen / davon unter 10 mm |
+|---|---|---|
+| 1 (sehr steil, Doppelring 52 % der Bildhöhe) | 13 / 11 von 20 | 19 / 17 von 20 |
+| 2 (31 %) | 17 / 15 von 19 | 18 / 14 von 19 |
+| 3 (32 %) | 17 / 16 von 20 | 16 / 14 von 20 |
+| 4 (34 %, lange Darts) | 8 / 2 von 40 | 16 / 4 von 40 |
+
+v6 war besser als v5 (Scheibe 100 % statt 96 %, vor allem bei der steilen
+Position 1) und wurde Standard. Erkenntnis: Jede wirklich neue
+Kameraperspektive braucht eigene Trainingsbilder. Persönliche Beobachtung
+beim Annotieren: Die weissen Spitzen sind für mich leichter zu erkennen.
+
+## v6, 7. Oktober 2026
+
+- **Grundlage:** Modell v5 (weitertrainiert)
+- **Daten:** wie v5, zusätzlich `training_links1` (55 Bilder, 4 linke
+  Positionen; vorher Testsatz der Runde 1)
+- **Training:** 30 Epochen, 39 min
+- **Fester Webcam-Testsatz von vorne:** Schwarz 10 von 10, Median 1.6 mm;
+  Weiss 9 von 10, Median 1.5 mm (v5: 10 von 10, 1.3 mm). Kein echter
+  Unterschied bei 10 Würfen.
+- **Runde 2:** siehe Lernkurve.
+
 ## Nächste Versionen (geplant)
 
+- **v7:** zusätzlich die 99 Bilder der Runde 2 (`training_links2`),
+  Start bei v6. Test mit der nächsten Runde.
 - Testsatz **von links** (die Sicht der Maschine) mit je 20 Würfen pro
   Farbe und einigen leeren Scheiben, für die endgültige Genauigkeitszahl
   (Etappe 5).
