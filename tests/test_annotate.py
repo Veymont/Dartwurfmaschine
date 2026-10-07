@@ -187,3 +187,22 @@ def test_build_dataset_with_extra_training_images(annotated_folder, tmp_path):
     assert len(listed) == 8 * 5
     data = yaml.safe_load((target / "data.yaml").read_text(encoding="utf-8"))
     assert data["train"][1] == str(extra.resolve())
+
+
+def test_typed_hint_shows_candidates_and_match(annotated_folder):
+    import numpy as np
+
+    from dartvision.annotate import Annotator
+    from dartvision.geometry import apply_homography, field_center, estimate_homography
+    folder, truths = annotated_folder
+    a = Annotator(folder, detector=None)
+    entry_refs = {k: tuple(v) for k, v in json.loads((folder / ANNOTATION_FILE).read_text())["bilder"]["0001.jpg"]["punkte"].items()}
+    hom = estimate_homography(entry_refs, ransac_threshold=1.0)
+    view = np.zeros((10, 10, 3), np.uint8)
+    t20 = tuple(apply_homography(hom.board_to_image, [field_center("T20")])[0])
+    a.typed["0001.jpg"] = "60"
+    lines = a._typed_hint("0001.jpg", hom, t20, view, lambda p: (0, 0))
+    assert "T20" in lines[0] and "passt zur Eingabe" in lines[1]
+    a.typed["0001.jpg"] = "18"
+    lines = a._typed_hint("0001.jpg", hom, t20, view, lambda p: (0, 0))
+    assert "S18, D9, T6" in lines[0] and "NICHT" in lines[1]

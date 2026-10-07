@@ -40,7 +40,7 @@ from .capture import read_meta
 from .deepdarts import BOX_SIZE, write_data_yaml, yolo_lines
 from .detect_dl import board_crop
 from .detector import Detector
-from .geometry import (REFERENCE_ANGLES_DEG, REFERENCE_POINTS, STANDARD_RINGS, BoardRings,
+from .geometry import (REFERENCE_ANGLES_DEG, REFERENCE_POINTS, STANDARD_RINGS, BoardRings, fields_for_score, score_field,
                        apply_homography, estimate_homography)
 from .images import read_image, write_image
 from .overlay import board_to_top, draw_grid
@@ -233,6 +233,8 @@ class Annotator:
             raise FileNotFoundError(f"Keine Bilder gefunden in {image_folder(folder)}")
         self.data = load_annotations(folder)
         self.positions = positions_for(folder, self.images)
+        # beim Aufnehmen eingegebene Punktzahlen (nur als Hilfe beim Annotieren)
+        self.typed = {row["bild"]: row.get("anzeige_board", "") or "" for row in read_meta(folder)}
         self.position_refs: dict[int, dict[str, tuple[float, float]]] = {}
         for p in self.images:  # bereits annotierte Positionen übernehmen
             entry = self.data["bilder"].get(p.name)
@@ -333,6 +335,7 @@ class Annotator:
                 lines = [f"Bild {index + 1}/{len(self.images)} ({path.name}), Kameraposition {pos}   {status}",
                          "Enter: speichern   Klick: Spitze setzen   n: kein Dart   r: Scheibe neu anklicken",
                          "z oder +: Zoom hinein   -: heraus   0: ganzes Bild   s: ueberspringen   b: zurueck   q: beenden"]
+                lines += self._typed_hint(path.name, homography, tip, view, vp)
                 if warning:
                     lines.append(warning)
             text_box(view, lines)
@@ -397,6 +400,24 @@ class Annotator:
                 self.position_refs[pos] = refs
                 save_annotations(self.folder, self.data)
                 return 1
+
+    def _typed_hint(self, name: str, homography, tip, view: np.ndarray, vp) -> list[str]:
+        """Hilfe beim Annotieren: die beim Aufnehmen eingegebene Punktzahl, die dazu
+        passenden Felder und ob der Klick in einem dieser Felder liegt. Nur eine
+        Hilfe für mich, die Messung der Kamera verwendet diese Zahlen nie."""
+        typed = self.typed.get(name, "").strip()
+        if not typed.isdigit():
+            return []
+        score = int(typed)
+        lines = [f"Eingegebene Punkte: {score}  ->  moegliche Felder: {', '.join(fields_for_score(score)) or '-'}"]
+        if tip is not None:
+            x, y = apply_homography(homography.image_to_board, [tip])[0]
+            hit = score_field(x, y, STANDARD_RINGS)
+            match = hit.score == score
+            lines.append(f"Dein Klick liegt in {hit.name} ({hit.score} Punkte)  ->  "
+                         + ("passt zur Eingabe" if match else "passt NICHT zur Eingabe, Spitze pruefen"))
+            cv.circle(view, vp(tip), 14, (80, 220, 80) if match else (60, 60, 255), 2, cv.LINE_AA)
+        return lines
 
     def _draw_magnifier(self, view: np.ndarray, image: np.ndarray, zv: ZoomView,
                         radius: int = 40, zoom: int = 5) -> None:

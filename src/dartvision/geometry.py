@@ -155,6 +155,24 @@ def score_field(x: float, y: float, rings: BoardRings = STANDARD_RINGS,
     return Field(f"S{segment}", segment, 1, segment)
 
 
+def fields_for_score(score: int, bull_outer_score: int = 25) -> list[str]:
+    """Alle Felder, die eine bestimmte Punktzahl ergeben, z. B. 18 -> S18, D9, T6."""
+    fields = []
+    if score == 0:
+        return ["MISS"]
+    if 1 <= score <= 20:
+        fields.append(f"S{score}")
+    if score % 2 == 0 and 1 <= score // 2 <= 20:
+        fields.append(f"D{score // 2}")
+    if score % 3 == 0 and 1 <= score // 3 <= 20:
+        fields.append(f"T{score // 3}")
+    if score == bull_outer_score:
+        fields.append("SB")
+    if score == 50:
+        fields.append("DB")
+    return fields
+
+
 def boundary_distance(x: float, y: float, rings: BoardRings = STANDARD_RINGS) -> float:
     """Abstand (normiert) zur nächsten Feldgrenze, also zu einem Ring oder einer Segmentlinie.
 

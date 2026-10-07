@@ -143,3 +143,14 @@ def test_homography_rejects_outlier():
         assert result is not None
         assert result.outliers == ["cal_6"]
         assert result.rms_error < 1e-5  # 1e-5 normiert = 0.002 mm
+
+
+def test_fields_for_score():
+    from dartvision.geometry import fields_for_score
+    assert fields_for_score(18) == ["S18", "D9", "T6"]
+    assert fields_for_score(60) == ["T20"]
+    assert fields_for_score(25) == ["SB"]
+    assert fields_for_score(50) == ["DB"]
+    assert fields_for_score(0) == ["MISS"]
+    assert fields_for_score(57) == ["T19"]
+    assert fields_for_score(23) == []  # mit einem Dart nicht möglich
