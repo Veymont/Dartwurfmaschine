@@ -221,6 +221,14 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     config = load_config(args.config, overrides)
     detector = OnnxDetector.from_config(config, two_pass=not args.ein_durchgang)
     images = _image_list(args.bilder, args.anzahl)
+    if args.spitze:
+        from .capture import read_meta
+        keep = set()
+        for folder in {p.parent.parent for p in images} | {p.parent for p in images}:
+            keep |= {folder / "bilder" / r["bild"] for r in read_meta(folder)
+                     if r.get("spitze") == args.spitze or r.get("dart") == "nein"}
+        images = [p for p in images if p in keep]
+        print(f"Nur Spitzenfarbe {args.spitze} (und leere Scheiben): {len(images)} Bilder")
     out = config.output_dir / f"auswertung_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"
     print(f"Werte {len(images)} Bilder aus mit {config.model.path.name} ({config.model.backend}, "
           f"{'ein Durchgang' if args.ein_durchgang else 'zwei Durchgänge'}) ...")
@@ -374,7 +382,7 @@ def cmd_aufnehmen(args: argparse.Namespace) -> int:
     folder = _path("daten/eigene") / args.sitzung
     print(f"Aufnahme nach {folder}")
     with create_source(config) as source:
-        saved = run_capture(source, folder, ask_display=args.anzeige)
+        saved = run_capture(source, folder, ask_display=args.anzeige, color=args.farbe)
     print(f"{saved} Bilder gespeichert.")
     print(f"Nächster Schritt: uv run python -m dartvision annotieren {folder.relative_to(PROJECT_ROOT)}")
     return 0
@@ -441,6 +449,8 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_arg(p)
     p.add_argument("sitzung", help="Name der Sitzung, z. B. sitzung1 (Ordner unter daten/eigene)")
     p.add_argument("--anzeige", action="store_true", help="nach jedem Bild die Board-Anzeige abfragen")
+    p.add_argument("--farbe", choices=["schwarz", "weiss"], default="schwarz",
+                   help="Spitzenfarbe zu Beginn (umschalten mit der Taste f)")
     p.set_defaults(func=cmd_aufnehmen)
 
     p = sub.add_parser("annotieren", help="Referenzpunkte und Dartspitzen in eigenen Bildern markieren")
@@ -477,6 +487,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
     p.add_argument("--radius-mm", type=float, default=170.0,
                    help="Radius der Doppelring-Aussenkante der Testbilder (DeepDarts: 170)")
+    p.add_argument("--spitze", choices=["schwarz", "weiss"],
+                   help="nur Bilder mit dieser Spitzenfarbe (laut aufnahmen.csv) und leere Scheiben")
     p.add_argument("--verkleinern", type=float, metavar="ANTEIL",
                    help="Testbild verkleinert in ein Full-HD-Bild setzen, z. B. 0.4 = Doppelring 40 %% der Bildhöhe")
     p.set_defaults(func=cmd_auswerten)

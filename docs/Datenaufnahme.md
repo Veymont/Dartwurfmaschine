@@ -82,7 +82,11 @@ Ein Fenster zeigt das Live-Bild. Bedienung:
 | Leertaste | Bild speichern. Nach jedem Wurf drücken, wenn der Dart ruhig steckt. |
 | `l` | Bild der leeren Scheibe speichern (ohne Dart). Ein paar davon pro Position sind nützlich. |
 | `k` | **Neue Kameraposition.** Immer drücken, nachdem die Kamera umgestellt wurde. |
+| `f` | **Spitzenfarbe umschalten** (schwarz/weiss). Die Farbe wird zu jedem Bild gespeichert, so lassen sich die Farben später getrennt auswerten. |
 | `q` | beenden |
+
+Innerhalb einer Sekunde speichert das Programm nur ein Bild, eine gedrückt
+gehaltene Taste erzeugt also keine Doppel.
 
 Es steckt immer nur **ein** Dart in der Scheibe: Nach dem Foto den Dart
 herausziehen, dann der nächste Wurf.
