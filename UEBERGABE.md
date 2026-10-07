@@ -698,7 +698,8 @@ funktioniert.
   `detection.color_check: false`.
 - **Vorgehen ab jetzt (vom Nutzer vorgeschlagen, 6.10.2026):** Runden mit
   je ca. 40 Trainingswürfen von links, Training, Messung an einem festen
-  Testsatz von links (40 Würfe + 5 leere, `test_links_schwarz/weiss`, ohne
+  Testsatz von links (NEU: eine Sitzung `test_links` mit 4 verschiedenen linken
+  Kamerapositionen, je 5 schwarz + 5 weiss + 1 leer, Farbe per Taste f; ohne
   Modell annotiert, mit `--anzeige`), Lernkurve führen. Aufhören, wenn die
   Zeit ausgeht oder zwei Runden kaum noch etwas bringen; danach andere Winkel.
   Noch zu bauen: Befehl für die Lernkurve über alle Modellversionen.
