@@ -165,7 +165,7 @@ Das lasse ich Claude erledigen. Zur Nachvollziehbarkeit die Befehle:
 
 ```powershell
 uv run python -m dartvision datensatz --eigene daten\eigene\sitzung1 daten\eigene\sitzung2 --mit-deepdarts
-uv run python -m dartvision trainieren --daten datensaetze\eigene\data.yaml --modell modelle\training\deepdarts_n\weights\best.pt --epochen 30 --name toledo
+uv run python -m dartvision trainieren --daten datensaetze\eigene\data.yaml --modell modelle\training\v6\weights\last.pt --epochen 30 --geduld 0 --name toledo
 uv run python -m dartvision exportieren --gewichte modelle\training\toledo\weights\best.pt
 ```
 
