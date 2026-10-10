@@ -73,6 +73,31 @@ Auch gelernt: Das Raster der KI schwankt von Bild zu Bild kaum (ca. 0.3 mm).
 Die Abweichung zur Annotation ist also eine gleichbleibende Verschiebung,
 kein Zittern. Mehrbild-Messung (Idee 1) bringt deshalb vermutlich wenig.
 
+## Ergebnis Idee 1: Mehrfachauswertung (10. Oktober 2026)
+
+Der Ausschnitt um die Scheibe wird mehrmals leicht verschoben und vergrössert
+ausgewertet (Einstellung `model.tta`, Befehl `auswerten --tta 5`). Für die
+Referenzpunkte zählt der Median, gleiche Spitzen werden gemittelt. Eine
+Spitze, die schon die normale Auswertung findet, geht dabei nie verloren.
+Gemessen mit Modell v6, Feinanpassung an:
+
+| | ohne (1×) | mit 5 Varianten |
+|---|---|---|
+| Runde 2 (99 Würfe, v6 nie gesehen): Spitze gefunden | 55 von 99 | **61 von 99** |
+| Runde 2: Fehler Median / Mittel | 3.7 / 4.5 mm | 3.6 / 4.5 mm |
+| Runde 2: Feld richtig | 48.5 % | **52.5 %** |
+| Runde 2: zusätzliche Kandidaten | 18 | 27 |
+| Test von vorne, schwarz: gefunden / Median / Feld | 10 / 1.4 mm / 9 | 10 / 1.5 mm / 9 |
+| Test von vorne, weiss: gefunden / Median / Feld | 9 / 1.3 mm / 8 | 9 / 1.3 mm / 8 |
+| Zeit pro Bild (Modell n, Prozessor) | 59 ms | 164 ms |
+
+Die Mehrfachauswertung findet bei schwierigen Ansichten mehr Spitzen und
+schadet von vorne nicht. Genauer wird die einzelne Spitze dadurch kaum. Die
+zusätzlichen Kandidaten sind zweite Vorschläge neben der richtigen Spitze.
+Ob dadurch auf leeren Scheiben falsche Spitzen entstehen, prüfe ich mit
+Runde 3, die leere Bilder enthält. Bis dahin bleibt sie ausgeschaltet
+(`tta: 1`).
+
 ## Ideen
 
 ### 1. Mehrbild-Messung und Testzeit-Augmentation

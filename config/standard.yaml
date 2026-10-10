@@ -71,6 +71,10 @@ model:
   # Zwei Durchgänge: zuerst das ganze Bild grob, dann ein Ausschnitt um die
   # Scheibe in voller Auflösung. Genauer, braucht aber doppelt so lange.
   two_pass: true
+  # Mehrfachauswertung: Der Ausschnitt um die Scheibe wird so oft leicht
+  # verschoben und vergrössert ausgewertet und das Ergebnis gemittelt
+  # (1 = aus, höchstens 9). Kostet pro Variante einen Durchgang mehr.
+  tta: 1
   # Durchschnittsscheibe für die Feinanpassung, erzeugt mit dem Befehl «vorlage»
   # aus annotierten Bildern meines Boards
   template: modelle/scheibenvorlage.npy

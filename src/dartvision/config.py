@@ -37,6 +37,7 @@ class ModelConfig:
     input_size: int
     two_pass: bool
     template: Path | None = None
+    tta: int = 1          # Anzahl Varianten der Mehrfachauswertung (1 = aus)
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
                 input_size=int(data["model"]["input_size"]),
                 two_pass=bool(data["model"]["two_pass"]),
                 template=_resolve(data["model"].get("template")),
+                tta=int(data["model"].get("tta", 1)),
             ),
             output_dir=_resolve(data["output"]["directory"]),
             synthetic=SyntheticConfig(

@@ -16,6 +16,13 @@ Ablauf mit zwei Durchgängen (two_pass):
    800×800 gebracht und noch einmal ausgewertet. So sieht das Modell die
    Scheibe in derselben Grösse wie beim Training und in voller Auflösung.
 
+Mehrfachauswertung (tta, «Testzeit-Augmentation»): Der Ausschnitt aus
+Durchgang 2 wird mehrmals leicht verschoben und vergrössert ausgewertet. Für
+jeden Referenzpunkt zählt der Median der Positionen, gleiche Spitzen werden
+zusammengefasst und gemittelt. Zufällige Fehler von einem Pixel mitteln sich so
+heraus, und eine Spitze, die nur in einer Variante knapp erkannt wird, geht
+nicht verloren.
+
 Ausgeführt wird das Modell mit OpenCV-DNN oder mit ONNX Runtime. Beide
 brauchen weder PyTorch noch eine Grafikkarte.
 """
@@ -35,19 +42,29 @@ from .geometry import CLASS_NAMES, apply_homography, estimate_homography
 CROP_RADIUS = 1.33   # halbe Ausschnittbreite in normierten Einheiten (wie DeepDarts)
 PAD_VALUE = 114      # Grauwert für Ränder (wie beim Training mit Ultralytics)
 
+# Varianten der Mehrfachauswertung: (Grösse des Ausschnitts, Verschiebung x, y),
+# Verschiebung als Anteil der Ausschnittbreite. Die erste ist der normale Ausschnitt.
+TTA_VARIANTS = [(1.0, 0.0, 0.0), (0.9, 0.0, 0.0), (1.1, 0.0, 0.0),
+                (1.0, 0.03, 0.03), (1.0, -0.03, -0.03), (1.0, 0.03, -0.03), (1.0, -0.03, 0.03),
+                (0.95, 0.015, -0.015), (1.05, -0.015, 0.015)]
+TIP_MERGE_DISTANCE = 0.01   # gleiche Spitze, wenn näher als 1 % der Ausschnittbreite
+
 
 class OnnxDetector(Detector):
     name = "ki"
 
     def __init__(self, model_path: str | Path, backend: str = "opencv", input_size: int = 800,
-                 min_confidence: float = 0.05, two_pass: bool = True):
+                 min_confidence: float = 0.05, two_pass: bool = True, tta: int = 1):
         self.model_path = Path(model_path)
         if not self.model_path.is_file():
             raise FileNotFoundError(f"KI-Modell nicht gefunden: {self.model_path}")
+        if not 1 <= tta <= len(TTA_VARIANTS):
+            raise ValueError(f"tta muss zwischen 1 und {len(TTA_VARIANTS)} liegen.")
         self.backend = backend
         self.size = input_size
         self.min_confidence = min_confidence
         self.two_pass = two_pass
+        self.tta = tta
         if backend == "opencv":
             self._net = cv.dnn.readNetFromONNX(str(self.model_path))
         elif backend == "onnxruntime":
@@ -60,7 +77,8 @@ class OnnxDetector(Detector):
     @classmethod
     def from_config(cls, config, two_pass: bool | None = None) -> OnnxDetector:
         m = config.model
-        return cls(m.path, m.backend, m.input_size, two_pass=m.two_pass if two_pass is None else two_pass)
+        return cls(m.path, m.backend, m.input_size, two_pass=m.two_pass if two_pass is None else two_pass,
+                   tta=m.tta)
 
     # ------------------------------------------------------------------
     def infer(self, square: np.ndarray) -> np.ndarray:
@@ -114,7 +132,10 @@ class OnnxDetector(Detector):
         crop_box = board_crop(homography.board_to_image, self.size)
         if not (8 < crop_box.side < 4 * max(h, w)):
             return Detection(kps)
-        return Detection(self._detect_in(img, crop_box))
+        if self.tta == 1:
+            return Detection(self._detect_in(img, crop_box))
+        runs = [self._detect_in(img, variant_crop(crop_box, *v)) for v in TTA_VARIANTS[:self.tta]]
+        return Detection(merge_runs(runs, crop_box.side))
 
 
 class BoardCrop:
@@ -154,6 +175,56 @@ def search_windows(w: int, h: int, size: int = 800) -> list[BoardCrop]:
             centers = [(w / 2, h / 2), (w / 2, side / 2), (w / 2, h - side / 2)]
         windows += [BoardCrop(cx, cy, side, size) for cx, cy in centers]
     return windows
+
+
+def variant_crop(crop: BoardCrop, scale: float, dx: float, dy: float) -> BoardCrop:
+    """Ausschnitt crop, um den Faktor scale grösser und um (dx, dy) Ausschnittbreiten verschoben."""
+    cx, cy = crop.ox + crop.side / 2, crop.oy + crop.side / 2
+    return BoardCrop(cx + dx * crop.side, cy + dy * crop.side, crop.side * scale, crop.size)
+
+
+def merge_runs(runs: list[list[Keypoint]], side: float) -> list[Keypoint]:
+    """Fasst die Punkte mehrerer Auswertungen desselben Bildes zusammen.
+
+    Referenzpunkte: pro Auswertung der sicherste Kandidat jeder Klasse; behalten,
+    wenn mindestens die Hälfte der Auswertungen ihn findet; Position = Median.
+    Spitzen: nahe beieinander liegende Kandidaten aller Auswertungen bilden eine
+    Spitze; Position = nach Sicherheit gewichtetes Mittel, Sicherheit = Summe
+    geteilt durch die Anzahl Auswertungen (wer nur selten gefunden wird, zählt
+    weniger), mindestens aber die Sicherheit in der ersten Auswertung (dem
+    normalen Ausschnitt). So geht keine Spitze verloren, die auch ohne
+    Mehrfachauswertung gefunden worden wäre.
+    """
+    n = len(runs)
+    merged: list[Keypoint] = []
+    for name in CLASS_NAMES:
+        if name == "tip":
+            continue
+        best = [max((k for k in run if k.name == name), key=lambda k: k.confidence, default=None)
+                for run in runs]
+        found = [k for k in best if k is not None]
+        if 2 * len(found) >= n:
+            merged.append(Keypoint(name, float(np.median([k.x for k in found])),
+                                   float(np.median([k.y for k in found])),
+                                   float(np.median([k.confidence for k in found]))))
+
+    tips = sorted(((i, k) for i, run in enumerate(runs) for k in run if k.name == "tip"),
+                  key=lambda ik: -ik[1].confidence)
+    clusters: list[list[tuple[int, Keypoint]]] = []
+    for i, k in tips:
+        for c in clusters:
+            if math.dist((c[0][1].x, c[0][1].y), (k.x, k.y)) < TIP_MERGE_DISTANCE * side:
+                c.append((i, k))
+                break
+        else:
+            clusters.append([(i, k)])
+    for c in clusters:
+        w = np.array([k.confidence for _, k in c])
+        first = max((k.confidence for i, k in c if i == 0), default=0.0)
+        merged.append(Keypoint("tip", float(np.average([k.x for _, k in c], weights=w)),
+                               float(np.average([k.y for _, k in c], weights=w)),
+                               float(max(w.sum() / n, first))))
+    return merged
 
 
 def board_crop(board_to_image: np.ndarray, size: int = 800, radius: float = CROP_RADIUS) -> BoardCrop:

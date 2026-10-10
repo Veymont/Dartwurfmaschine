@@ -217,8 +217,12 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     from .detect_dl import OnnxDetector
     from .evaluate import evaluate
 
-    overrides = {"model": {"backend": args.backend}} if args.backend else None
-    config = load_config(args.config, overrides)
+    model = {}
+    if args.backend:
+        model["backend"] = args.backend
+    if args.tta:
+        model["tta"] = args.tta
+    config = load_config(args.config, {"model": model} if model else None)
     detector = OnnxDetector.from_config(config, two_pass=not args.ein_durchgang)
     images = _image_list(args.bilder, args.anzahl)
     if args.spitze:
@@ -231,7 +235,8 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
         print(f"Nur Spitzenfarbe {args.spitze} (und leere Scheiben): {len(images)} Bilder")
     out = config.output_dir / f"auswertung_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"
     print(f"Werte {len(images)} Bilder aus mit {config.model.path.name} ({config.model.backend}, "
-          f"{'ein Durchgang' if args.ein_durchgang else 'zwei Durchgänge'}) ...")
+          f"{'ein Durchgang' if args.ein_durchgang else 'zwei Durchgänge'}"
+          f"{f', Mehrfachauswertung {config.model.tta}x' if config.model.tta > 1 else ''}) ...")
     if args.verkleinern:
         print(f"Jedes Bild wird in ein Full-HD-Bild gesetzt, Doppelring = {args.verkleinern:.0%} der Bildhöhe")
     from .measure import load_template
@@ -488,6 +493,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--backend", choices=["opencv", "onnxruntime"])
     p.add_argument("--ein-durchgang", action="store_true",
                    help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
+    p.add_argument("--tta", type=int, help="Mehrfachauswertung mit so vielen Varianten (1 = aus, höchstens 9)")
     p.add_argument("--radius-mm", type=float, default=170.0,
                    help="Radius der Doppelring-Aussenkante der Testbilder (DeepDarts: 170)")
     p.add_argument("--spitze", choices=["schwarz", "weiss"],
