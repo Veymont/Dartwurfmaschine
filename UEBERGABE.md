@@ -742,7 +742,28 @@ muss Befehle selbst ausführen oder eine Berechtigungsregel setzen.
   Weitertrainieren falsch) -> modelle/training/v7_abgebrochen_21. Neu: Option
   `trainieren --geduld 0` (kein Abbruch); beim Weitertrainieren mit eigenen
   Bildern IMMER --geduld 0 verwenden. v7 neu trainiert mit 30 Epochen. Nutzer: weisse Spitzen beim Annotieren
-  leichter zu erkennen.
+  leichter zu erkennen. v7 (modelle/dartvision_v7_2026-10-07.onnx) auf
+  test_v4: schwarz 10/10 Median 1.6 mm, weiss 9/10 1.5 mm, praktisch wie v6;
+  noch kein Release, Entscheid mit Runde 3.
+- **10.10.2026, Neuer Schwerpunkt:** Engpass ist die Spitze, nicht das Raster.
+  Ideen 3/10 nach hinten; Idee 2 (leeres Bild automatisch beim Aufnehmen)
+  vom Nutzer für später vorgemerkt.
+  - **Mehrfachauswertung (Idee 1) umgesetzt:** `model.tta` / `auswerten --tta N`
+    (Standard 1 = aus). v6 auf Runde 2: 55 -> 61/99 Spitzen, Feld 48.5 -> 52.5 %,
+    Test von vorne unverändert. Mit Runde 3 (leere Bilder!) auf falsche
+    Spitzen prüfen, dann evtl. einschalten.
+  - **Grösstes Modell YOLO26x** (Wunsch des Nutzers: das grösste, das in die
+    24 GB passt). Gemessen pro Durchgang 800×800: n 22 ms, s 55, m 143,
+    l 184, x 380 ms auf dem Prozessor (i9-13900K); x auf der 4090 ca. 20 ms.
+    Mit zwei Durchgängen ist x auf dem Prozessor bei ca. 0.85 s pro Bild
+    (Nutzer: läuft fast immer auf der 4090, für Demos kurz ohne). Grundgewichte
+    `modelle/basis/yolo26x.pt` (113 MB, mit OK geladen). Training
+    **v8x** gestartet: datensaetze/v7/data.yaml (DeepDarts + alle eigenen
+    Trainingsordner), Start bei den COCO-Gewichten, 100 Epochen, Batch 12
+    (19 GB), `--geduld 0`, ca. 8.5 min pro Epoche -> ca. 14 h. Log im
+    Scratchpad, Ergebnisse modelle/training/v8x. Danach exportieren und mit
+    Runde 3 gegen v6/v7 testen. Für schnelle Auswertung von x fehlt noch ein
+    Backend auf der Grafikkarte (PyTorch ist schon da).
 - **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
   LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.
   Nicht mehr `--anzeige` vorschlagen. Frage 5 in Abschnitt 8 ist damit
