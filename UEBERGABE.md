@@ -554,8 +554,17 @@ Windows 11 Smart App Control ist aktiv und blockiert neu erzeugte, nicht
 signierte .exe-Dateien, z. B. eine von uv erzeugte Startdatei `dart.exe`.
 **Sicherheitseinstellungen nicht ändern.** Deshalb gibt es in
 `pyproject.toml` keinen `[project.scripts]`-Eintrag. Das Programm startet
-immer mit `uv run python -m dartvision <befehl>`. `uv run pytest`
-funktioniert.
+immer mit `uv run python -m dartvision <befehl>`. Tests seit 10.10.2026 mit
+`uv run python -m pytest -q` (die Startdatei `pytest.exe` ist auch blockiert).
+
+Seit 10.10.2026 blockiert SAC auch uvs Startprogramm `.venv\Scripts\python.exe`.
+Mit OK des Nutzers ersetzt durch das offizielle Startprogramm von Python
+(`...\cpython-3.12-windows-x86_64-none\Lib\venv\scripts\nt\python.exe` und
+`pythonw.exe`), Originale als `*.uv-blockiert` daneben. Schritte in
+docs/Einrichtung.md. Hilft das nicht mehr, schaltet der Nutzer SAC selbst
+aus (Entscheid des Nutzers, nie für ihn erledigen). Der Sicherheitsfilter
+von Claude Code (Auto-Modus) verweigert Claude danach `uv run`; der Nutzer
+muss Befehle selbst ausführen oder eine Berechtigungsregel setzen.
 
 ### Entscheide bei der Umsetzung von Etappe 1
 

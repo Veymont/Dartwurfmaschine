@@ -78,7 +78,7 @@ her.
 ### 6. Prüfen
 
 ```powershell
-uv run pytest
+uv run python -m pytest
 uv run python -m dartvision info
 uv run python -m dartvision demo --anzeigen
 ```
@@ -138,6 +138,23 @@ Datei blockiert»). Davon betroffen wäre eine Startdatei `dart.exe`, die uv
 für jedes Projekt neu erzeugt. Darum wird das Programm immer über Python
 gestartet: `uv run python -m dartvision <befehl>`. Das funktioniert auf jedem
 PC und erfordert keine Änderung an den Sicherheitseinstellungen.
+
+Seit dem 10. Oktober 2026 blockiert Smart App Control auf meinem PC auch das
+kleine Startprogramm, das uv in `.venv\Scripts\python.exe` ablegt. Das
+eigentliche Python ist weiterhin erlaubt. Ich habe das Startprogramm deshalb
+durch das offizielle ersetzt, das Python selbst mitliefert. Smart App Control
+bleibt eingeschaltet. Die blockierten Dateien liegen umbenannt daneben
+(`*.uv-blockiert`). Erstellt uv den Ordner `.venv` neu und kommt die Meldung
+wieder, wiederhole ich diese Schritte:
+
+```powershell
+Rename-Item .venv\Scripts\python.exe python.exe.uv-blockiert
+Rename-Item .venv\Scripts\pythonw.exe pythonw.exe.uv-blockiert
+Copy-Item C:\Users\mr_st\.uv\python\cpython-3.12-windows-x86_64-none\Lib\venv\scripts\nt\python.exe .venv\Scripts\
+Copy-Item C:\Users\mr_st\.uv\python\cpython-3.12-windows-x86_64-none\Lib\venv\scripts\nt\pythonw.exe .venv\Scripts\
+```
+
+Hilft das irgendwann nicht mehr, schalte ich Smart App Control selbst aus.
 
 **Speicherort von Python bei Claude-Sitzungen.** Die Claude-App leitet
 Schreibzugriffe auf `AppData` in einen eigenen, versteckten Ordner um. Damit

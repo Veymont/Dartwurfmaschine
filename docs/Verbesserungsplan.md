@@ -28,6 +28,17 @@ Bleibt der Gewinn unter der Messgenauigkeit, wird sie nicht übernommen.
 - **Idee 2 (leeres Bild vor dem Wurf): vorerst gestrichen.** Beim Sammeln
   von Hand zu umständlich. An der Maschine liefe es automatisch, deshalb
   bleibt es als spätere Option notiert.
+- **Nachtrag 10. Oktober 2026 zu Idee 2:** Das leere Bild könnte das
+  Aufnahmeprogramm automatisch festhalten (letztes Bild der leeren Scheibe
+  vor dem Wurf, ohne zusätzliche Taste). Das Differenzbild zeigt dann, wo
+  das schmale Ende des Darts ist, also die Spitze. Das zielt genau auf den
+  Fehler von Runde 2 (Spitze auf Schaft oder Flight). Vorgemerkt für
+  später.
+- **Neuer Schwerpunkt (10. Oktober 2026):** Der Engpass ist die Spitze
+  (Median 1.5–3.6 mm, auf neuen Positionen oft auf Schaft oder Flight), nicht
+  das Raster (ca. 0.8 mm). Deshalb zuerst: mehr Bilder aus schwierigen
+  Ansichten, ein grösseres Modell (YOLO26s oder m statt n) und
+  Testzeit-Augmentation (Idee 1). Ideen 3 und 10 kommen danach.
 - **Schwerpunkte:** mehr Trainingsdaten für die Spitzen, mehr Referenzpunkte
   (Idee 3), Feinabstimmung des Rasters (Ideen 4 und 10). Die Farben spielen
   im Training über Idee 10 mit: Die Raster der Trainingsdaten werden vor dem

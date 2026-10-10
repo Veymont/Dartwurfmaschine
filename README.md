@@ -20,7 +20,7 @@ Projektordner:
 
 ```powershell
 uv sync
-uv run pytest
+uv run python -m pytest
 uv run python -m dartvision demo --anzeigen
 ```
 

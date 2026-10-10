@@ -27,3 +27,6 @@ sitzungen/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Persönliche Einstellungen von Claude Code
+.claude/settings.local.json
