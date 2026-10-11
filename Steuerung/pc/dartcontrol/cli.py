@@ -208,6 +208,22 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_trichter(args: argparse.Namespace) -> int:
+    from .config import CONTROL_ROOT
+    from .funnel import plot
+
+    path = Path(args.ausgabe) if args.ausgabe else CONTROL_ROOT / "docs" / "bilder" / "trichterexperiment.png"
+    print(f"Simuliere {args.wuerfe} Würfe in je 4000 Sitzungen pro Regel ...")
+    summary = plot(path, args.wuerfe, args.streuung, args.start, args.wandern)
+    print(f"Mittlerer Abstand zum Ziel ab Wurf 11 (Streuung {args.streuung:g} mm, erster Wurf "
+          f"{args.start:g} mm daneben):")
+    print(f"  {'Regel':<45} {'bleibt gleich':>14} {'wandert':>10}")
+    for name, (still, moving) in summary.items():
+        print(f"  {name:<45} {still:>11.1f} mm {moving:>7.1f} mm")
+    print(f"Grafik: {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dartcontrol", description="Steuerung der Dartwurfmaschine")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -231,6 +247,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--neu-kalibrieren", action="store_true",
                    help="gespeicherte Kalibrierung nicht verwenden (Referenzschuss + Probeschüsse)")
     p.set_defaults(func=cmd_maschine)
+
+    p = sub.add_parser("trichter", help="Trichterexperiment: Korrekturregeln vergleichen (Grafik)")
+    p.add_argument("--streuung", type=float, default=12.0, help="Streuung der Maschine σ in mm (Standard 12)")
+    p.add_argument("--start", type=float, default=60.0, help="so weit daneben ist der erste Wurf (mm)")
+    p.add_argument("--wandern", type=float, default=1.0, help="Wandern pro Wurf in mm (rechte Grafik)")
+    p.add_argument("--wuerfe", type=int, default=30, help="Würfe pro Sitzung")
+    p.add_argument("--ausgabe", metavar="DATEI", help="Bilddatei (Standard docs/bilder/trichterexperiment.png)")
+    p.set_defaults(func=cmd_trichter)
 
     args = parser.parse_args(argv)
     return args.func(args)

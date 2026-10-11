@@ -244,6 +244,49 @@ wenige mm. Gelernt: A = [[−36.0, 1.1], [1.2, 43.4]] mm pro Grad (wahr:
 [[−39.3, 1.5], [2.0, 44.4]]). Die 10 Würfe danach aufs Bull lagen im Mittel
 weniger als 1 mm neben dem Bull, einzeln im Rahmen der Streuung.
 
+## 6. Simulation: Trichterexperiment
+
+Um die Regeln für das Nachstellen zu vergleichen, habe ich sie simuliert
+(Befehl `trichter`, Datei `dartcontrol/funnel.py`): 4000 Sitzungen zu je 30
+Würfen pro Regel. Der erste Wurf liegt 60 mm daneben, jeder Wurf streut mit
+σ = 12 mm pro Richtung (geschätzt, die echte Streuung messe ich noch). Rechts
+wandert die Maschine zusätzlich um 1.5 mm pro Wurf, z. B. weil die Feder
+ermüdet.
+
+![Trichterexperiment](bilder/trichterexperiment.png)
+
+Mittlerer Abstand zum Ziel ab Wurf 11:
+
+| Regel | Maschine bleibt gleich | Maschine wandert |
+|---|---|---|
+| nie korrigieren (g = 0) | 61.2 mm | 65.0 mm |
+| voll korrigieren (g = 1) | 21.2 mm | 21.3 mm |
+| halb korrigieren (g = 0.5) | 17.3 mm | 17.5 mm |
+| fest g = 0.2 | 16.0 mm | 17.3 mm |
+| Mittelwert ohne Untergrenze (g = 1/n) | **15.4 mm** | 21.2 mm |
+| **Mittelwert, mindestens 0.2 (unsere Regel)** | 15.8 mm | **17.1 mm** |
+| Grenze: nur die Streuung (σ · √(π/2)) | 15.0 mm | 15.0 mm |
+
+Was die Simulation zeigt:
+
+- **Nie korrigieren** lässt den systematischen Fehler stehen.
+- **Voll korrigieren** ist nach wenigen Würfen gut, bleibt dann aber bei
+  21.2 mm, genau √2 = 1.41-mal so viel wie die reine Streuung (15.0 mm). Die
+  Maschine jagt dem Zufall hinterher. Das ist die Aussage des
+  Trichterexperiments.
+- **Ein fester kleiner Anteil (g = 0.2)** ist ruhig, braucht aber am Anfang
+  viele Würfe.
+- **Der reine Mittelwert (1/n)** ist am besten, solange sich nichts
+  verändert. Wandert die Maschine, wird er immer schlechter, weil er mit der
+  Zeit kaum noch reagiert.
+- **Unsere Regel** (Mittelwert, mindestens 0.2) ist in beiden Fällen unter
+  den besten: am Anfang so schnell wie volle Korrektur, danach fast so gut
+  wie die reine Streuung, und sie folgt einem Wandern.
+
+Die Simulation bestätigt auch die Formel aus Abschnitt 3: Die automatischen
+Tests (`tests/test_funnel.py`) prüfen, dass die simulierte Streuung bei
+g = 1, 0.5 und 0.2 auf 3 % genau σ · √(2/(2 − g)) entspricht.
+
 ## Quellen
 
 - Methode der kleinsten Quadrate in NumPy:

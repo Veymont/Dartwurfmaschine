@@ -88,7 +88,9 @@ in der Seitenleiste und in `kontrollen.csv`. Das braucht den Sketch vom
 | Mausklick ins Bild | neues Ziel (gilt nach den Probeschüssen) |
 | M | nochmals messen (nach «Kein Dart erkannt») |
 | X oder Esc | Not-Stopp (danach Leertaste = weitermachen) |
+| V oder Klick auf das Lautsprecher-Symbol | Ton und Ansage aus/ein (rot durchgestrichen = aus) |
 | F | Vollbild ein/aus |
+| K | neu kalibrieren (Referenzschuss + Probeschüsse) |
 | Q | beenden |
 | Notbehelf: Pfeile, A/D/W/S | Achsen von Hand (Pfeile fein, Buchstaben 1°) |
 | Notbehelf: H | Referenzfahrt von Hand |
@@ -122,9 +124,21 @@ camera:
   model_dir: C:/Users/mr_st/Dartwurfmaschine/modelle
 ```
 
+## Grafiken für die Arbeit
+
+```powershell
+uv run --with pyserial==3.5 --with matplotlib==3.11.2 python -m dartcontrol trichter --wandern 1.5
+```
+
+Simuliert das Trichterexperiment und speichert die Grafik in
+`Steuerung\docs\bilder\trichterexperiment.png` (Erklärung in
+[Korrekturrechnung.md](Korrekturrechnung.md), Abschnitt 6). Mit
+`--streuung 9` setze ich die gemessene Streuung meiner Maschine ein.
+
 ## Protokoll der Installationen
 
 | Datum | Was | Version | Warum | Lizenz | Wie |
 |---|---|---|---|---|---|
 | 11.10.2026 | pyserial | 3.5 (neueste Version) | Verbindung PC ↔ Arduino über USB, Standardbibliothek dafür in Python | BSD-3-Clause | `uv run --with pyserial==3.5`, ca. 90 kB, im uv-Zwischenspeicher |
 | 11.10.2026 | Python-Umgebung `.venv` im Arbeitsordner der Steuerung | Python 3.12.15 | Tests und Programm der Steuerung laufen lassen | – | von uv beim ersten `uv run` angelegt, Pakete aus dem Zwischenspeicher, nichts Neues heruntergeladen |
+| 11.10.2026 | matplotlib (mit 11 Hilfspaketen) | 3.11.2 | Grafiken für die Arbeit (Trichterexperiment, Auswertung) | Matplotlib-Lizenz (PSF-basiert) | `uv run --with matplotlib==3.11.2`, aus dem uv-Zwischenspeicher, nur für die Grafik-Befehle nötig |
