@@ -99,7 +99,7 @@ def plot(rows: list[dict], path: Path = CHART_FILE) -> Path:
     x = range(len(versions))
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 7.5), sharex=True,
                                       gridspec_kw={"height_ratios": [3, 2]})
-    styles = {"Runde 3 von links": ("#1f77b4", "o"), "Test von vorne": ("#2ca02c", "s"),
+    styles = {"Schlusstest (test_final)": ("#d62728", "D"), "Runde 3 von links": ("#1f77b4", "o"), "Test von vorne": ("#2ca02c", "s"),
               "DeepDarts D1 (PCS)": ("#7f7f7f", "^")}
     for test, (color, marker) in styles.items():
         pts = [(i, float(r["wert_prozent"]), str(r["gesehen"]) == "True")

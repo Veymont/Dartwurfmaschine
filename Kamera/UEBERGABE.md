@@ -854,8 +854,17 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     correction.py/arduino.py nach Kamera/aussortiert (Steuerung braucht sie
     nicht). CI hat einen zweiten Job «Steuerung» (läuft nur, wenn
     Steuerung/pc existiert).
-  - **ERINNERUNG:** Nutzer will am Ende jeder Antwort an den letzten Test
-    `test_final` erinnert werden, bis er gemacht ist (siehe Memory).
+  - **Schlusstest test_final (11.10.2026, erledigt):** 1 Position (~30° links,
+    leicht von unten), 20 weiss + 20 schwarz + 5 leer (Farbe bei 0025–0045
+    nachträglich auf schwarz korrigiert, Original aufnahmen_vor_farbkorrektur.csv).
+    v9 5×: 40/40 Felder, Median 1.2 mm, max 4.7 mm, leer 0/5; v8: 36/40.
+    Schwelle 0.01 ändert nichts -> bleibt 0.05. **v9 ist Standard**
+    (modelle/dartvision.onnx/.pt = v9), Release modell-v9. Abgelesene
+    Punktzahlen 40/40 passend. test_final NIE trainieren. Lernkurve enthält
+    jetzt den Schlusstest.
+  - **Bugfix:** OnnxDetector.from_config nimmt jetzt min(min_confidence,
+    min_tip_confidence) als interne Schwelle (vorher wirkte eine
+    Spitzen-Schwelle unter 0.05 nicht).
   - **Feinanpassung seit v8 aus** (`detection.refine: false`): Runde 3 ohne
     132 statt 129 Felder, Test vorne weiss ohne 10/10 statt 9/10. Achtung:
     `modelle/scheibenvorlage.npy` enthält seit 11.10. auch training_links3
