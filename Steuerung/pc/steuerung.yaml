@@ -3,6 +3,9 @@
 # Eigene Einstellungen: entweder diese Datei direkt ändern oder eine eigene
 # Datei anlegen, die nur die geänderten Werte enthält, und sie mit
 # `--config meine.yaml` angeben. Fehlende Werte werden dann von hier übernommen.
+# Gibt es neben dieser Datei eine Datei lokal.yaml, gilt sie zusätzlich. Sie
+# ist für Werte, die nur auf einem bestimmten PC stimmen (z. B. wo die
+# Modelle liegen), und kommt nicht ins Repository.
 
 arduino:
   # COM-Port des Arduino, z. B. COM3. "auto" sucht den Arduino an seiner
@@ -25,3 +28,31 @@ axes:
     min_degrees: 0.7
     max_degrees: 27.0
     start_degrees: 2.2             # ca. waagrecht (CAD-Schätzung)
+
+# Kamera-Treffererkennung (Paket dartvision des Kamerateils)
+camera:
+  # Zusätzliche Konfigurationsdatei des Kamerateils, Pfad relativ zu dessen
+  # Projektordner. config/prozessor.yaml = KI auf dem Prozessor, ca. 0.8 s
+  # pro Bild, braucht keine Grafikkarte (Laptop, oder während ein Training
+  # die Grafikkarte belegt). null = Standard des Kamerateils (Grafikkarte,
+  # braucht PyTorch).
+  config: config/prozessor.yaml
+  # Ordner mit den KI-Modellen (dartvision.onnx, scheibenvorlage.npy).
+  # null = Ordner modelle im Projektordner des Kamerateils.
+  model_dir: null
+  # Wartezeit nach dem Auslösen, bis der Dart ruhig steckt, dann wird gemessen.
+  settle_seconds: 1.5
+  # Vor dem Auslösen prüfen, ob noch ein Dart in der Scheibe steckt.
+  # Entscheid 11.10.2026: nur warnen, nicht blockieren.
+  check_empty_board: true
+
+# Auslösen (Entscheid 11.10.2026: Leertaste, dann Countdown, jede Taste bricht ab)
+fire:
+  countdown_seconds: 3
+
+# Handbetrieb: Schrittweite der Tasten in Grad
+jog:
+  pan_fine: 0.225       # Pfeiltasten links/rechts: 1 Mikroschritt
+  tilt_fine: 0.1        # Pfeiltasten hoch/runter (ca. 4 mm auf der Scheibe)
+  pan_coarse: 1.0       # Tasten A/D
+  tilt_coarse: 1.0      # Tasten W/S

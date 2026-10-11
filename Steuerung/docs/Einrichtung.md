@@ -38,6 +38,56 @@ uv run --with pyserial==3.5 python -m pytest -q
 Jeder Aufruf schreibt ein Protokoll der Verbindung nach
 `Steuerung\sitzungen\<Datum>_<Befehl>\seriell.log`.
 
+## Das Maschinenfenster
+
+```powershell
+uv run --with pyserial==3.5 python -m dartcontrol maschine
+```
+
+Es öffnet ein Fenster mit dem Kamerabild und der Stellung der Achsen.
+
+| Taste | Wirkung |
+|---|---|
+| Pfeile links/rechts | Pan −/+ fein (1 Mikroschritt = 0.225°) |
+| Pfeile hoch/runter | Tilt +/− fein (0.1°) |
+| A / D | Pan −/+ grob (1°) |
+| W / S | Tilt +/− grob (1°) |
+| H | Referenzfahrt (`home`) |
+| Leertaste | Auslösen: Countdown 3 s, **jede Taste bricht ab** |
+| X oder Esc | Not-Stopp |
+| Q | beenden |
+
+Ablauf beim Auslösen (so habe ich ihn am 11.10.2026 festgelegt):
+
+1. Leertaste. Die Maschine muss referenziert sein und stillstehen.
+2. Die Kamera prüft, ob noch ein Dart in der Scheibe steckt. Wenn ja,
+   erscheint eine Warnung. Ausgelöst wird trotzdem, ich kann aber mit jeder
+   Taste abbrechen.
+3. Countdown 3 s, dann löst die Maschine aus.
+4. Nach 1.5 s misst die Kamera den Treffer. Das Ergebnis steht im Fenster.
+5. (Mit der Korrekturrechnung, Schritt S4:) Die Maschine fährt sofort auf die
+   neue Position.
+
+Pro Sitzung entsteht in `Steuerung\sitzungen\<Datum>_maschine\`:
+
+- `wuerfe.csv`: ein Wurf pro Zeile mit Pan/Tilt (Grad und Schritte),
+  Treffer, Ziel und Abweichung. Daraus wird später das Modell berechnet.
+- `kamera\`: CSV-Datei des Kamerateils, Kontrollbilder (`bilder\`) und
+  Originalbilder (`roh\`)
+- `seriell.log`: alles, was zwischen PC und Arduino hin und her ging
+
+Optionen: `--ohne-kamera` (nur Maschine), `--simulation` (Simulator statt
+Arduino), `--port COM5`.
+
+Die KI läuft standardmässig auf dem Prozessor (`config/prozessor.yaml` des
+Kamerateils, Modell v8, ca. 0.9 s pro Messung). Wo die Modelle liegen, steht
+in `Steuerung\pc\lokal.yaml` (nur auf diesem PC, nicht im Repository):
+
+```yaml
+camera:
+  model_dir: C:/Users/mr_st/Dartwurfmaschine/modelle
+```
+
 ## Protokoll der Installationen
 
 | Datum | Was | Version | Warum | Lizenz | Wie |

@@ -1,0 +1,99 @@
+"""Tasten und Wurfprotokoll, ohne Fenster und ohne Hardware."""
+
+import csv
+
+from dartcontrol.config import load_config
+from dartcontrol.machine import AxisState
+from dartcontrol.sequence import Phase
+from dartcontrol.station import KEY_ESC, KEY_LEFT, KEY_SPACE, Station, ascii_text
+from dartcontrol.throwlog import ThrowLog, ThrowRow
+
+CONFIG = load_config(use_local=False)
+
+
+class FakeMachine:
+    def __init__(self, ready=True):
+        self.axes = {"Pan": AxisState(5.4, 24, True), "Tilt": AxisState(2.2, 2001, True)}
+        self.calls = []
+        self.fired = 0
+        self.error = None
+        self.message = ""
+        self._ready = ready
+
+    def ready_to_fire(self):
+        return None if self._ready else "Die Maschine faehrt noch."
+
+    def jog(self, axis, delta):
+        self.calls.append(("jog", axis, delta))
+
+    def home(self):
+        self.calls.append(("home",))
+
+    def fire(self):
+        self.calls.append(("fire",))
+
+    def emergency_stop(self):
+        self.calls.append(("stop",))
+
+
+def make_station(tmp_path, ready=True):
+    return Station(FakeMachine(ready), None, CONFIG, ThrowLog(tmp_path / "wuerfe.csv"), tmp_path)
+
+
+def test_keys_move_and_home(tmp_path):
+    st = make_station(tmp_path)
+    st._handle_key(KEY_LEFT, 0.0)
+    st._handle_key(ord("W"), 0.0)          # Grossbuchstabe geht auch
+    st._handle_key(ord("h"), 0.0)
+    assert st.machine.calls == [("jog", "Pan", -0.225), ("jog", "Tilt", 1.0), ("home",)]
+
+
+def test_space_starts_countdown_and_any_key_aborts(tmp_path):
+    st = make_station(tmp_path)
+    st._handle_key(KEY_SPACE, 0.0)
+    assert st.sequence.phase == Phase.COUNTDOWN
+    st._handle_key(KEY_LEFT, 0.5)            # irgendeine Taste
+    assert st.sequence.phase == Phase.IDLE
+    assert ("fire",) not in st.machine.calls
+    assert ("jog", "Pan", -0.225) not in st.machine.calls   # die Taste wirkt nur als Abbruch
+
+
+def test_escape_during_countdown_also_stops(tmp_path):
+    st = make_station(tmp_path)
+    st._handle_key(KEY_SPACE, 0.0)
+    st._handle_key(KEY_ESC, 0.5)
+    assert st.sequence.phase == Phase.IDLE
+    assert st.machine.calls == [("stop",)]
+
+
+def test_space_refused_when_not_ready(tmp_path):
+    st = make_station(tmp_path, ready=False)
+    st._handle_key(KEY_SPACE, 0.0)
+    assert st.sequence.phase == Phase.IDLE
+    assert "faehrt noch" in st.notice
+
+
+def test_quit(tmp_path):
+    assert make_station(tmp_path)._handle_key(ord("q"), 0.0) == "quit"
+
+
+def test_measure_without_camera_writes_row(tmp_path):
+    st = make_station(tmp_path)
+    st._measure()
+    with open(tmp_path / "wuerfe.csv", encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f, delimiter=";"))
+    assert rows[0][0] == "wurf" and rows[1][0] == "1"
+    assert rows[1][2] == "5.400" and rows[1][3] == "24"
+
+
+def test_throwlog_deviation(tmp_path):
+    log = ThrowLog(tmp_path / "w.csv")
+    row = ThrowRow(1, 5.4, 24, 14.5, 13191, True, "Treffer T20", "T20", 3.0, 100.0, "T20", (0.0, 103.0))
+    log.add(row)
+    assert row.deviation_mm == (3.0, -3.0)
+    text = (tmp_path / "w.csv").read_text(encoding="utf-8-sig")
+    assert text.count("﻿") == 0 and "3.0;-3.0" in text
+
+
+def test_ascii_text():
+    assert ascii_text("Auslösen «jetzt» – Grösse") == 'Ausloesen "jetzt" - Groesse'

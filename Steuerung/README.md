@@ -5,9 +5,11 @@ weit der Dart neben dem Ziel gelandet ist, und die Steuerung rechnet daraus aus,
 wie die Motoren der Maschine verstellt werden müssen. Die Motoren steuert ein
 Arduino.
 
-**Stand 11. Oktober 2026:** Plan freigegeben. Schritt S1 (Verbindung PC ↔
-Arduino, Simulator, Tests) ist gebaut. Die Korrekturrechnung ist als Vorschlag
-beschrieben, entschieden wird nach dem Messen der Streuung.
+**Stand 11. Oktober 2026:** Plan freigegeben. S1 (Verbindung PC ↔ Arduino,
+am echten Arduino geprüft), S2 (Maschinenfenster mit Handbetrieb und Auslösen
+mit Countdown) und S3 (Messen nach dem Schuss) sind gebaut. Die
+Korrekturrechnung ist als Vorschlag beschrieben, entschieden wird nach dem
+Messen der Streuung.
 
 ## Die Maschine in Kürze
 
@@ -32,18 +34,18 @@ Steuerung/
 ├── arduino/
 │   └── Dartmaschine_Homing/   Programm für den Arduino (Motoren, Endschalter, Riegel)
 └── pc/                Programm auf dem PC (Python-Paket dartcontrol)
-    ├── steuerung.yaml         Einstellungen (COM-Port, Achsen)
-    ├── dartcontrol/           Verbindung zum Arduino, Simulator, Befehle
+    ├── steuerung.yaml         Einstellungen (COM-Port, Achsen, Kamera, Tasten)
+    ├── dartcontrol/           Verbindung, Simulator, Maschinenfenster, Kamera-Anschluss
     └── tests/                 automatische Tests
 ```
 
 ## Ablauf (Plan)
 
-1. **S1 Verbindung** (gebaut): Das PC-Programm spricht über USB mit dem
+1. **S1 Verbindung** (gebaut, getestet): Das PC-Programm spricht über USB mit dem
    Arduino und liest aus seinen Meldungen, wo die Achsen stehen.
-2. **S2 Handbetrieb:** Kamerabild, Achsen mit Tasten verstellen, Auslösen nur
+2. **S2 Handbetrieb** (gebaut): Kamerabild, Achsen mit Tasten verstellen, Auslösen nur
    mit Bestätigung und Countdown.
-3. **S3 Wurf messen:** Nach dem Schuss misst die Kamera den Treffer, das
+3. **S3 Wurf messen** (gebaut): Nach dem Schuss misst die Kamera den Treffer, das
    Programm schreibt alles in ein Protokoll.
 4. **S4 Rechnung:** Modell aus Probewürfen, Nachstellen nach jedem Wurf
    ([Korrekturrechnung](docs/Korrekturrechnung.md)).

@@ -6,6 +6,8 @@ Bisher vorhanden:
   ports       zeigt die seriellen Anschlüsse (COM-Ports) und markiert den Arduino
   verbinden   verbindet mit dem Arduino und fragt den Status ab (fährt nichts)
   konsole     Befehle von Hand schicken wie im seriellen Monitor, mit Protokoll
+  maschine    Fenster mit Kamerabild: Handbetrieb, Auslösen mit Countdown,
+              Messen nach dem Schuss, Protokoll der Würfe
 
 Mit --simulation antwortet statt des Arduino ein Simulator (ohne Maschine).
 """
@@ -41,9 +43,9 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
                         help="Simulator statt Arduino (ohne Maschine)")
 
 
-def _connect(args: argparse.Namespace, name: str) -> tuple[ArduinoLink, Path]:
+def _connect(args: argparse.Namespace, name: str, session_dir: Path | None = None) -> tuple[ArduinoLink, Path]:
     config = load_config(args.config)
-    log_path = _session_dir(name) / "seriell.log"
+    log_path = (session_dir or _session_dir(name)) / "seriell.log"
     print("Verbinde mit dem Simulator ..." if args.simulation else "Verbinde mit dem Arduino ...")
     link = connect(config, port=args.port, simulation=args.simulation, log_path=log_path,
                    on_line=_print_line)
@@ -146,6 +148,47 @@ def cmd_konsole(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_maschine(args: argparse.Namespace) -> int:
+    from .camera import Camera, CameraError
+    from .machine import Machine
+    from .station import Station
+    from .throwlog import ThrowLog
+
+    config = load_config(args.config)
+    session_dir = _session_dir("maschine")
+    camera = None
+    if not args.ohne_kamera:
+        try:
+            print("Starte die Kamera ...")
+            camera = Camera(config.camera, session_dir)
+            print("Lade das KI-Modell (einige Sekunden) ...")
+            camera.load_model()
+        except (CameraError, ImportError, RuntimeError) as e:
+            print(f"FEHLER Kamera: {e}")
+            print("Ohne Kamera starten: --ohne-kamera anhängen.")
+            if camera is not None:
+                camera.close()
+            return 1
+    try:
+        link, log_path = _connect(args, "maschine", session_dir)
+    except ArduinoError as e:
+        print(f"FEHLER: {e}")
+        if camera is not None:
+            camera.close()
+        return 1
+    machine = Machine(link, config)
+    machine.start()
+    try:
+        Station(machine, camera, config, ThrowLog(session_dir / "wuerfe.csv"), session_dir).run()
+    finally:
+        machine.close()
+        link.close()
+        if camera is not None:
+            camera.close()
+    print(f"Sitzung gespeichert in {session_dir}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dartcontrol", description="Steuerung der Dartwurfmaschine")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -159,6 +202,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("konsole", help="Befehle von Hand schicken, mit Protokoll")
     _add_common_args(p)
     p.set_defaults(func=cmd_konsole)
+
+    p = sub.add_parser("maschine", help="Fenster: Handbetrieb, Auslösen, Messen")
+    _add_common_args(p)
+    p.add_argument("--ohne-kamera", action="store_true", help="ohne Webcam und KI (nur Maschine)")
+    p.set_defaults(func=cmd_maschine)
 
     args = parser.parse_args(argv)
     return args.func(args)

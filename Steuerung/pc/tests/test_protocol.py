@@ -5,7 +5,7 @@ import pytest
 from dartcontrol import protocol
 from dartcontrol.config import arduino_lround, load_config
 
-CONFIG = load_config()
+CONFIG = load_config(use_local=False)
 
 
 def test_parse_position_from_real_sketch_output():

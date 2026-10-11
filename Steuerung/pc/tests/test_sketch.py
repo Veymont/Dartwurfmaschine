@@ -11,7 +11,7 @@ import pytest
 
 from dartcontrol.config import SKETCH, load_config
 
-CONFIG = load_config()
+CONFIG = load_config(use_local=False)
 SOURCE = SKETCH.read_text(encoding="utf-8")
 
 

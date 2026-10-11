@@ -269,7 +269,9 @@ Montag, mit Maschine:
 4. **Korrekturrechnung:** Variante wählen, nachdem die Streuung gemessen ist
    (Vorschlag A2 + B3+, siehe `docs/Korrekturrechnung.md`).
 5. ~~S1-Test am echten Arduino~~ Erfolgreich (11.10.2026, Abschnitt 6).
-6. **Ablauf beim Auslösen** gemeinsam festlegen (für S2).
+6. ~~Ablauf beim Auslösen~~ Festgelegt 11.10.2026 (Abschnitt 6, S2).
+7. **S2/S3-Test** durch den Nutzer: Fenster `maschine` mit Webcam und Arduino
+   (Feder NICHT gespannt).
 
 ## 6. Stand und nächste Schritte
 
@@ -299,8 +301,44 @@ Montag, mit Maschine:
     Sitzung heraus sieht `ports` keinen Anschluss; Tests am echten Gerät
     deshalb immer im Terminal des Nutzers (Claude kann es mit
     read_terminal lesen).
-- **Nächste Schritte:** Ablauf beim Auslösen festlegen, dann S2
-  (Handbetrieb mit Kamerabild, Countdown beim Auslösen), S3, S4.
+- **Ablauf beim Auslösen, Entscheide des Nutzers (11.10.2026, per Auswahl):**
+  1. Leertaste + **3 s Countdown**, **jede Taste bricht ab**.
+  2. Kamera prüft vorher, ob noch ein Dart steckt: **nur warnen**, nicht
+     blockieren (Warnung erscheint im Countdown).
+  3. Messen **automatisch ca. 1.5 s** nach dem Auslösen.
+  4. Nach der Messung **sofort** auf die korrigierte Position fahren (ab S4).
+  Zusätzlich fest (Claude): Auslösen nur, wenn beide Achsen referenziert
+  sind und stillstehen; der Arbeits-Thread prüft das direkt vor `r` noch
+  einmal.
+- **S2 + S3 gebaut (11.10.2026):** Befehl `maschine` (Fenster).
+  - `machine.py`: Arbeits-Thread für alle Arduino-Befehle (Fenster friert
+    nicht ein, Not-Stopp jederzeit). Sollwerte pro Achse, Tasten verschieben
+    den Sollwert, mehrere Tastendrücke = eine Fahrt. Grenzen in Python
+    geklemmt.
+  - `sequence.py`: Schussablauf als Zustandsmaschine ohne Fenster (testbar).
+  - `station.py`: Fenster (OpenCV, nur ASCII-Text). Tasten: Pfeile fein
+    (Pan 0.225°, Tilt 0.1°), A/D/W/S grob (1°), H home, Leertaste
+    auslösen, X/Esc Not-Stopp, Q Ende. Pan-Richtung der Pfeile noch nicht
+    an der Maschine geprüft.
+  - `camera.py`: **einzige Datei mit dartvision-Import.** Lädt die
+    dartvision-Konfiguration plus `camera.config` (Standard
+    `config/prozessor.yaml`: opencv, tta 1, weil die 4090 am 11.10. durch
+    das Training v9x des Kamera-Chats voll belegt war) und `camera.model_dir`
+    (in `Steuerung/pc/lokal.yaml`, gitignored über `Steuerung/.gitignore`,
+    auf diesem PC `C:/Users/mr_st/Dartwurfmaschine/modelle`). Messung wie
+    `messen` im Kamerateil, Kontrollbild + Originalbild + Kamera-CSV im
+    Sitzungsordner unter `kamera/`. Geprüft mit Bildern aus
+    `daten/eigene/test_v4_schwarz`: v8 auf dem Prozessor ca. 0.9 s pro
+    Messung, Ergebnis und Kontrollbild korrekt.
+  - `throwlog.py`: `wuerfe.csv` der Steuerung (Pan/Tilt in Grad und
+    Schritten, Treffer, Ziel, Abweichung) = Grundlage für S4.
+  - Ziel kommt vorerst aus der Kamera-Konfiguration (Standard BULL).
+  - 96 Tests grün (neu: test_machine, test_sequence, test_station).
+  - Am echten Gerät (Webcam + Arduino zusammen) noch nicht getestet.
+- **Nächste Schritte:** Nutzer testet `maschine` (ohne Federspannung). Dann
+  S4: Modell + Probewürfe + Korrektur (Varianten in
+  `docs/Korrekturrechnung.md`), Ziel im Fenster wählbar, Simulation der
+  Korrekturregeln.
 
 ## 7. Hinweis für den Elektronik-Chat (Text, den der Nutzer weitergibt)
 

@@ -1,0 +1,218 @@
+"""Die Maschine im Hintergrund fahren, damit das Fenster nicht einfriert.
+
+Eine Fahrt mit Tilt kann 10 s dauern, die Referenzfahrt noch länger. Würde
+das Fenster so lange warten, könnte ich in dieser Zeit weder das Kamerabild
+sehen noch den Not-Stopp drücken. Deshalb erledigt ein eigener Thread die
+Befehle an den Arduino nacheinander. Das Fenster gibt nur Aufträge und liest
+den Zustand.
+
+Pan und Tilt haben einen **Sollwert** (Grad ab Klick). Die Tasten im
+Handbetrieb verschieben nur den Sollwert, der Thread fährt dann dorthin.
+Mehrere Tastendrücke während einer Fahrt werden so zu einer Fahrt
+zusammengefasst.
+"""
+
+from __future__ import annotations
+
+import queue
+import threading
+import time
+from dataclasses import dataclass
+
+from .config import AxisSpec, ControlConfig
+from .link import ArduinoError, ArduinoLink
+from .protocol import AxisReport
+
+
+@dataclass
+class AxisState:
+    degrees: float | None = None    # wo die Achse steht (letzte Meldung des Arduino)
+    steps: int | None = None
+    referenced: bool = False
+    target: float | None = None     # Sollwert in Grad, None = keiner
+
+
+class Machine:
+    """Befehle an den Arduino in einem eigenen Thread, Zustand für das Fenster."""
+
+    def __init__(self, link: ArduinoLink, config: ControlConfig):
+        self.link = link
+        self.config = config
+        self.axes = {"Pan": AxisState(), "Tilt": AxisState()}
+        self.busy = False               # gerade ein Befehl unterwegs
+        self.message = ""               # letzte Meldung für das Fenster
+        self.error: str | None = None   # letzter Fehler
+        self.fired = 0                  # wie oft ausgelöst wurde
+        self.last_fire_time: float | None = None
+        self._jobs: queue.Queue = queue.Queue()
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    # --- Aufträge vom Fenster ---
+
+    def start(self) -> None:
+        self._thread.start()
+        self._jobs.put(("status",))
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join(2.0)
+
+    def home(self) -> None:
+        self._jobs.put(("home",))
+
+    def refresh(self) -> None:
+        self._jobs.put(("status",))
+
+    def fire(self) -> None:
+        """Auslösen. Nur aufrufen, nachdem der Mensch es bestätigt hat (Countdown im Fenster)."""
+        self._jobs.put(("fire",))
+
+    def jog(self, axis: str, delta_degrees: float) -> None:
+        """Sollwert einer Achse verschieben (Handbetrieb)."""
+        with self._lock:
+            state = self.axes[axis]
+            if not state.referenced or state.degrees is None:
+                self.message = f"{axis} ist nicht referenziert: zuerst H (Referenzfahrt)."
+                return
+            base = state.target if state.target is not None else state.degrees
+            self._set_target(axis, base + delta_degrees)
+
+    def move_to(self, pan: float | None = None, tilt: float | None = None) -> None:
+        """Sollwerte setzen (z. B. nach einer Korrektur)."""
+        with self._lock:
+            for axis, value in (("Pan", pan), ("Tilt", tilt)):
+                if value is not None:
+                    self._set_target(axis, value)
+
+    def emergency_stop(self) -> None:
+        """Not-Stopp: sofort x schicken, alle Aufträge und Sollwerte verwerfen."""
+        self.link.stop()
+        with self._lock:
+            while not self._jobs.empty():
+                self._jobs.get_nowait()
+            for state in self.axes.values():
+                state.target = None
+            self.message = "NOT-STOPP geschickt."
+
+    # --- Zustand für das Fenster ---
+
+    @property
+    def referenced(self) -> bool:
+        return all(s.referenced for s in self.axes.values())
+
+    @property
+    def idle(self) -> bool:
+        """Kein Befehl unterwegs, kein Auftrag wartet, alle Sollwerte erreicht."""
+        with self._lock:
+            return not self.busy and self._jobs.empty() and not self._pending_axes()
+
+    def ready_to_fire(self) -> str | None:
+        """None, wenn ausgelöst werden darf, sonst der Grund dagegen."""
+        if not self.referenced:
+            return "Nicht referenziert: zuerst H (Referenzfahrt)."
+        if not self.idle:
+            return "Die Maschine faehrt noch."
+        return None
+
+    # --- intern ---
+
+    def _spec(self, axis: str) -> AxisSpec:
+        return self.config.axes[axis]
+
+    def _set_target(self, axis: str, degrees: float) -> None:
+        spec = self._spec(axis)
+        clamped = min(max(degrees, spec.min_degrees), spec.max_degrees)
+        if clamped != degrees:
+            self.message = f"{axis}: Grenze {clamped:.2f} Grad erreicht."
+        self.axes[axis].target = clamped
+
+    def _pending_axes(self) -> dict[str, float]:
+        """Achsen, deren Sollwert (in Schritten gerundet) noch nicht erreicht ist."""
+        pending = {}
+        for axis, state in self.axes.items():
+            if state.target is None or state.steps is None:
+                continue
+            if self._spec(axis).to_steps(state.target) != state.steps:
+                pending[axis] = state.target
+        return pending
+
+    def _update_positions(self, positions: dict[str, AxisReport]) -> None:
+        with self._lock:
+            for axis, report in positions.items():
+                state = self.axes[axis]
+                state.degrees = self._spec(axis).to_degrees(report.steps)
+                state.steps = report.steps
+                state.referenced = report.referenced
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                job = self._jobs.get(timeout=0.05)
+            except queue.Empty:
+                with self._lock:
+                    pending = self._pending_axes()
+                job = ("move", pending) if pending else None
+            if job is None:
+                self.link.drain()       # verspätete Meldungen lesen (z. B. nach Not-Stopp)
+                self._update_positions(dict(self.link.last_positions))
+                continue
+            self.busy = True
+            try:
+                self._execute(job)
+                self.error = None
+            except ArduinoError as e:
+                self.error = str(e)
+                self.message = str(e)
+                with self._lock:        # nicht endlos wiederholen
+                    for state in self.axes.values():
+                        state.target = None
+                self._update_positions(dict(self.link.last_positions))
+            finally:
+                self.busy = False
+
+    def _execute(self, job: tuple) -> None:
+        kind = job[0]
+        if kind == "status":
+            s = self.link.status()
+            with self._lock:
+                for axis, degrees, referenced in (("Pan", s.pan_degrees, s.pan_referenced),
+                                                  ("Tilt", s.tilt_degrees, s.tilt_referenced)):
+                    state = self.axes[axis]
+                    state.steps = self._spec(axis).to_steps(degrees)
+                    state.degrees = self._spec(axis).to_degrees(state.steps)
+                    state.referenced = referenced
+            self.message = "Status gelesen." if self.referenced else \
+                "Nicht referenziert: H druecken (Referenzfahrt)."
+        elif kind == "home":
+            self.message = "Referenzfahrt laeuft ..."
+            reply = self.link.home()
+            self._update_positions(reply.positions)
+            with self._lock:
+                for state in self.axes.values():
+                    state.target = None
+            self.message = "Referenzfahrt fertig."
+        elif kind == "move":
+            targets = job[1]
+            reply = self.link.move_to(pan=targets.get("Pan"), tilt=targets.get("Tilt"))
+            self._update_positions(reply.positions)
+            self.message = "; ".join(reply.warnings) if reply.warnings else "Fahrt fertig."
+        elif kind == "fire":
+            problem = self._fire_blocker()
+            if problem:
+                self.message = f"Nicht ausgeloest: {problem}"
+                return
+            self.link.fire()
+            self.fired += 1
+            self.last_fire_time = time.monotonic()
+            self.message = "Ausgeloest."
+
+    def _fire_blocker(self) -> str | None:
+        """Prüfung direkt vor dem Auslösen im Thread (keine Fahrt offen)."""
+        if not self.referenced:
+            return "nicht referenziert"
+        with self._lock:
+            if self._pending_axes():
+                return "Sollwert noch nicht erreicht"
+        return None

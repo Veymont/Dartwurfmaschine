@@ -8,7 +8,7 @@ from dartcontrol.config import load_config
 from dartcontrol.link import ArduinoError, ArduinoLink, SerialLog, connect, find_arduino_port
 from dartcontrol.simulator import SimulatedArduino
 
-CONFIG = load_config()
+CONFIG = load_config(use_local=False)
 
 
 def make_link(tmp_path=None, **sim_args) -> tuple[ArduinoLink, SimulatedArduino]:
