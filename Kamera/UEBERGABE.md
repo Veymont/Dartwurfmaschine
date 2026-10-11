@@ -515,12 +515,13 @@ für Etappe 3, ca. 3 GB. Vorher fragen.
   des Nutzers darf nirgends erscheinen**, weder in Commits noch in Dateien.
   Am 4.10.2026 wurde dafür die Geschichte von `main` und des Branches neu
   geschrieben (der «Initial commit» enthielt die Adresse).
-- Nach Commits auf den Branch pushen ist erlaubt, nie direkt auf `main`.
-- Übernahme nach `main` per Pull Request: seit 5.10.2026 darf Claude das
-  selbst tun, **nach einer kurzen Rückfrage** und nur mit grünen Tests. Den
-  Branch dabei nicht löschen. PR #1 (Etappen 1–3) ist am 5.10.2026
-  übernommen. Danach den Branch mit `git merge --ff-only origin/main`
-  nachziehen.
+- Nach Commits auf den Branch pushen ist erlaubt.
+- **Übernahme nach `main`: seit 11.10.2026 darf Claude das ohne Rückfrage
+  tun, wann immer es sinnvoll ist** (Entscheid des Nutzers), nur mit grünen
+  Tests (lokal und GitHub), und muss den Nutzer danach informieren. Üblich:
+  Fast-Forward vom Kamera-Branch (`git push origin HEAD:main`, vorher prüfen,
+  dass origin/main ein Vorfahre ist). Branches nie löschen. (Früher: PR #1
+  am 5.10.2026, danach Rückfrage vor jeder Übernahme.)
 - GitHub CLI `gh` ist installiert und als Veymont angemeldet
   (`C:\Program Files\GitHub CLI\gh.exe`, in der Bash-Shell ggf.
   `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Damit Testläufe
