@@ -8,10 +8,15 @@
 > testen. Wo die Dokumentation «ich» schreibt, ist das aus meiner Sicht als
 > Projektverantwortlicher formuliert.
 
-Kamera-Treffererkennung für meine Dartwurfmaschine (Maturaarbeit).
+Software für meine Dartwurfmaschine (Maturaarbeit). Sie besteht aus zwei
+Teilen:
 
-Das Programm erkennt die Dartscheibe im Kamerabild, bestimmt nach jedem Wurf,
-wo der Dart steckt, und gibt die Abweichung zum Ziel relativ zur Scheibe aus.
+- **Kamera-Treffererkennung** (bisher im Hauptordner, wird nach `Kamera/`
+  verschoben): erkennt die Dartscheibe im Kamerabild, bestimmt nach jedem
+  Wurf, wo der Dart steckt, und gibt die Abweichung zum Ziel relativ zur
+  Scheibe aus.
+- **Steuerung** ([Steuerung/](Steuerung/README.md), im Aufbau): stellt die
+  Maschine mit dieser Abweichung über einen Arduino neu ein.
 
 ## Schnellstart
 

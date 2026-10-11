@@ -28,5 +28,6 @@ sitzungen/
 Thumbs.db
 desktop.ini
 
-# Persönliche Einstellungen von Claude Code
+# Persönliche Einstellungen und Arbeitskopien (Worktrees) von Claude Code
 .claude/settings.local.json
+.claude/worktrees/
