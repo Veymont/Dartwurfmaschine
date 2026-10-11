@@ -548,6 +548,14 @@ Die erste Zeile lädt PATH neu, damit `uv` gefunden wird. uv liegt unter
 `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe`.
 Im normalen Terminal des Nutzers braucht es das alles nicht.
 
+**Seit 11.10.2026 liegt der Kamerateil im Ordner `Kamera/`** (pyproject,
+uv.lock, `.venv`, daten, modelle, datensaetze, sitzungen). Die
+Claude-Sitzung startet im Repo-Hauptordner; Befehle deshalb mit
+`uv run --directory C:\Users\mr_st\Dartwurfmaschine\Kamera python -m ...`
+(passt zur Erlaubnisregel `PowerShell(uv run *)` in
+`.claude/settings.local.json`, die auch die uv-Umgebungsvariablen setzt).
+Der Nutzer arbeitet mit `cd C:\Users\mr_st\Dartwurfmaschine\Kamera`.
+
 ### Smart App Control
 
 Windows 11 Smart App Control ist aktiv und blockiert neu erzeugte, nicht
@@ -782,13 +790,25 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     `Steuerung/` (Maschinensteuerung mit Arduino, eigener Chat, eigener Branch
     in einem Worktree, arbeitet nur in `Steuerung/`). `Steuerung/README.md`
     mit Schnittstelle angelegt. **main = 304fc19** (Fast-Forward mit OK des
-    Nutzers). OFFEN: Kamerateil nach `Kamera/` verschieben, sobald v9 fertig
-    ist (Training schreibt in modelle/): git mv von src, tests, config, docs
-    (Kamera-Doku), pyproject.toml, uv.lock, .python-version; lokale Ordner
-    daten/, modelle/, datensaetze/, sitzungen/ mitverschieben; .venv in
-    Kamera/ neu (uv sync --all-groups), CI mit working-directory Kamera,
-    Pfade in Doku/Befehlen anpassen, README oben als Projektüberblick. Danach
-    wieder nach main (nach Rückfrage).
+    Nutzers). **Umbau erledigt (11.10.2026, nach v9):** src, tests, config,
+    docs, pyproject.toml, uv.lock, .python-version, UEBERGABE.md mit git mv
+    nach `Kamera/`; lokale Ordner daten, datensaetze, modelle, sitzungen,
+    weights mitverschoben; absolute Pfade in datensaetze/*/data.yaml und
+    *.txt umgeschrieben (Ultralytics-Caches als *.cache.alt beiseite);
+    `.venv` in Kamera neu (uv sync --all-groups); alte `.venv` als
+    `.venv_alt` im Hauptordner (kann weg). CI mit working-directory Kamera.
+    README im Hauptordner = Projektüberblick, `Kamera/README.md` = Kamerateil.
+    Die Steuerung (eigener Chat) arbeitet nur in `Steuerung/`.
+  - **v9 (11.10.2026):** v8 weitertrainiert mit training_links3, 30 Epochen,
+    3.8 h, exportiert aus last.pt (`modelle/dartvision_v9_2026-10-11.onnx`
+    und `.pt`). Von vorne 20/20 Felder, Median 1.3/1.0 mm (wie v8);
+    DeepDarts ohne Feinanpassung D1 94.4 %, D2 78.7 % (v8 94.2/79.3), kein
+    Vergessen. Noch nicht Standard und kein Release: unabhängiger Test von
+    links erst mit Runde 4.
+  - **Feinanpassung seit v8 aus** (`detection.refine: false`): Runde 3 ohne
+    132 statt 129 Felder, Test vorne weiss ohne 10/10 statt 9/10. Achtung:
+    `modelle/scheibenvorlage.npy` enthält seit 11.10. auch training_links3
+    (430 Bilder), die alte Vorlage (220 Bilder) ist überschrieben.
   - Releases **modell-v7** (Tag auf b94ec3a) und **modell-v8** (Tag auf
     74942dc, «Latest») erstellt; ältere Releases als «ersetzt» markiert.
   - **v8 ist Standard** (modelle/dartvision.onnx und .pt = v8), Standard-

@@ -73,6 +73,23 @@ Auch gelernt: Das Raster der KI schwankt von Bild zu Bild kaum (ca. 0.3 mm).
 Die Abweichung zur Annotation ist also eine gleichbleibende Verschiebung,
 kein Zittern. Mehrbild-Messung (Idee 1) bringt deshalb vermutlich wenig.
 
+## Nachtrag Idee 4 mit Modell v8 (11. Oktober 2026)
+
+Mit dem grossen Modell v8 bringt die Feinanpassung nichts mehr, sie schadet
+sogar leicht. Gemessen an Runde 3 (Durchschnittsscheibe ohne diese Bilder)
+und am Test von vorne:
+
+| | mit Feinanpassung | ohne |
+|---|---|---|
+| Runde 3, v8 mit Mehrfachauswertung: Feld richtig | 129 von 171 | **132 von 171** |
+| Runde 3: Fehler Median | 1.6 mm | **1.5 mm** |
+| Test von vorne, weiss: Feld richtig / Median | 9 von 10 / 0.9 mm | **10 von 10 / 0.7 mm** |
+
+Das Raster von v8 liegt also schon so genau, dass die Feinanpassung es eher
+verschiebt als verbessert. Sie ist deshalb seit v8 ausgeschaltet
+(`detection.refine: false`). Der Code bleibt, falls ein späteres Modell oder
+eine andere Kamera sie wieder braucht.
+
 ## Ergebnis Idee 1: Mehrfachauswertung (10. Oktober 2026)
 
 Der Ausschnitt um die Scheibe wird mehrmals leicht verschoben und vergrössert

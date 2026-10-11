@@ -3,10 +3,10 @@
 Diese Anleitung gilt für Etappe 4. Dafür braucht es das Toledo-301 an der
 Wand, eine Webcam und ein trainiertes Modell (`modelle/dartvision.onnx`).
 
-Alle Befehle werden in PowerShell im Projektordner eingegeben:
+Alle Befehle werden in PowerShell im Ordner `Kamera` eingegeben:
 
 ```powershell
-cd C:\Users\mr_st\Dartwurfmaschine
+cd C:\Users\mr_st\Dartwurfmaschine\Kamera
 ```
 
 ## 0. Vorher: schon mit Handyfotos testen

@@ -4,7 +4,7 @@
 # Datei anlegen, die nur die geänderten Werte enthält, und sie mit
 # `--config meine.yaml` angeben. Fehlende Werte werden dann von hier übernommen.
 #
-# Relative Pfade gelten ab dem Projektordner.
+# Relative Pfade gelten ab dem Ordner Kamera.
 
 board:
   # Durchmesser der Ringe in mm, jeweils von Aussenkante zu Aussenkante.
@@ -38,7 +38,9 @@ detection:
   color_check: true
   # Feinanpassung des Rasters mit der Durchschnittsscheibe (model.template).
   # Fehlt die Vorlage, wird ohne Feinanpassung gemessen.
-  refine: true
+  # Seit Modell v8 aus: Das Raster der KI ist genau genug. In Runde 3 waren
+  # ohne Feinanpassung 132 statt 129 von 171 Feldern richtig (11.10.2026).
+  refine: false
   # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
   min_reference_points: 4
   # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe

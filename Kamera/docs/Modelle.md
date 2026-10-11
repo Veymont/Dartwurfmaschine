@@ -295,6 +295,10 @@ Weiss 72 von 85 (85 %).
 - **Weisse Spitzen werden besser erkannt** als schwarze (85 % gegen 66 %
   richtige Felder). Das passt zu meiner Beobachtung beim Annotieren.
 
+Ohne Feinanpassung des Rasters ist v8 noch etwas besser: 132 statt 129
+richtige Felder, Median 1.5 mm. Die Feinanpassung ist deshalb seit v8
+ausgeschaltet (siehe Verbesserungsplan, Nachtrag Idee 4).
+
 Danach kamen die Bilder ins Training (Ordner `training_links3`, vorher
 `test_runde3`).
 
@@ -397,8 +401,12 @@ Grafikkarte (`backend: torch`). Ohne Grafikkarte gibt es die Einstellungen
 - Testsatz **von links** (die Sicht der Maschine) mit je 20 Würfen pro
   Farbe und einigen leeren Scheiben, für die endgültige Genauigkeitszahl
   (Etappe 5).
-- **v9:** v8 weitertrainiert mit den Bildern der Runde 3
-  (`training_links3`), 30 Epochen, `--geduld 0`. Test mit Runde 4.
+- **v9 (fertig 11.10.2026):** v8 weitertrainiert mit den Bildern der Runde 3
+  (`training_links3`), 30 Epochen, `--geduld 0`, 3.8 Stunden. Von vorne
+  20 von 20 Feldern richtig, Median 1.3 / 1.0 mm (wie v8). DeepDarts ohne
+  Feinanpassung: D1 94.4 %, D2 78.7 % (v8: 94.2 / 79.3 %), also kein
+  Vergessen. Der unabhängige Test von links folgt mit Runde 4, bis dahin
+  bleibt v8 Standard.
 - Runde 4: dabei auch prüfen, ob eine tiefere Schwelle für die Spitze
   (0.01 statt 0.05) mehr richtige Messungen bringt, ohne falsche Treffer auf
   leeren Scheiben.
