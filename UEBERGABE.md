@@ -777,6 +777,8 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     v8 lässt Würfe aus (Pos 1: 25 %, Darts zeigen zur Kamera; Pos 5).
     Schwelle 0.01 statt 0.05 brächte +6 Messungen (5 richtig), an Runde 3
     abgelesen, deshalb erst mit Runde 4 prüfen. Details docs/Modelle.md.
+  - Releases **modell-v7** (Tag auf b94ec3a) und **modell-v8** (Tag auf
+    74942dc, «Latest») erstellt; ältere Releases als «ersetzt» markiert.
   - **v8 ist Standard** (modelle/dartvision.onnx und .pt = v8), Standard-
     konfiguration `backend: torch`, `tta: 5`. `config/prozessor.yaml` für
     ohne Grafikkarte bzw. während eines Trainings (opencv, tta 1).
