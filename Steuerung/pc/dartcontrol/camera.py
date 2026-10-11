@@ -3,21 +3,28 @@
 Das ist die einzige Datei der Steuerung, die dartvision benutzt. Zieht der
 Kamerateil in einen anderen Ordner um, muss nur hier etwas angepasst werden.
 
-Die Kamera-Messung läuft genau wie beim Befehl `messen` des Kamerateils:
-KI-Erkennung, Homographie, Feinanpassung, Farbprüfung. Pro Wurf entstehen
-im Sitzungsordner unter `kamera/` die CSV-Datei des Kamerateils, ein
-Kontrollbild (Raster über dem Kamerabild und Draufsicht) und das
-Originalbild.
+- `Camera`: echte Webcam. Die Messung läuft genau wie beim Befehl `messen`
+  des Kamerateils: KI-Erkennung, Homographie, Feinanpassung, Farbprüfung. Pro
+  Wurf entstehen im Sitzungsordner unter `kamera/` die CSV-Datei des
+  Kamerateils, ein Kontrollbild und das Originalbild.
+- `SimulatedCamera`: gezeichnete Scheibe und simulierte Würfe, für Tests und
+  Vorführungen ohne Maschine.
+
+Beide kennen die Lage der Scheibe im Bild (Homographie). Damit kann das
+Fenster Punkte der Scheibe ins Kamerabild zeichnen (Projektion des erwarteten
+Treffers) und einen Mausklick ins Bild in einen Punkt auf der Scheibe
+umrechnen (Ziel wählen).
 """
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field as dc_field
 from pathlib import Path
 
 import numpy as np
 
-from .config import CameraSettings
+from .config import AimSettings, CameraSettings
 
 
 class CameraError(RuntimeError):
@@ -37,7 +44,39 @@ class ShotResult:
     raw_image: Path | None = None
 
 
-class Camera:
+class _BoardView:
+    """Umrechnung zwischen Scheibe (mm) und Bild (Pixel) über die Homographie."""
+
+    radius_mm: float
+    board_to_image: np.ndarray | None = None
+    _rings = None
+
+    def image_points(self, points_mm) -> np.ndarray | None:
+        """Punkte auf der Scheibe (mm) -> Pixel im Kamerabild. None, solange die Scheibe unbekannt ist."""
+        from dartvision.geometry import apply_homography
+
+        h = self.board_to_image
+        if h is None:
+            return None
+        return apply_homography(h, np.asarray(points_mm, dtype=float).reshape(-1, 2) / self.radius_mm)
+
+    def board_point(self, x_px: float, y_px: float) -> tuple[float, float] | None:
+        """Pixel im Kamerabild -> Punkt auf der Scheibe (mm)."""
+        from dartvision.geometry import apply_homography
+
+        h = self.board_to_image
+        if h is None:
+            return None
+        x, y = apply_homography(np.linalg.inv(h), [(x_px, y_px)])[0]
+        return float(x * self.radius_mm), float(y * self.radius_mm)
+
+    def field_name(self, x_mm: float, y_mm: float) -> str:
+        from dartvision.geometry import score_field
+
+        return score_field(x_mm / self.radius_mm, y_mm / self.radius_mm, self._rings).name
+
+
+class Camera(_BoardView):
     """Webcam und KI-Messung des Kamerateils."""
 
     def __init__(self, settings: CameraSettings, session_dir: Path | None):
@@ -60,8 +99,7 @@ class Camera:
                               "Modellen setzen.")
         self.config = config
         self.radius_mm = config.radius_mm
-        self.target_name = config.target_name
-        self.target_mm = (config.target[0] * config.radius_mm, config.target[1] * config.radius_mm)
+        self._rings = config.rings
         try:
             self.source = create_source(config)
         except RuntimeError as e:
@@ -69,6 +107,8 @@ class Camera:
                               "Programm offen?") from e
         self.session = Session(config, directory=session_dir / "kamera") if session_dir else None
         self._detector = None
+        self._lock = threading.Lock()          # das KI-Modell immer nur von einem Thread benutzen
+        self._refreshing = False
         self.last_frame = None
 
     def load_model(self) -> None:
@@ -84,14 +124,36 @@ class Camera:
             self.last_frame = frame
         return None if frame is None else frame.image
 
-    def dart_in_board(self) -> bool | None:
-        """Steckt im letzten Bild ein Dart? None, wenn die Scheibe nicht erkannt wird."""
+    def _measure(self, frame):
         from dartvision.measure import measure
 
+        self.load_model()
+        with self._lock:
+            m = measure(frame, self._detector, self.config)
+        if m.homography is not None:
+            self.board_to_image = m.homography.board_to_image
+        return m
+
+    def refresh_board_async(self) -> None:
+        """Lage der Scheibe im Hintergrund neu bestimmen (dauert auf dem Prozessor ca. 1 s)."""
+        if self._refreshing or self.last_frame is None:
+            return
+        self._refreshing = True
+        frame = self.last_frame
+
+        def work() -> None:
+            try:
+                self._measure(frame)
+            finally:
+                self._refreshing = False
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def dart_in_board(self) -> bool | None:
+        """Steckt im letzten Bild ein Dart? None, wenn die Scheibe nicht erkannt wird."""
         if self.last_frame is None:
             return None
-        self.load_model()
-        m = measure(self.last_frame, self._detector, self.config)
+        m = self._measure(self.last_frame)
         if m.ok:
             return True
         return None if m.homography is None else False
@@ -99,14 +161,12 @@ class Camera:
     def measure_shot(self) -> ShotResult:
         """Misst den Treffer im letzten Bild und speichert Kontroll- und Originalbild."""
         from dartvision.images import write_image
-        from dartvision.measure import measure
         from dartvision.overlay import control_image
 
         frame = self.last_frame
         if frame is None:
             return ShotResult(False, "Kein Kamerabild.")
-        self.load_model()
-        m = measure(frame, self._detector, self.config)
+        m = self._measure(frame)
         result = ShotResult(m.ok, m.message, warnings=list(m.warnings))
         if m.ok:
             result.x_mm = m.tip_board[0] * self.radius_mm
@@ -125,3 +185,97 @@ class Camera:
 
     def close(self) -> None:
         self.source.close()
+
+
+class SimulatedCamera(_BoardView):
+    """Simulierte Würfe auf einer gezeichneten Scheibe, ohne Maschine und ohne Webcam.
+
+    Die «wahre» Maschine der Simulation ist absichtlich anders als die
+    Physik-Schätzung der Steuerung: Pan dreht andersherum als angenommen,
+    1 Grad bewirkt etwas weniger bzw. mehr als gerechnet, die Achsen sind
+    leicht gekoppelt, Tilt ist leicht gekrümmt, und der erste Schuss landet
+    einige cm neben dem Bull. So sieht man, wie die Steuerung das lernt.
+    Treffer kommen aus der wahren Lage der Achsen im Simulator (inklusive
+    verlorener Schritte).
+    """
+
+    WIDTH, HEIGHT = 1280, 720          # Querformat wie die Webcam, Scheibe rechts neben dem Textfeld
+    SIZE, EXTENT, LEFT = 720, 1.3, 520
+
+    def __init__(self, simulator, aiming: AimSettings, session_dir: Path | None = None,
+                 scatter_mm: float = 12.0, miss_probability: float = 0.1, seed: int | None = None):
+        from dartvision.config import load_config
+        from dartvision.synthetic import render_board_texture
+
+        from .physics import bull_guess
+
+        config = load_config()
+        self.radius_mm = config.radius_mm
+        self._rings = config.rings
+        board, _ = render_board_texture(config.rings, self.SIZE, self.EXTENT)
+        self._texture = np.full((self.HEIGHT, self.WIDTH, 3), 70, np.uint8)
+        self._texture[:, self.LEFT:self.LEFT + self.SIZE] = board
+        c = (self.SIZE - 1) / 2
+        s = c / self.EXTENT
+        self.board_to_image = np.array([[s, 0, c + self.LEFT], [0, -s, c], [0, 0, 1]], dtype=float)
+        self.sim = simulator
+        guess = bull_guess(aiming.distance_m, aiming.bull_height_m, aiming.speed_m_s,
+                           aiming.pan_center_degrees, aiming.tilt_level_degrees)
+        self.true_start = np.array([guess.pan_degrees, guess.tilt_degrees])
+        self.true_a = np.array([[-aiming.pan_sign * 0.95 * guess.side_mm_per_degree, 1.5],
+                                [2.0, 1.08 * guess.height_mm_per_degree]])
+        self.true_c = np.array([25.0, 55.0])
+        self.tilt_curvature = 0.6           # mm pro Grad², Hebel nicht ganz linear
+        self.scatter = scatter_mm
+        self.miss_probability = miss_probability
+        self.rng = np.random.default_rng(seed)
+        self.darts: list[tuple[float, float]] = []
+        self.session_dir = session_dir
+        self.last_frame = None
+
+    def true_mean_hit(self, pan: float, tilt: float) -> np.ndarray:
+        d = np.array([pan, tilt]) - self.true_start
+        return self.true_a @ d + self.true_c + np.array([0.0, self.tilt_curvature * d[1] ** 2])
+
+    def _physical_angles(self) -> tuple[float, float]:
+        pan, tilt = self.sim.axes["Pan"], self.sim.axes["Tilt"]
+        return pan.spec.to_degrees(pan.physical), tilt.spec.to_degrees(tilt.physical)
+
+    def read(self) -> np.ndarray:
+        import cv2 as cv
+
+        img = self._texture.copy()
+        pts = self.image_points(self.darts) if self.darts else []
+        for i, (x, y) in enumerate(pts):
+            last = i == len(pts) - 1
+            cv.circle(img, (round(x), round(y)), 7 if last else 4, (255, 0, 255) if last else (200, 200, 200),
+                      -1, cv.LINE_AA)
+        return img
+
+    def load_model(self) -> None:
+        pass
+
+    def refresh_board_async(self) -> None:
+        pass
+
+    def dart_in_board(self) -> bool:
+        return False                         # in der Simulation ist der Dart immer gezogen
+
+    def measure_shot(self) -> ShotResult:
+        from dartvision.images import write_image
+
+        if self.rng.random() < self.miss_probability:
+            return ShotResult(False, "Scheibe erkannt, aber keine Dartspitze gefunden. (simuliert)")
+        hit = self.true_mean_hit(*self._physical_angles()) + self.rng.normal(0, self.scatter, 2)
+        x, y = float(hit[0]), float(hit[1])
+        if np.hypot(x, y) > 1.25 * self.radius_mm:
+            return ShotResult(False, "Dart nicht auf der Scheibe. (simuliert)")
+        self.darts.append((x, y))
+        result = ShotResult(True, f"Treffer {self.field_name(x, y)} (simuliert)", x, y, self.field_name(x, y))
+        if self.session_dir is not None:
+            result.control_image = self.session_dir / "kamera" / "bilder" / f"wurf_{len(self.darts):03d}.jpg"
+            write_image(result.control_image, self.read())
+        return result
+
+    def close(self) -> None:
+        pass

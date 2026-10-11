@@ -6,11 +6,13 @@ ohne den Gesprächsverlauf weiterarbeiten kann. Wie die Übergabe des
 Kamerateils spricht es vom «Nutzer». README und andere Dokumentation dagegen
 in der Ich-Form des Nutzers.
 
-> **Wichtigster Punkt zuerst:** Plan am 11.10.2026 vom Nutzer **freigegeben**
-> (Abschnitt 4). **S1 ist gebaut** (Verbindung, Simulator, 77 Tests grün,
-> Abschnitt 6), wartet auf den Test des Nutzers am echten Arduino. Die
-> Korrekturrechnung ist erklärt (`docs/Korrekturrechnung.md`), aber **noch
-> nicht entschieden**. Zeitplan sehr knapp (Abschnitt 1).
+> **Wichtigster Punkt zuerst:** Plan freigegeben, **S1–S4 gebaut**
+> (Abschnitt 6): Befehl `maschine` zielt selbst (Referenzschuss aufs Bull,
+> 4 Probeschüsse, Zielen mit Nachstellen B3+), Projektion im Kamerabild,
+> `--simulation` für alles ohne Hardware. 110 Tests grün. **An der echten
+> Maschine noch nicht getestet** (Mechanik ab 11.10. 23 Uhr, erste Schüsse
+> 12.10.). Der Nutzer will möglichst nichts selbst machen. Zeitplan sehr
+> knapp (Abschnitt 1).
 
 ---
 
@@ -335,10 +337,50 @@ Montag, mit Maschine:
   - Ziel kommt vorerst aus der Kamera-Konfiguration (Standard BULL).
   - 96 Tests grün (neu: test_machine, test_sequence, test_station).
   - Am echten Gerät (Webcam + Arduino zusammen) noch nicht getestet.
-- **Nächste Schritte:** Nutzer testet `maschine` (ohne Federspannung). Dann
-  S4: Modell + Probewürfe + Korrektur (Varianten in
-  `docs/Korrekturrechnung.md`), Ziel im Fenster wählbar, Simulation der
-  Korrekturregeln.
+- **Test S2/S3 durch den Nutzer (11.10.2026):** mit `--simulation` (damals:
+  nur Arduino simuliert, echte Webcam) erfolgreich: home, Tasten, Countdown,
+  Auslösen, Messung «S20». Mit echtem Arduino: Absturz beim Schliessen des
+  Fensters mit X (`destroyWindow`), behoben.
+- **Wünsche des Nutzers (11.10.2026):** «Ich will eigentlich nie selbst Pan
+  und Tilt verstellen, das soll die Maschine machen» und «möglichst wenig
+  selbst machen, die KI soll alles machen». Referenzschuss **immer aufs
+  Bull**, keine Taste B. Projektion wie ein «Aimbot» gewünscht (Vor- und
+  Nachteile erklärt: Scheingenauigkeit → Kreis, anfangs grob, Schrittverlust
+  unsichtbar, Lage der Scheibe nicht live).
+- **S4 gebaut (11.10.2026):**
+  - `physics.py`: schiefer Wurf ohne Luftwiderstand → Startwinkel fürs Bull
+    (12.35° über waagrecht bei 10 m/s → Tilt 14.55° ab Klick), 41.4 mm/°
+    seitlich, 41.1 mm/° Höhe.
+  - `model.py` (`AimModel`): Treffer = A·(Winkel − Startwinkel) + c,
+    Ridge-Kleinste-Quadrate mit Physik als Vorgabe
+    (λ = Streuung/prior_sigma), **Pan-Drehrichtung wird aus den Würfen
+    gelernt** (Vorgabe umgedreht, wenn die Daten klar dagegen sprechen),
+    Streuung ab 4 Würfen, Unsicherheit der Vorhersage.
+  - `aiming.py` (`AimController`): Phasen Referenzschuss (Bull) → 4
+    Probeschüsse (Ziele 80/100 mm um das Bull, gezielt mit aktuellem
+    Modell) → Zielen (Bull oder Mausklick). Nachstellen B3+:
+    g = max(1/(n+1), min_gain), n zählt die Kalibrierwürfe mit. Ausreisser
+    (> 4σ und > 40 mm): erstes Mal nicht korrigiert, zweites Mal in Folge
+    g = 1. Ziele ausserhalb der Grenzen werden geklemmt (Hinweis).
+  - `station.py`: macht alles selbst: Referenzfahrt beim Start (falls
+    nötig), zielt nach Start/Referenzfahrt/Messung/Klick, Projektion
+    (Fadenkreuz Ziel, Punkt + Kreis 2σ, frühere Treffer), Mausklick =
+    Ziel, Lage der Scheibe alle 20 s im Hintergrund neu, `modell.json` pro
+    Sitzung. `show=False` und `clock` für Tests ohne Fenster.
+  - `camera.py`: `_BoardView` (Bild ↔ Scheibe), Hintergrund-Erkennung mit
+    Sperre ums Modell, `SimulatedCamera` (gezeichnete Scheibe 1280×720,
+    «wahre» Maschine absichtlich anders: Pan andersrum, Kopplung,
+    Tilt-Krümmung, erster Schuss +25/+55 mm, Streuung, 10 % nicht erkannt).
+  - CLI `maschine`: `--simulation` = alles simuliert, `--sim-arduino` = nur
+    Arduino, `--seed`. Einstellungen in `steuerung.yaml` (Abschnitte
+    `machine`, `aiming`).
+  - 110 Tests grün, darunter ein ganzer simulierter Durchlauf mit 15 Würfen
+    (`test_full_simulation.py`).
+- **Nächste Schritte:** Nutzer testet `maschine --simulation`. Montag
+  12.10.: echte Maschine (Trockentest ohne Feder, dann erste Schüsse).
+  Danach: Streuung messen, min_gain überprüfen, Vergleich der
+  Korrekturregeln als Grafik für die Arbeit (Simulation, noch nicht
+  gebaut).
 
 ## 7. Hinweis für den Elektronik-Chat (Text, den der Nutzer weitergibt)
 

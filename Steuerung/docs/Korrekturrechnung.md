@@ -1,8 +1,9 @@
 # Korrekturrechnung: wie die Maschine aus ihren Würfen lernt
 
-**Stand 11. Oktober 2026: Vorschlag, noch nicht entschieden.** Die Zahlen
-sind gerechnet, nicht gemessen. Sobald ich die Streuung der Maschine kenne,
-entscheide ich und trage hier ein, was gewählt wurde und warum.
+**Stand 11. Oktober 2026:** Umgesetzt ist der Vorschlag A2 + B3+ (Abschnitt
+5). Die Untergrenze g = 0.2 überprüfe ich, sobald die Streuung der echten
+Maschine gemessen ist. Die Zahlen in den Abschnitten 1 bis 4 sind gerechnet,
+nicht gemessen.
 
 ## 1. Das Problem
 
@@ -196,6 +197,52 @@ Die Korrektur entfernt nur den systematischen Fehler. Übrig bleiben:
 - Entscheiden werde ich, wenn ich die Streuung kenne (5 Würfe mit gleicher
   Einstellung, Montag). Vorher vergleiche ich die Varianten in einer
   Simulation mit erfundener Streuung. Die Grafik daraus kann in die Arbeit.
+
+## 5. Umsetzung (11. Oktober 2026)
+
+Mein Wunsch: Die Maschine soll alles selbst machen. Ich lade nur, spanne,
+gebe den Schuss mit der Leertaste frei und ziehe den Dart wieder. So läuft
+es jetzt (`dartcontrol/aiming.py`, `model.py`, `physics.py`):
+
+1. **Startwerte aus der Physik:** Abschusswinkel fürs Bull 12.35° über
+   waagrecht (bei 10 m/s), also Tilt ≈ 14.55° ab Klick, Pan 5.5° (Mitte).
+   A aus der Physik: seitlich 41.4 mm pro Grad, Höhe 41.1 mm pro Grad.
+2. **Referenzschuss** immer aufs Bull. Danach kennt die Maschine b (wo der
+   Dart bei den Startwinkeln landet).
+3. **Vier Probeschüsse** auf Punkte rund ums Bull (80 mm rechts, 100 mm oben,
+   80 mm links, 100 mm unten). Die Maschine zielt dabei schon mit dem
+   jeweils besten Modell, deshalb bleiben die Probeschüsse auf der Scheibe.
+   Nach jedem Schuss rechnet sie A und b neu (kleinste Quadrate).
+4. **Physik als schwache Vorgabe:** Solange es wenige Würfe gibt, könnte die
+   Ausgleichsrechnung A noch nicht bestimmen. Deshalb zieht eine schwache
+   Vorgabe A zu den Physik-Werten hin (Ridge-Regression). Nach einem Wurf
+   ist A also der Physikwert, nach fünf Würfen bestimmen die Messungen.
+5. **Drehrichtung von Pan:** Die Physik weiss nicht, ob Pan nach rechts oder
+   nach links dreht. Das Programm liest es aus den Würfen ab: Wandert der
+   Treffer bei mehr Pan klar in die andere Richtung als angenommen, dreht
+   es das Vorzeichen der Vorgabe um. Ohne das würde die Vorgabe die Schätzung
+   auf die falsche Seite ziehen (in einem Test −33 statt −39 mm pro Grad).
+6. **Zielen und Nachstellen (B3+):** Danach zielt die Maschine aufs Bull oder
+   auf den Punkt, den ich ins Kamerabild klicke. Nach jedem Wurf gilt
+   b ← b + g · Fehler mit g = max(1/n, 0.2). Die Probeschüsse zählen dabei
+   mit, deshalb ist g nach der Kalibrierung gleich 0.2.
+7. **Ausreisser** (mehr als 4 σ, mindestens 40 mm neben der Vorhersage):
+   Beim ersten Mal wird nicht korrigiert, nur gewarnt. Kommt gleich danach
+   wieder einer, hat sich wohl wirklich etwas verändert, und der Fehler wird
+   ganz übernommen.
+8. **Projektion («Aimbot»):** Das Fenster zeichnet ins Kamerabild, wo der
+   Dart im Mittel landen wird, und einen Kreis mit Radius 2 σ. In einer
+   zweidimensionalen Normalverteilung liegen etwa 86 % der Würfe in diesem
+   Kreis. σ ist die Streuung plus die Unsicherheit des Modells: vor dem
+   ersten Schuss gross (Physik geschätzt), danach immer kleiner.
+
+**Beispiel aus der Simulation** (nicht die echte Maschine!): Die simulierte
+Maschine dreht Pan absichtlich andersherum als angenommen, der erste Schuss
+landet 6 cm zu hoch, Streuung 6 mm. Ergebnis: Probeschuss 1 sollte nach
+rechts, flog nach links; ab Probeschuss 3 traf die Maschine ihre Ziele auf
+wenige mm. Gelernt: A = [[−36.0, 1.1], [1.2, 43.4]] mm pro Grad (wahr:
+[[−39.3, 1.5], [2.0, 44.4]]). Die 10 Würfe danach aufs Bull lagen im Mittel
+weniger als 1 mm neben dem Bull, einzeln im Rahmen der Streuung.
 
 ## Quellen
 

@@ -1,0 +1,142 @@
+"""Physik, Modell (kleinste Quadrate) und Zielen/Nachstellen."""
+
+import math
+
+import numpy as np
+import pytest
+
+from dartcontrol.aiming import AimController, AimPhase
+from dartcontrol.config import AimSettings, load_config
+from dartcontrol.model import AimModel, Shot
+from dartcontrol.physics import bull_guess, height_mm_per_degree, launch_angle, side_mm_per_degree
+
+CONFIG = load_config(use_local=False)
+
+
+# --- Physik ---
+
+def test_launch_angle_for_bull():
+    # Rechnung aus der Planung: ca. 12.3 Grad über waagrecht bei 10 m/s
+    assert launch_angle(2.37, 0.23, 10.0) == pytest.approx(12.35, abs=0.05)
+    assert launch_angle(2.37, 0.23, 9.0) == pytest.approx(14.0, abs=0.1)
+    with pytest.raises(ValueError):
+        launch_angle(2.37, 0.23, 3.0)
+
+
+def test_mm_per_degree():
+    assert side_mm_per_degree(2.37) == pytest.approx(41.37, abs=0.05)
+    assert height_mm_per_degree(2.37, 10.0, 12.35) == pytest.approx(41.1, abs=0.2)
+    assert height_mm_per_degree(2.37, 10.0, 8.0) < height_mm_per_degree(2.37, 10.0, 16.5)
+
+
+def test_bull_guess_uses_level_and_center():
+    g = bull_guess(2.37, 0.23, 10.0, 5.5, 2.2)
+    assert g.pan_degrees == 5.5
+    assert g.tilt_degrees == pytest.approx(2.2 + 12.35, abs=0.05)
+
+
+# --- Modell ---
+
+def make_model(prior=((41.0, 0.0), (0.0, 41.0))):
+    return AimModel(np.array(prior), (5.5, 14.5), prior_sigma_a=15.0, scatter_guess_mm=15.0)
+
+
+def test_one_shot_learns_only_offset():
+    m = make_model()
+    m.fit([Shot(5.5, 14.5, 20.0, -30.0)])
+    np.testing.assert_allclose(m.A, [[41, 0], [0, 41]])
+    np.testing.assert_allclose(m.c, [20, -30])
+    assert m.scatter is None
+
+
+def test_fit_recovers_true_machine_without_noise():
+    true_a = np.array([[-39.0, 2.0], [1.5, 44.0]])     # Pan andersrum als die Physik annimmt
+    true_c = np.array([25.0, 55.0])
+    m = make_model()
+    shots = []
+    for dp, dt in [(0, 0), (2, 0), (0, 3), (-2, 0), (0, -3), (1, 1), (-1, -2), (2, 2)]:
+        hit = true_a @ [dp, dt] + true_c
+        shots.append(Shot(5.5 + dp, 14.5 + dt, *hit))
+    m.fit(shots)
+    np.testing.assert_allclose(m.A, true_a, atol=1.5)  # Physik zieht nur noch schwach
+    np.testing.assert_allclose(m.c, true_c, atol=2.0)
+    assert m.scatter is not None and m.scatter < 2.0
+
+
+def test_angles_for_is_inverse_of_predict():
+    m = make_model(((-39.0, 2.0), (1.5, 44.0)))
+    m.c = np.array([10.0, -5.0])
+    pan, tilt = m.angles_for((60.0, -80.0))
+    np.testing.assert_allclose(m.predict(pan, tilt), [60.0, -80.0], atol=1e-9)
+
+
+def test_prediction_uncertainty_shrinks():
+    m = make_model()
+    before = m.prediction_uncertainty
+    m.fit([Shot(5.5, 14.5, 0, 0)])
+    assert m.prediction_uncertainty < before
+
+
+# --- Zielen und Nachstellen ---
+
+def settings(**changes):
+    return AimSettings(**{**CONFIG.aiming.__dict__, **changes})
+
+
+def test_phases_reference_probes_aim():
+    c = AimController(CONFIG)
+    assert c.phase == AimPhase.REFERENCE and c.target[0] == "BULL"
+    c.record(5.5, 14.5, (30.0, 50.0))
+    assert c.phase == AimPhase.PROBE and c.target[1] == (80.0, 0.0)
+    c.record(7.0, 14.5, None)                     # nicht gemessen: gleiche Probe nochmals
+    assert c.probe_index == 0
+    for _ in range(4):
+        c.record(5.5, 14.5, (0.0, 0.0))
+    assert c.phase == AimPhase.AIM and c.target[0] == "BULL"
+
+
+def test_no_probes_goes_straight_to_aiming():
+    c = AimController(CONFIG, settings(probe_targets_mm=()))
+    c.record(5.5, 14.5, (10.0, 10.0))
+    assert c.phase == AimPhase.AIM
+
+
+def test_user_target_used_after_calibration():
+    c = AimController(CONFIG, settings(probe_targets_mm=()))
+    assert "gemerkt" in c.set_user_target("T20", (0.0, 103.0))
+    assert c.target[0] == "BULL"                  # Referenzschuss immer aufs Bull
+    c.record(5.5, 14.5, (0.0, 0.0))
+    assert c.target == ("T20", (0.0, 103.0))
+
+
+def test_gain_is_mean_then_floor():
+    c = AimController(CONFIG, settings(probe_targets_mm=(), min_gain=0.2))
+    c.record(5.5, 14.5, (0.0, 0.0))               # Referenz: n = 1
+    gains = []
+    for _ in range(6):
+        pan, tilt, _ = c.aim()
+        corr = c.record(pan, tilt, tuple(c.model.predict(pan, tilt) + [10.0, 0.0]))
+        gains.append(corr.gain)
+    assert gains == pytest.approx([1 / 2, 1 / 3, 1 / 4, 1 / 5, 0.2, 0.2])
+
+
+def test_outlier_first_skipped_second_accepted():
+    c = AimController(CONFIG, settings(probe_targets_mm=()))
+    c.record(5.5, 14.5, (0.0, 0.0))
+    pan, tilt, _ = c.aim()
+    far = tuple(c.model.predict(pan, tilt) + [120.0, 0.0])
+    first = c.record(pan, tilt, far)
+    assert first.outlier and first.gain == 0.0
+    c_before = c.model.c.copy()
+    second = c.record(pan, tilt, far)
+    assert not second.outlier and second.gain == 1.0
+    assert c.model.c[0] == pytest.approx(c_before[0] + 120.0)
+
+
+def test_unreachable_target_is_clamped():
+    c = AimController(CONFIG, settings(probe_targets_mm=()))
+    c.record(5.5, 14.5, (0.0, 0.0))
+    c.set_user_target("weit weg", (2000.0, 0.0))
+    pan, tilt, note = c.aim()
+    assert pan in (CONFIG.pan.min_degrees, CONFIG.pan.max_degrees)
+    assert "ausserhalb" in note

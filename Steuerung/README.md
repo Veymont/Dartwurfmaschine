@@ -5,11 +5,11 @@ weit der Dart neben dem Ziel gelandet ist, und die Steuerung rechnet daraus aus,
 wie die Motoren der Maschine verstellt werden müssen. Die Motoren steuert ein
 Arduino.
 
-**Stand 11. Oktober 2026:** Plan freigegeben. S1 (Verbindung PC ↔ Arduino,
-am echten Arduino geprüft), S2 (Maschinenfenster mit Handbetrieb und Auslösen
-mit Countdown) und S3 (Messen nach dem Schuss) sind gebaut. Die
-Korrekturrechnung ist als Vorschlag beschrieben, entschieden wird nach dem
-Messen der Streuung.
+**Stand 11. Oktober 2026:** S1 bis S4 sind gebaut. Die Maschine zielt selbst:
+Referenzschuss aufs Bull, vier Probeschüsse, danach Zielen mit Nachstellen
+nach jedem Wurf. Eine Projektion im Kamerabild zeigt, wo der Dart landen
+wird. Mit `--simulation` läuft alles ohne Maschine. An der echten Maschine
+ist es noch nicht getestet (erste Schüsse am 12.10.2026).
 
 ## Die Maschine in Kürze
 
@@ -47,7 +47,7 @@ Steuerung/
    mit Bestätigung und Countdown.
 3. **S3 Wurf messen** (gebaut): Nach dem Schuss misst die Kamera den Treffer, das
    Programm schreibt alles in ein Protokoll.
-4. **S4 Rechnung:** Modell aus Probewürfen, Nachstellen nach jedem Wurf
+4. **S4 Rechnung** (gebaut): Startwerte aus der Physik, Modell aus Probewürfen, Nachstellen nach jedem Wurf, Projektion
    ([Korrekturrechnung](docs/Korrekturrechnung.md)).
 5. An der Maschine: Trockentest, erster Schuss, Streuung messen, Probewürfe,
    Zielen auf verschiedene Felder.

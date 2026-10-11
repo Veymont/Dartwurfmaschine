@@ -64,6 +64,24 @@ class JogSettings:
 
 
 @dataclass(frozen=True)
+class AimSettings:
+    """Zielen und Nachstellen (Abschnitte machine und aiming in steuerung.yaml)."""
+    distance_m: float = 2.37
+    bull_height_m: float = 0.23
+    speed_m_s: float = 10.0
+    pan_center_degrees: float = 5.5
+    tilt_level_degrees: float = 2.2
+    pan_sign: int = 1                     # +1: Pan + verschiebt den Treffer nach rechts (Annahme)
+    probe_targets_mm: tuple = ((80.0, 0.0), (0.0, 100.0), (-80.0, 0.0), (0.0, -100.0))
+    prior_sigma_a: float = 15.0
+    scatter_guess_mm: float = 15.0
+    start_uncertainty_mm: float = 60.0
+    min_gain: float = 0.2
+    outlier_sigma: float = 4.0
+    outlier_min_mm: float = 40.0
+
+
+@dataclass(frozen=True)
 class ControlConfig:
     port: str | None          # None = automatisch suchen
     baudrate: int
@@ -72,6 +90,7 @@ class ControlConfig:
     camera: CameraSettings = CameraSettings(None, None, 1.5, True)
     countdown_seconds: float = 3.0
     jog: JogSettings = JogSettings(0.225, 0.1, 1.0, 1.0)
+    aiming: AimSettings = AimSettings()
 
     @property
     def axes(self) -> dict[str, AxisSpec]:
@@ -123,4 +142,23 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
         countdown_seconds=float(raw["fire"]["countdown_seconds"]),
         jog=JogSettings(float(jog["pan_fine"]), float(jog["tilt_fine"]),
                         float(jog["pan_coarse"]), float(jog["tilt_coarse"])),
+        aiming=_aiming(raw["machine"], raw["aiming"]),
+    )
+
+
+def _aiming(machine: dict, aiming: dict) -> AimSettings:
+    return AimSettings(
+        distance_m=float(machine["distance_m"]),
+        bull_height_m=float(machine["bull_height_above_launch_m"]),
+        speed_m_s=float(machine["launch_speed_m_s"]),
+        pan_center_degrees=float(machine["pan_center_degrees"]),
+        tilt_level_degrees=float(machine["tilt_level_degrees"]),
+        pan_sign=1 if int(machine["pan_sign"]) >= 0 else -1,
+        probe_targets_mm=tuple((float(x), float(y)) for x, y in aiming["probe_targets_mm"] or []),
+        prior_sigma_a=float(aiming["prior_sigma_mm_per_degree"]),
+        scatter_guess_mm=float(aiming["scatter_guess_mm"]),
+        start_uncertainty_mm=float(aiming["start_uncertainty_mm"]),
+        min_gain=float(aiming["min_gain"]),
+        outlier_sigma=float(aiming["outlier_sigma"]),
+        outlier_min_mm=float(aiming["outlier_min_mm"]),
     )

@@ -1,0 +1,159 @@
+"""Zielen und Nachstellen: was die Maschine selbst entscheidet.
+
+Ablauf (Wunsch: die Maschine macht alles selbst, ich lade nur und gebe frei):
+
+1. **Referenzschuss** immer aufs Bull, mit den Startwerten aus der Physik.
+2. **Probeschüsse:** Die Maschine zielt nacheinander auf Punkte rund um das
+   Bull (rechts, oben, links, unten). Nach jedem Schuss rechnet sie das
+   Modell neu (kleinste Quadrate). So lernt sie, wie viele mm ein Grad
+   ausmacht und in welche Richtung Pan dreht.
+3. **Zielen:** Ziel ist das Bull oder der Punkt, den ich ins Kamerabild
+   klicke. Nach jedem Wurf wird nachgestellt (Variante B3+ aus
+   docs/Korrekturrechnung.md): c ← c + g · Fehler mit g = max(1/n, g_min).
+
+Ausreisser (Fehler viel grösser als die Streuung) werden nicht blind
+übernommen: Beim ersten Mal wird nicht korrigiert und gewarnt. Kommt gleich
+danach wieder ein Ausreisser, hat sich wohl wirklich etwas verändert, und
+er wird übernommen.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from enum import Enum
+
+import numpy as np
+
+from .config import AimSettings, ControlConfig
+from .model import AimModel, Shot
+from .physics import PhysicsGuess, bull_guess
+
+
+class AimPhase(Enum):
+    REFERENCE = "Referenzschuss"
+    PROBE = "Probeschuss"
+    AIM = "Zielen"
+
+
+@dataclass
+class Correction:
+    """Was nach einem Wurf gelernt wurde (für Anzeige und Protokoll)."""
+    text: str
+    phase: str
+    predicted: tuple[float, float] | None = None
+    error: tuple[float, float] | None = None
+    gain: float | None = None
+    outlier: bool = False
+
+
+def build_model(settings: AimSettings) -> tuple[AimModel, PhysicsGuess]:
+    guess = bull_guess(settings.distance_m, settings.bull_height_m, settings.speed_m_s,
+                       settings.pan_center_degrees, settings.tilt_level_degrees)
+    a_prior = np.array([[settings.pan_sign * guess.side_mm_per_degree, 0.0],
+                        [0.0, guess.height_mm_per_degree]])
+    model = AimModel(a_prior, (guess.pan_degrees, guess.tilt_degrees), settings.prior_sigma_a,
+                     settings.scatter_guess_mm, settings.start_uncertainty_mm)
+    return model, guess
+
+
+class AimController:
+    BULL = ("BULL", (0.0, 0.0))
+
+    def __init__(self, config: ControlConfig, settings: AimSettings | None = None):
+        self.config = config
+        self.settings = settings = settings or config.aiming
+        self.model, self.guess = build_model(settings)
+        self.phase = AimPhase.REFERENCE
+        self.probe_index = 0
+        self.user_target = self.BULL
+        self.calibration_shots: list[Shot] = []
+        self.all_shots: list[tuple[Shot, bool]] = []    # (Wurf, als Ausreisser verworfen)
+        self._last_outlier = False
+
+    # --- Ziel ---
+
+    @property
+    def target(self) -> tuple[str, tuple[float, float]]:
+        if self.phase == AimPhase.REFERENCE:
+            return self.BULL
+        if self.phase == AimPhase.PROBE:
+            x, y = self.settings.probe_targets_mm[self.probe_index]
+            return f"Probe {self.probe_index + 1}", (x, y)
+        return self.user_target
+
+    def phase_text(self) -> str:
+        if self.phase == AimPhase.PROBE:
+            return f"Probeschuss {self.probe_index + 1} von {len(self.settings.probe_targets_mm)}"
+        if self.phase == AimPhase.REFERENCE:
+            return "Referenzschuss aufs Bull (Startwerte aus der Physik)"
+        return "Zielen"
+
+    def set_user_target(self, name: str, xy_mm: tuple[float, float]) -> str:
+        self.user_target = (name, (float(xy_mm[0]), float(xy_mm[1])))
+        if self.phase != AimPhase.AIM:
+            return f"Ziel {name} gemerkt, gilt nach der Kalibrierung."
+        return f"Neues Ziel: {name}"
+
+    def aim(self) -> tuple[float, float, str | None]:
+        """Winkel für das aktuelle Ziel, auf die Grenzen beschränkt (mit Hinweis)."""
+        pan, tilt = self.model.angles_for(self.target[1])
+        pan_spec, tilt_spec = self.config.pan, self.config.tilt
+        clamped_pan = min(max(pan, pan_spec.min_degrees), pan_spec.max_degrees)
+        clamped_tilt = min(max(tilt, tilt_spec.min_degrees), tilt_spec.max_degrees)
+        note = None
+        if (clamped_pan, clamped_tilt) != (pan, tilt):
+            note = (f"Ziel {self.target[0]} liegt ausserhalb der Grenzen "
+                    f"(Pan {pan:.2f}, Tilt {tilt:.2f} Grad), fahre bis zur Grenze.")
+        return clamped_pan, clamped_tilt, note
+
+    # --- nach einem Wurf ---
+
+    def record(self, pan: float, tilt: float, hit_mm: tuple[float, float] | None) -> Correction:
+        """Lernt aus einem Wurf. hit_mm None = keine Messung (keine Korrektur)."""
+        phase = self.phase_text()
+        predicted = tuple(float(v) for v in self.model.predict(pan, tilt))
+        if hit_mm is None:
+            return Correction("Keine Messung, deshalb keine Korrektur. Gleiches Ziel nochmals.", phase,
+                              predicted)
+        shot = Shot(pan, tilt, float(hit_mm[0]), float(hit_mm[1]))
+        error = (shot.x - predicted[0], shot.y - predicted[1])
+        if self.phase in (AimPhase.REFERENCE, AimPhase.PROBE):
+            self.calibration_shots.append(shot)
+            self.all_shots.append((shot, False))
+            self.model.fit(self.calibration_shots)
+            text = self._advance_calibration()
+            return Correction(text, phase, predicted, error)
+
+        # Zielen: nachstellen mit g = max(1/n, g_min)
+        distance = math.hypot(*error)
+        limit = max(self.settings.outlier_sigma * self.model.sigma, self.settings.outlier_min_mm)
+        if distance > limit and not self._last_outlier:
+            self._last_outlier = True
+            self.all_shots.append((shot, True))
+            return Correction(f"Ausreisser: {distance:.0f} mm neben der Vorhersage (Grenze {limit:.0f} mm). "
+                              "Nicht korrigiert. Wenn das wieder passiert, hat sich die Maschine "
+                              "wohl verstellt (Referenzfahrt mit H).", phase, predicted, error, 0.0, True)
+        gain = max(1.0 / (self.model.n_offset + 1), self.settings.min_gain)
+        if distance > limit:     # zweiter Ausreisser in Folge: echte Veränderung, voll übernehmen
+            gain = 1.0
+        self._last_outlier = False
+        self.model.update_offset(error, gain)
+        self.all_shots.append((shot, False))
+        return Correction(f"Nachgestellt um {gain:.0%} des Fehlers ({error[0]:+.1f} / {error[1]:+.1f} mm).",
+                          phase, predicted, error, gain)
+
+    def _advance_calibration(self) -> str:
+        if self.phase == AimPhase.REFERENCE:
+            text = "Referenzschuss gemessen, Modell angepasst."
+            if self.settings.probe_targets_mm:
+                self.phase = AimPhase.PROBE
+                self.probe_index = 0
+            else:
+                self.phase = AimPhase.AIM
+            return text
+        self.probe_index += 1
+        if self.probe_index >= len(self.settings.probe_targets_mm):
+            self.phase = AimPhase.AIM
+            return "Kalibrierung fertig: " + self.model.summary()
+        return "Probeschuss gemessen, Modell neu gerechnet."

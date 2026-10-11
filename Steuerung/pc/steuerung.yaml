@@ -50,7 +50,35 @@ camera:
 fire:
   countdown_seconds: 3
 
-# Handbetrieb: Schrittweite der Tasten in Grad
+# Maschine und Wurf: daraus rechnet die Physik die Startwerte (physics.py)
+machine:
+  distance_m: 2.37                  # Abschusspunkt bis Scheibenfläche
+  bull_height_above_launch_m: 0.23  # Bull 1.73 m, Abschuss ca. 1.50 m
+  launch_speed_m_s: 10.0            # gerechnet, nicht gemessen
+  pan_center_degrees: 5.5           # Pan, bei dem die Maschine gerade auf die Scheibe zeigt (CAD-Schätzung)
+  tilt_level_degrees: 2.2           # Tilt waagrecht (CAD-Schätzung)
+  # +1: Pan + verschiebt den Treffer nach rechts, -1: nach links. Noch nicht
+  # geprüft; die Probeschüsse finden die richtige Richtung selbst heraus.
+  pan_sign: 1
+
+# Zielen und Nachstellen (docs/Korrekturrechnung.md)
+aiming:
+  # Probeschüsse nach dem Referenzschuss: Zielpunkte in mm relativ zur
+  # Bullmitte (rechts, oben, links, unten). [] = keine Probeschüsse.
+  probe_targets_mm: [[80, 0], [0, 100], [-80, 0], [0, -100]]
+  # Wie stark die Physik-Werte (ca. 41 mm pro Grad) gelten, solange es wenige
+  # Würfe gibt: erwartete Abweichung der wahren Werte in mm pro Grad.
+  prior_sigma_mm_per_degree: 15
+  scatter_guess_mm: 15              # Streuung der Maschine, solange noch nicht gemessen
+  start_uncertainty_mm: 60          # Unsicherheit der Physik-Schätzung vor dem ersten Schuss
+  # Nachstellen nach jedem Wurf (Variante B3+): Anteil g = max(1/n, min_gain)
+  min_gain: 0.2
+  # Ausreisser: Fehler grösser als outlier_sigma x Streuung (mindestens
+  # outlier_min_mm) wird beim ersten Mal nicht korrigiert.
+  outlier_sigma: 4
+  outlier_min_mm: 40
+
+# Handbetrieb (nur Notbehelf): Schrittweite der Tasten in Grad
 jog:
   pan_fine: 0.225       # Pfeiltasten links/rechts: 1 Mikroschritt
   tilt_fine: 0.1        # Pfeiltasten hoch/runter (ca. 4 mm auf der Scheibe)

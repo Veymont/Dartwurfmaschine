@@ -6,8 +6,8 @@ Bisher vorhanden:
   ports       zeigt die seriellen Anschlüsse (COM-Ports) und markiert den Arduino
   verbinden   verbindet mit dem Arduino und fragt den Status ab (fährt nichts)
   konsole     Befehle von Hand schicken wie im seriellen Monitor, mit Protokoll
-  maschine    Fenster mit Kamerabild: Handbetrieb, Auslösen mit Countdown,
-              Messen nach dem Schuss, Protokoll der Würfe
+  maschine    Fenster mit Kamerabild: zielt selbst, Auslösen mit Countdown,
+              misst nach dem Schuss, lernt und stellt nach (--simulation: alles simuliert)
 
 Mit --simulation antwortet statt des Arduino ein Simulator (ohne Maschine).
 """
@@ -34,13 +34,13 @@ def _print_line(line: str) -> None:
     print(f"  Arduino: {line}")
 
 
-def _add_common_args(parser: argparse.ArgumentParser) -> None:
+def _add_common_args(parser: argparse.ArgumentParser,
+                     simulation_help: str = "Simulator statt Arduino (ohne Maschine)") -> None:
     parser.add_argument("--config", metavar="DATEI",
                         help="eigene Konfigurationsdatei, ergänzt bzw. überschreibt steuerung.yaml")
     parser.add_argument("--port", metavar="COM",
                         help="COM-Port des Arduino, z. B. COM3 (sonst automatisch)")
-    parser.add_argument("--simulation", action="store_true",
-                        help="Simulator statt Arduino (ohne Maschine)")
+    parser.add_argument("--simulation", action="store_true", help=simulation_help)
 
 
 def _connect(args: argparse.Namespace, name: str, session_dir: Path | None = None) -> tuple[ArduinoLink, Path]:
@@ -155,9 +155,11 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     from .throwlog import ThrowLog
 
     config = load_config(args.config)
-    session_dir = _session_dir("maschine")
+    session_dir = _session_dir("maschine_simulation" if args.simulation else "maschine")
+    full_simulation = args.simulation          # Arduino und Würfe simuliert
+    args.simulation = args.simulation or args.sim_arduino
     camera = None
-    if not args.ohne_kamera:
+    if not args.ohne_kamera and not full_simulation:
         try:
             print("Starte die Kamera ...")
             camera = Camera(config.camera, session_dir)
@@ -176,6 +178,11 @@ def cmd_maschine(args: argparse.Namespace) -> int:
         if camera is not None:
             camera.close()
         return 1
+    if full_simulation:
+        from .camera import SimulatedCamera
+
+        camera = SimulatedCamera(link.simulator, config.aiming, session_dir, seed=args.seed)
+        print("Simulation: Arduino und Würfe sind simuliert (gezeichnete Scheibe).")
     machine = Machine(link, config)
     machine.start()
     try:
@@ -203,9 +210,12 @@ def main(argv: list[str] | None = None) -> int:
     _add_common_args(p)
     p.set_defaults(func=cmd_konsole)
 
-    p = sub.add_parser("maschine", help="Fenster: Handbetrieb, Auslösen, Messen")
-    _add_common_args(p)
+    p = sub.add_parser("maschine", help="Fenster: selbst zielen, auslösen, messen, nachstellen")
+    _add_common_args(p, "alles simuliert: Arduino und Würfe auf einer gezeichneten Scheibe")
+    p.add_argument("--sim-arduino", action="store_true",
+                   help="nur den Arduino simulieren, echte Kamera")
     p.add_argument("--ohne-kamera", action="store_true", help="ohne Webcam und KI (nur Maschine)")
+    p.add_argument("--seed", type=int, default=None, help="Zufallszahl der Simulation (wiederholbar)")
     p.set_defaults(func=cmd_maschine)
 
     args = parser.parse_args(argv)

@@ -290,6 +290,7 @@ def connect(config: ControlConfig, port: str | None = None, simulation: bool = F
         serial_port = open_serial(name, config.baudrate)
     link = ArduinoLink(serial_port, config.axes, SerialLog(log_path), on_line)
     link.port_name = name
+    link.simulator = serial_port if simulation else None   # für simulierte Würfe
     startup = link.drain(startup_wait)
     link.restarted = any(line.startswith(protocol.BANNER) for line in startup)
     return link

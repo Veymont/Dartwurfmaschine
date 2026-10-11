@@ -19,6 +19,7 @@ COLUMNS = [
     "wurf", "zeit", "pan_grad", "pan_schritte", "tilt_grad", "tilt_schritte",
     "status", "feld", "x_mm", "y_mm", "ziel", "ziel_x_mm", "ziel_y_mm",
     "abweichung_x_mm", "abweichung_y_mm", "warnung_vor_wurf", "hinweise", "kontrollbild",
+    "phase", "vorhersage_x_mm", "vorhersage_y_mm", "korrektur_anteil", "ausreisser", "korrektur",
 ]
 
 
@@ -39,6 +40,11 @@ class ThrowRow:
     warning_before: str = ""
     notes: str = ""
     control_image: str = ""
+    phase: str = ""
+    predicted_mm: tuple[float, float] | None = None
+    gain: float | None = None
+    outlier: bool = False
+    correction: str = ""
 
     @property
     def deviation_mm(self) -> tuple[float, float] | None:
@@ -71,6 +77,9 @@ class ThrowLog:
             _fmt(row.x_mm, 1), _fmt(row.y_mm, 1), row.target_name, _fmt(target[0], 1), _fmt(target[1], 1),
             _fmt(dev[0] if dev else None, 1), _fmt(dev[1] if dev else None, 1),
             row.warning_before, row.notes, row.control_image,
+            row.phase, _fmt(row.predicted_mm[0] if row.predicted_mm else None, 1),
+            _fmt(row.predicted_mm[1] if row.predicted_mm else None, 1), _fmt(row.gain, 3),
+            "ja" if row.outlier else "", row.correction,
         ]
         with self.path.open("a", newline="", encoding="utf-8") as f:   # BOM nur am Dateianfang
             csv.writer(f, delimiter=";").writerow(values)
