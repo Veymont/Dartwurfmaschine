@@ -1,10 +1,10 @@
 {
-  "zeit": "2026-10-11T18:35:27",
+  "zeit": "2026-10-11T19:09:09",
   "modus": "simulation",
   "beschreibung": "SIMULATION: Arduino und Würfe vom Computer simuliert, keine echten Würfe",
-  "befehl": "python -m dartcontrol simulation",
+  "befehl": "python -m dartcontrol simulation --nicht-oeffnen",
   "programm": {
-    "commit": "aba7c43",
+    "commit": "7fbd11d",
     "branch": "claude/dartwurfmaschine-steuerung-ff77c6",
     "ungespeicherte_aenderungen": false
   },

@@ -1,19 +1,19 @@
-# Ergebnisse der Sitzung 2026-10-11_18-35-27_simulation
+# Ergebnisse der Sitzung 2026-10-11_19-09-09_simulation
 
 > **SIMULATION, keine echten Würfe.** Arduino und Würfe hat der Computer simuliert. Die
 > simulierte Maschine ist absichtlich anders eingestellt als die Physik-Schätzung der
 > Steuerung (siehe unten), damit man sieht, wie die Steuerung lernt. Die Zahlen zeigen
 > also, ob die Rechnung funktioniert, nicht wie genau die echte Maschine ist.
 
-- **Aufgenommen:** 2026-10-11T18:35:27
-- **Programmversion:** Commit `aba7c43` (Branch `claude/dartwurfmaschine-steuerung-ff77c6`)
-- **Befehl:** `python -m dartcontrol simulation`
+- **Aufgenommen:** 2026-10-11T19:09:09
+- **Programmversion:** Commit `7fbd11d` (Branch `claude/dartwurfmaschine-steuerung-ff77c6`)
+- **Befehl:** `python -m dartcontrol simulation --nicht-oeffnen`
 - **Einstellungen:** Streuung angenommen 15.0 mm, Nachstellen mit g = max(1/n, 0.2), Probeziele [[80.0, 0.0], [0.0, 100.0], [-80.0, 0.0], [0.0, -100.0]], Startwerte aus der Physik mit 10.0 m/s und 2.37 m
 - **Simulierte Maschine:** A = [[-39.3, 1.5], [2.0, 44.43]] mm/Grad, erster Schuss [25.0, 55.0] mm neben dem Bull, Streuung σ = 10.0 mm pro Richtung, Tilt-Krümmung 0.6 mm/Grad², 8% der Würfe «nicht erkannt», Zufallszahl (Seed) 7
 
 ## Kennzahlen
 
-- Sitzung: 2026-10-11_18-35-27_simulation
+- Sitzung: 2026-10-11_19-09-09_simulation
 - Würfe: 30, gemessen: 28, nicht erkannt: 2
 - Pan seitlich: Physik -41.4, gelernt -43.5 mm/Grad
 - Tilt Höhe: Physik +41.1, gelernt +42.6 mm/Grad
@@ -41,8 +41,8 @@
 
 ## Wieder erzeugen
 
-Die Rohdaten der Sitzung (auch alle Kamerabilder) liegen auf dem PC unter `Steuerung/sitzungen/2026-10-11_18-35-27_simulation/`. Die Grafiken entstehen neu mit
+Die Rohdaten der Sitzung (auch alle Kamerabilder) liegen auf dem PC unter `Steuerung/sitzungen/2026-10-11_19-09-09_simulation/`. Die Grafiken entstehen neu mit
 
 ```powershell
-.\steuerung.cmd auswertung sitzungen\2026-10-11_18-35-27_simulation
+.\steuerung.cmd auswertung sitzungen\2026-10-11_19-09-09_simulation
 ```

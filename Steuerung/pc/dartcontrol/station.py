@@ -576,7 +576,7 @@ class Station:
         # Diagnose: entzerrte Scheibe mit Sicherheiten
         diag = getattr(self.camera, "diagnosis", None) if self.camera is not None else None
         if section("Diagnose · entzerrte Scheibe"):
-            size = min(w, int(L.height * 0.38))
+            size = min(w, int(L.height * 0.36))
             y += db.draw_diagnosis(canvas, text, x + (w - size) // 2, y, size, diag, L.unit) + L.px(8)
             if diag is not None and diag.top_image is not None:
                 probs = "  ·  ".join(f"{name} {p:.2f}" for name, p in diag.field_probabilities[:3]) or "–"

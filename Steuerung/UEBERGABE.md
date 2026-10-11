@@ -7,12 +7,13 @@ Kamerateils spricht es vom «Nutzer». README und andere Dokumentation dagegen
 in der Ich-Form des Nutzers.
 
 > **Wichtigster Punkt zuerst:** Plan freigegeben, **S1–S4 gebaut**
-> (Abschnitt 6): Befehl `maschine` zielt selbst (Referenzschuss aufs Bull,
-> 4 Probeschüsse, Zielen mit Nachstellen B3+), Projektion im Kamerabild,
-> `--simulation` für alles ohne Hardware. 110 Tests grün. **An der echten
+> (Abschnitt 6) und alle Extras ausser dem Spielmodus (Abschnitte 6, 8, 9):
+> Befehl `maschine` zielt selbst (Referenzschuss aufs Bull, 4 Probeschüsse,
+> Zielen mit Nachstellen B3+), Projektion und Diagnose im Fenster,
+> `--simulation` für alles ohne Hardware. 140 Tests grün. **An der echten
 > Maschine noch nicht getestet** (Mechanik ab 11.10. 23 Uhr, erste Schüsse
 > 12.10.). Der Nutzer will möglichst nichts selbst machen. Zeitplan sehr
-> knapp (Abschnitt 1).
+> knapp (Abschnitt 1). Neuester Stand: Abschnitt 9.
 
 ---
 
@@ -510,6 +511,7 @@ Montag, mit Maschine:
   - Ergebnisse neu erzeugt mit sauberem Commit `aba7c43`:
     `ergebnisse/trichterexperiment/` und `ergebnisse/2026-10-11_18-35-27_simulation/`
     (Seed 7, 30 Würfe, Streuungstest 8). Erste Version aussortiert.
+    (Später ersetzt durch `2026-10-11_19-09-09_simulation`, siehe Abschnitt 9.)
   - 134 Tests grün (`.\steuerung.cmd tests`).
 - **An den Kamera-Chat (über den Nutzer):** correction.py/arduino.py im
   Kamerateil werden nicht gebraucht; Bitte um CI-Job für `Steuerung/pc`;
@@ -521,3 +523,66 @@ Montag, mit Maschine:
   eintragen (lernt das Programm aber auch selbst). Danach Extra:
   Spielmodus 501 mit echten Regeln, dann Zufallsstart.
 - Merge nach `main`: noch nicht (Nutzer fragen, Tests grün).
+
+## 9. Stand 11.10.2026 ca. 19:30: Fenster neu, Diagnose, Abgleich mit main
+
+- **Rückmeldung des Nutzers:** Fenster «viel besser», aber Zeichnungen zu
+  «kindlich», soll «sehr professionell und effektiv» sein; am Anfang lief der
+  Titel aus dem Bildschirm; die Flugbahn ändert sich kaum → stattdessen ein
+  zweites Bild: die **entzerrte Scheibe von vorne** mit Referenzpunkten, Dart
+  und **Wahrscheinlichkeiten als Dezimalzahlen**, damit man sieht, woran es
+  liegt, wenn etwas falsch ist. `auswertung` «nicht ganz geklappt zu starten»
+  (lief, schrieb aber still in `ergebnisse/`).
+- **Mit main abgeglichen** (Merge `e1a503e`, ohne Konflikte): CI-Job
+  «Steuerung» (nur wenn `Steuerung/pc` existiert), `Kamera/aussortiert`
+  (correction.py, arduino.py), Schnittstellen-Test
+  `Kamera/tests/test_schnittstelle.py`.
+- **Gebaut:**
+  - `dashboard.py` neu: Farben als ruhige dunkle Palette (BG/PANEL/LINE/
+    TEXT/MUTED/DIM, ACCENT blau, OK grün, WARN bernstein, DANGER rot), Schrift
+    Segoe UI über **Pillow** (`Text` sammelt, `flush` zeichnet; ohne Pillow
+    OpenCV-Schrift), `fit`/`wrap` kürzen bzw. umbrechen (nichts läuft über den
+    Rand), `Layout` (Kopfzeile 64, Fusszeile 40, Seitenleiste 28 %, Massstab
+    `unit` = Höhe/1080, mindestens 0.75), `card` (Hinweiskarte mit
+    Farbbalken), `countdown` (Ring + Zahl + Warnung in einer Karte),
+    `marker`/`crosshair`/`dashed_polyline` mit dunklem Rand (`HALO`), `tag`
+    (Text auf dunklem Kästchen), `draw_diagnosis`, `ThrowStats.rows`.
+    Entfernt: `draw_trajectory`, `banner`, `put`.
+  - `camera.py`: `Diagnosis` + `_diagnosis_from` (warpPerspective mit
+    `image_to_board`, je Referenzpunkt der sicherste Keypoint mit Status aus
+    `homography.inliers/outliers`, bis 4 Spitzen, `rms_error` in mm,
+    Feld-Wahrscheinlichkeiten). Fehler darin schalten nur die Ansicht ab.
+    Vor dem ersten Wurf zeigt sie die letzte Scheibenerkennung, danach den
+    letzten Wurf. Simulierte Kamera liefert eine passende Diagnose.
+  - `station.py`: Zeichenteil neu (Kopfzeile mit `aim.phase_title()` /
+    `phase_detail()`, Zustandspunkt, Lautsprecher; Seitenleiste: Diagnose,
+    Letzter Wurf (`last_rows`/`last_notes`), Statistik, Maschine, Meldungen;
+    Tasten unten als Tastenkappen `KEYS`). Meldungen mit echten Umlauten.
+  - `machine.py`: schickt den Winkel des Zielschritts genau
+    (`to_degrees(reachable_steps(...))`). Vorher rundete der Arduino den mit
+    4 Stellen gesendeten Wert manchmal auf den Nachbarschritt → fälschlich
+    «Sollwert nicht erreicht». Test `test_target_between_steps_is_reached`.
+  - `cli.py`: `auswertung`, `simulation`, `trichter` öffnen den
+    Ergebnisordner (`os.startfile`, `--nicht-oeffnen`). Nach einer **echten**
+    `maschine`-Sitzung entsteht die Auswertung automatisch.
+  - Pillow 12.3.0 in `steuerung.cmd` fest (kam schon mit matplotlib),
+    dokumentiert in Einrichtung (Protokoll) und Quellen (MIT-CMU), dazu
+    Segoe UI (Windows-Schrift, nur benutzt).
+  - Getestet mit echten Kamerabildern (Sitzung 18-40-55, v8/DirectML): alle
+    9 Referenzpunkte 0.94, Spitze 0.92, Raster passt.
+  - Ergebnisse: neue Beispiel-Simulation
+    `ergebnisse/2026-10-11_19-09-09_simulation/` (Commit `7fbd11d`, Seed 7);
+    die alte (`18-35-27`, altes Fenster) und die Demo des Nutzers mit
+    `--sim-arduino` (`18-40-55`) liegen in `Steuerung/aussortiert/`
+    (gitignored, nichts gelöscht).
+  - 140 Tests grün (`.\steuerung.cmd tests`).
+- **An den Kamera-Chat (über den Nutzer):** Die Diagnose benutzt zusätzlich
+  `Measurement.detection` (`.keypoints` mit `name/x/y/confidence`,
+  `.tips(min_confidence)`), `geometry.REFERENCE_POINTS`,
+  `HomographyResult.image_to_board/board_to_image/inliers/outliers/rms_error`,
+  `config.rings` (`.boundaries()`, `.bull_outer`), `config.radius_mm`,
+  `config.model.path/.template`. Bitte in die Schnittstellenliste und
+  `test_schnittstelle.py` aufnehmen.
+- **Nächste Schritte:** unverändert (Abschnitt 8): Montag Sketch hochladen,
+  `verbinden`, Trockentest, Streuungstest, Zielen. Danach Extra Spielmodus.
+  Merge nach `main` erst nach Rückfrage beim Nutzer.

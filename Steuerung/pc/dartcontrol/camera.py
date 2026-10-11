@@ -69,7 +69,18 @@ DIAG_SIZE, DIAG_EXTENT = 480, 1.3
 
 
 def _diagnosis_from(image: np.ndarray, m, config, camera_shift_mm: float | None = None) -> Diagnosis:
-    """Diagnose aus einer Messung des Kamerateils (Bild, Erkennung, Homographie)."""
+    """Diagnose aus einer Messung des Kamerateils (Bild, Erkennung, Homographie).
+
+    Die Diagnose ist nur Anzeige: Geht hier etwas schief (z. B. weil der
+    Kamerateil etwas umbenannt hat), fehlt nur das Bild, die Messung läuft weiter.
+    """
+    try:
+        return _build_diagnosis(image, m, config, camera_shift_mm)
+    except Exception as e:  # noqa: BLE001
+        return Diagnosis(None, message=f"Diagnose nicht möglich ({type(e).__name__}: {e})")
+
+
+def _build_diagnosis(image: np.ndarray, m, config, camera_shift_mm: float | None) -> Diagnosis:
     import cv2 as cv
     from dartvision.geometry import REFERENCE_POINTS, apply_homography
 

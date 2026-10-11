@@ -1,4 +1,4 @@
-Sitzung: 2026-10-11_18-35-27_simulation
+Sitzung: 2026-10-11_19-09-09_simulation
 Würfe: 30, gemessen: 28, nicht erkannt: 2
 Pan seitlich: Physik -41.4, gelernt -43.5 mm/Grad
 Tilt Höhe: Physik +41.1, gelernt +42.6 mm/Grad
