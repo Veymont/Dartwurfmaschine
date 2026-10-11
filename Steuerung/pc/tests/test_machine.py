@@ -84,3 +84,38 @@ def test_emergency_stop_clears_targets(machine):
     machine.emergency_stop()
     assert "x" in machine.sim.commands
     assert all(s.target is None for s in machine.axes.values())
+
+
+def test_jog_to_lower_pan_limit_does_not_loop(machine):
+    # Pan 1.0 Grad = 4.44 Schritte: Python rundet auf 4, der Arduino kürzt auf 5 (aufgerundete Grenze)
+    machine.home()
+    assert wait_until(lambda: machine.referenced and machine.idle)
+    machine.jog("Pan", -50.0)
+    assert wait_until(lambda: machine.idle)
+    assert machine.axes["Pan"].steps == CONFIG.pan.min_steps == 5
+    time.sleep(0.3)
+    assert machine.sim.commands.count("pa 1.0000") == 1      # nicht endlos wiederholt
+
+
+def test_stale_error_is_cleared_when_firing(machine):
+    machine.home()
+    assert wait_until(lambda: machine.referenced and machine.idle)
+    machine.error = "alter Fehler"
+    machine.fire()
+    assert machine.error is None and machine.fire_problem is None
+    assert wait_until(lambda: machine.fired == 1)
+
+
+def test_fire_problem_is_reported(machine):
+    wait_until(lambda: machine.axes["Pan"].degrees is not None)
+    machine.fire()
+    assert wait_until(lambda: machine.fire_problem is not None)
+    assert "referenziert" in machine.fire_problem
+
+
+def test_arduino_restart_loses_reference(machine):
+    machine.home()
+    assert wait_until(lambda: machine.referenced and machine.idle)
+    machine.sim.restart()
+    assert wait_until(lambda: machine.restarts == 1)
+    assert not machine.referenced

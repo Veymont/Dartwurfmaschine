@@ -376,8 +376,39 @@ Montag, mit Maschine:
     `machine`, `aiming`).
   - 110 Tests grün, darunter ein ganzer simulierter Durchlauf mit 15 Würfen
     (`test_full_simulation.py`).
-- **Nächste Schritte:** Nutzer testet `maschine --simulation`. Montag
-  12.10.: echte Maschine (Trockentest ohne Feder, dann erste Schüsse).
+- **Code-Durchsicht (11.10.2026, auf Wunsch des Nutzers), behobene Fehler:**
+  1. Pan-Untergrenze 1.0° = 4.44 Schritte: Python rundete auf 4, der
+     Sketch kürzt auf 5 (aufgerundete Grenze) → Sollwert nie erreicht,
+     Fahrbefehl endlos wiederholt, nie bereit zum Auslösen. Neu
+     `AxisSpec.reachable_steps` + Schutz: Sollwert nicht erreicht → verwerfen.
+  2. Alter Fehler (`machine.error`) konnte die Phase «löst aus» abbrechen,
+     der Schuss ging trotzdem los → Wurf ohne Messung. Neu: `fire()` löscht
+     alte Fehler, Grund einer Ablehnung in `fire_problem`.
+  3. Nach Not-Stopp hätte die nächste Leertaste aus der angehaltenen Stellung
+     geschossen. Neu: Pause nach Not-Stopp, Leertaste = weitermachen (neu
+     zielen), erst die nächste Leertaste löst aus.
+  4. Neustart des Arduino während der Sitzung wurde nicht bemerkt. Neu:
+     Startmeldung zählt (`link.restart_count`), Referenz gilt als verloren,
+     automatische Referenzfahrt.
+  5. Mausklick während des Countdowns brach nicht ab (jetzt wie jede Taste);
+     Q während des Schusses beendete ohne Messung (jetzt «bitte warten»).
+  6. Zwei Ausreisser in entgegengesetzte Richtungen wurden als «echte
+     Veränderung» voll übernommen. Jetzt nur, wenn beide ähnlich liegen.
+  7. Kalibrierung ohne Plausibilitätsprüfung: eine falsche Messung bei den
+     Probeschüssen konnte A verderben. Neu: Hauptwirkung 50–160 % der Physik,
+     Kopplung ≤ 30 %, sonst Physik-A mit gelernter Pan-Richtung.
+  8. Kamera findet die Spitze nicht → bisher sofort aufgegeben. Neu: bis zu
+     2 weitere Bilder messen.
+  119 Tests grün (threadbasierte Tests 5× wiederholt, stabil).
+- **Noch offen (Verbesserungspotenzial, nicht umgesetzt):** GitHub Actions
+  testet die Steuerung nicht (Workflow liegt ausserhalb `Steuerung/`);
+  die Steuerung nutzt den Kamerateil-Stand von `main` 304fc19 (neuere
+  Verbesserungen erst nach Zusammenführen); Streuung nur aus den 5
+  Kalibrierwürfen geschätzt; Sketch könnte maschinenlesbaren Status,
+  Meldung verlorener Schritte und Schutz gegen `r` während Fahrt bekommen.
+- **Nächste Schritte:** Nutzer testet `maschine --simulation` und wählt aus
+  der Feature-Liste (Chat 11.10.2026). Montag 12.10.: echte Maschine
+  (Trockentest ohne Feder, dann erste Schüsse).
   Danach: Streuung messen, min_gain überprüfen, Vergleich der
   Korrekturregeln als Grafik für die Arbeit (Simulation, noch nicht
   gebaut).

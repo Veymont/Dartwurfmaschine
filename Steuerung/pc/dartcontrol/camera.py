@@ -158,8 +158,13 @@ class Camera(_BoardView):
             return True
         return None if m.homography is None else False
 
-    def measure_shot(self) -> ShotResult:
-        """Misst den Treffer im letzten Bild und speichert Kontroll- und Originalbild."""
+    def measure_shot(self, retries: int = 2) -> ShotResult:
+        """Misst den Treffer und speichert Kontroll- und Originalbild.
+
+        Findet die KI keine Spitze, misst sie bis zu `retries` Mal mit einem
+        frischen Bild nach (die Spitze ist manchmal nur in einzelnen Bildern
+        schlecht zu sehen, z. B. wegen Spiegelungen oder Rauschen).
+        """
         from dartvision.images import write_image
         from dartvision.overlay import control_image
 
@@ -167,7 +172,19 @@ class Camera(_BoardView):
         if frame is None:
             return ShotResult(False, "Kein Kamerabild.")
         m = self._measure(frame)
+        attempts = 1
+        while not m.ok and attempts <= retries:
+            fresh = None
+            for _ in range(3):                 # alte Bilder aus dem Puffer der Webcam überspringen
+                fresh = self.source.read() or fresh
+            if fresh is None:
+                break
+            frame = self.last_frame = fresh
+            m = self._measure(frame)
+            attempts += 1
         result = ShotResult(m.ok, m.message, warnings=list(m.warnings))
+        if attempts > 1:
+            result.warnings.append(f"Messung nach {attempts} Bildern" + ("" if m.ok else ", ohne Erfolg"))
         if m.ok:
             result.x_mm = m.tip_board[0] * self.radius_mm
             result.y_mm = m.tip_board[1] * self.radius_mm

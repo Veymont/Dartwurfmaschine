@@ -140,3 +140,24 @@ def test_unreachable_target_is_clamped():
     pan, tilt, note = c.aim()
     assert pan in (CONFIG.pan.min_degrees, CONFIG.pan.max_degrees)
     assert "ausserhalb" in note
+
+
+def test_outliers_in_different_directions_are_both_skipped():
+    c = AimController(CONFIG, settings(probe_targets_mm=()))
+    c.record(5.5, 14.5, (0.0, 0.0))
+    pan, tilt, _ = c.aim()
+    base = c.model.predict(pan, tilt)
+    assert c.record(pan, tilt, tuple(base + [120.0, 0.0])).outlier
+    assert c.record(pan, tilt, tuple(base + [-120.0, 0.0])).outlier    # andere Richtung: wieder verworfen
+    assert not c.record(pan, tilt, tuple(base + [-125.0, 0.0])).outlier  # gleiche Richtung: übernommen
+
+
+def test_implausible_calibration_falls_back_to_physics():
+    c = AimController(CONFIG)
+    # Kamera misst bei allen Probeschüssen fast denselben Punkt (z. B. falsche Spitze erkannt)
+    for _ in range(5):
+        pan, tilt, _ = c.aim()
+        corr = c.record(pan, tilt, (5.0, 5.0))
+    assert c.phase == AimPhase.AIM
+    assert "unplausibel" in corr.text
+    np.testing.assert_allclose(np.abs(c.model.A), np.abs(c.model.a_prior))

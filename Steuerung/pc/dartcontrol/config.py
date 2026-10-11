@@ -36,6 +36,14 @@ class AxisSpec:
     def to_degrees(self, steps: int) -> float:
         return steps / self.steps_per_degree
 
+    def reachable_steps(self, degrees: float) -> int:
+        """Schritte, auf denen der Arduino bei «pa/ta degrees» wirklich stehen bleibt.
+
+        Wie im Sketch: auf Schritte runden, dann auf die Grenzen kürzen (die
+        untere Grenze ist aufgerundet, z. B. Pan 1.0 Grad = 4.44 -> 5 Schritte).
+        """
+        return min(max(self.to_steps(degrees), self.min_steps), self.max_steps)
+
     @property
     def min_steps(self) -> int:
         """Untere Grenze in Schritten (im Sketch aufgerundet)."""

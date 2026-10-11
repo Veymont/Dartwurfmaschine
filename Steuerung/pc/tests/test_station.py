@@ -16,6 +16,8 @@ class FakeMachine:
         self.axes = {"Pan": AxisState(5.4, 24, True), "Tilt": AxisState(2.2, 2001, True)}
         self.calls = []
         self.fired = 0
+        self.fire_problem = None
+        self.restarts = 0
         self.error = None
         self.message = ""
         self._ready = ready
@@ -97,3 +99,30 @@ def test_throwlog_deviation(tmp_path):
 
 def test_ascii_text():
     assert ascii_text("Auslösen «jetzt» – Grösse") == 'Ausloesen "jetzt" - Groesse'
+
+
+def test_emergency_stop_pauses_until_space(tmp_path):
+    st = make_station(tmp_path)
+    st._handle_key(ord("x"), 0.0)
+    assert st.paused and ("stop",) in st.machine.calls
+    st._handle_key(KEY_SPACE, 0.1)                 # erste Leertaste: nur weitermachen, nicht schiessen
+    assert not st.paused and st.aim_needed
+    assert st.sequence.phase == Phase.IDLE
+    st._handle_key(KEY_SPACE, 0.2)                 # zweite Leertaste: Countdown
+    assert st.sequence.phase == Phase.COUNTDOWN
+
+
+def test_click_during_countdown_aborts(tmp_path):
+    st = make_station(tmp_path)
+    st._handle_key(KEY_SPACE, 0.0)
+    st.click(100, 100)
+    assert st.sequence.phase == Phase.IDLE
+
+
+def test_quit_waits_while_shot_is_running(tmp_path):
+    st = make_station(tmp_path)
+    st._handle_key(KEY_SPACE, 0.0)
+    st.sequence.tick(st.clock() + 3.0, 0)          # Countdown vorbei -> löst aus
+    assert st.sequence.phase == Phase.FIRING
+    assert st._handle_key(ord("q"), 3.1) is None
+    assert "warten" in st.notice

@@ -69,7 +69,7 @@ class AimController:
         self.user_target = self.BULL
         self.calibration_shots: list[Shot] = []
         self.all_shots: list[tuple[Shot, bool]] = []    # (Wurf, als Ausreisser verworfen)
-        self._last_outlier = False
+        self._last_outlier: tuple[float, float] | None = None   # Fehler des letzten Ausreissers
 
     # --- Ziel ---
 
@@ -128,16 +128,18 @@ class AimController:
         # Zielen: nachstellen mit g = max(1/n, g_min)
         distance = math.hypot(*error)
         limit = max(self.settings.outlier_sigma * self.model.sigma, self.settings.outlier_min_mm)
-        if distance > limit and not self._last_outlier:
-            self._last_outlier = True
+        previous = self._last_outlier
+        if distance > limit and (previous is None or math.dist(previous, error) > limit):
+            # erster Ausreisser, oder einer in eine ganz andere Richtung als der letzte
+            self._last_outlier = error
             self.all_shots.append((shot, True))
             return Correction(f"Ausreisser: {distance:.0f} mm neben der Vorhersage (Grenze {limit:.0f} mm). "
                               "Nicht korrigiert. Wenn das wieder passiert, hat sich die Maschine "
                               "wohl verstellt (Referenzfahrt mit H).", phase, predicted, error, 0.0, True)
         gain = max(1.0 / (self.model.n_offset + 1), self.settings.min_gain)
-        if distance > limit:     # zweiter Ausreisser in Folge: echte Veränderung, voll übernehmen
+        if distance > limit:     # zweiter Ausreisser in die gleiche Richtung: echte Veränderung
             gain = 1.0
-        self._last_outlier = False
+        self._last_outlier = None
         self.model.update_offset(error, gain)
         self.all_shots.append((shot, False))
         return Correction(f"Nachgestellt um {gain:.0%} des Fehlers ({error[0]:+.1f} / {error[1]:+.1f} mm).",
@@ -155,5 +157,10 @@ class AimController:
         self.probe_index += 1
         if self.probe_index >= len(self.settings.probe_targets_mm):
             self.phase = AimPhase.AIM
+            problem = self.model.plausibility_problem()
+            if problem:
+                self.model.use_prior_slopes(self.calibration_shots)
+                return (f"Kalibrierung unplausibel ({problem}). Ich nehme die Physik-Werte für A "
+                        f"(mit der gelernten Pan-Richtung): " + self.model.summary())
             return "Kalibrierung fertig: " + self.model.summary()
         return "Probeschuss gemessen, Modell neu gerechnet."

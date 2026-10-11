@@ -99,7 +99,9 @@ class Station:
         self.throw_number = 0
         self.hits: list[tuple[float, float]] = []
         self.aim_needed = True                 # nach Start, Referenzfahrt, Messung, neuem Ziel
+        self.paused = False                    # nach Not-Stopp: nichts mehr selbst fahren, bis Leertaste
         self._home_requested = False
+        self._seen_restarts = machine.restarts if hasattr(machine, "restarts") else 0
         self._shot_warning = ""
         self._image = np.full((VIEW_H, VIEW_W, 3), 60, np.uint8)
         self._scale = 1.0
@@ -129,15 +131,19 @@ class Station:
 
     def step(self, now: float) -> None:
         """Alles, was ohne Taste passiert: Schussablauf, Referenzfahrt, Zielen."""
-        fire_error = self.machine.error if self.sequence.phase == Phase.FIRING else None
-        action = self.sequence.tick(now, self.machine.fired, fire_error)
+        m = self.machine
+        fire_error = (m.error or m.fire_problem) if self.sequence.phase == Phase.FIRING else None
+        action = self.sequence.tick(now, m.fired, fire_error)
         if action == "fire":
-            self.machine.fire()
+            m.fire()
         elif action == "measure":
             self._measure()
-        if not self.auto or self.sequence.phase != Phase.IDLE:
+        if m.restarts != self._seen_restarts:  # Arduino neu gestartet: wieder selbst referenzieren
+            self._seen_restarts = m.restarts
+            self._home_requested = False
+            self.aim_needed = True
+        if not self.auto or self.paused or self.sequence.phase != Phase.IDLE:
             return
-        m = self.machine
         known = all(s.degrees is not None for s in m.axes.values())
         if known and not m.referenced and not self._home_requested and m.idle:
             self._home_requested = True
@@ -168,6 +174,12 @@ class Station:
 
     def click(self, x_px: float, y_px: float) -> None:
         """Mausklick ins Kamerabild (Pixel des Originalbilds): neues Ziel."""
+        if self.sequence.phase == Phase.COUNTDOWN:   # wie jede Taste: abbrechen
+            self.sequence.abort()
+            return
+        if self.sequence.phase != Phase.IDLE:
+            self.notice = "Bitte warten, Schuss laeuft."
+            return
         if self.camera is None:
             self.notice = "Ohne Kamera kann kein Ziel angeklickt werden."
             return
@@ -185,15 +197,21 @@ class Station:
         if self.sequence.phase == Phase.COUNTDOWN:   # jede Taste bricht ab
             self.sequence.abort()
             if stop:
-                self.machine.emergency_stop()
+                self._emergency_stop()
             return None
         if stop:
-            self.machine.emergency_stop()
+            self._emergency_stop()
+            return None
+        if self.sequence.phase != Phase.IDLE:        # auch Q wartet, sonst geht die Messung verloren
+            self.notice = "Bitte warten, Schuss laeuft."
             return None
         if ch == "q":
             return "quit"
-        if self.sequence.phase != Phase.IDLE:
-            self.notice = "Bitte warten, Schuss laeuft."
+        if self.paused and key == KEY_SPACE:
+            self.paused = False
+            self._home_requested = False
+            self.aim_needed = True
+            self.notice = "Weiter: Die Maschine zielt neu. Danach Leertaste zum Ausloesen."
             return None
         jog = self.config.jog
         moves = {KEY_LEFT: ("Pan", -jog.pan_fine), KEY_RIGHT: ("Pan", jog.pan_fine),
@@ -205,10 +223,17 @@ class Station:
             self.machine.jog(*moves[code])
         elif ch == "h":
             self.machine.home()
+            self.paused = False
+            self._home_requested = True
             self.aim_needed = True
         elif key == KEY_SPACE:
             self._start_shot()
         return None
+
+    def _emergency_stop(self) -> None:
+        self.machine.emergency_stop()
+        self.paused = True
+        self.notice = "NOT-STOPP. Leertaste: weitermachen (die Maschine zielt dann neu)."
 
     def _start_shot(self) -> None:
         problem = self.machine.ready_to_fire()
@@ -289,7 +314,8 @@ class Station:
             value = s.target if s.target is not None else s.degrees
             if value is None:
                 return None
-            values.append(self.config.axes[axis].to_degrees(self.config.axes[axis].to_steps(value)))
+            spec = self.config.axes[axis]
+            values.append(spec.to_degrees(spec.reachable_steps(value)))
         return values[0], values[1]
 
     def _draw_projection(self, view: np.ndarray) -> list[tuple[str, tuple[int, int, int]]]:
@@ -334,9 +360,11 @@ class Station:
                 lines.append((f"{axis}: unbekannt", WHITE))
                 continue
             text = f"{axis}: {s.degrees:6.2f} Grad ({s.steps} Schritte)"
-            if s.target is not None and self.config.axes[axis].to_steps(s.target) != s.steps:
+            if s.target is not None and self.config.axes[axis].reachable_steps(s.target) != s.steps:
                 text += f"   faehrt auf {s.target:.2f}"
             lines.append((text, WHITE))
+        if self.paused:
+            lines.append(("PAUSE nach Not-Stopp: Leertaste = weitermachen", RED))
         if not m.referenced:
             lines.append(("NICHT referenziert", YELLOW))
         lines.append(("Maschine: steht" if m.idle else "Maschine: faehrt ...", WHITE))

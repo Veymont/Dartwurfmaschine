@@ -82,6 +82,7 @@ class ArduinoLink:
         self._buffer = b""
         self.port_name = ""
         self.restarted = False                       # hat sich der Arduino beim Verbinden neu gemeldet?
+        self.restart_count = 0                       # wie oft die Startmeldung des Sketches kam
         self.last_positions: dict[str, AxisReport] = {}
 
     # --- Grundfunktionen ---
@@ -111,6 +112,9 @@ class ArduinoLink:
 
     def _received(self, line: str) -> None:
         self._log.write("<-", line)
+        if line.startswith(protocol.BANNER):        # Neustart: alte Positionen gelten nicht mehr
+            self.restart_count += 1
+            self.last_positions.clear()
         report = protocol.parse_position(line)
         if report is not None:
             self.last_positions[report.axis] = report

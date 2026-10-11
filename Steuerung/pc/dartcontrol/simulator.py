@@ -295,6 +295,22 @@ class SimulatedArduino:
 
     # --- für Tests und spätere Simulationen ---
 
+    def restart(self) -> None:
+        """Arduino startet neu (z. B. Strom kurz weg): Zähler auf 0, Referenz verloren."""
+        with self._lock:
+            for axis in self.axes.values():
+                axis.counter = 0
+                axis.referenced = False
+                axis.report_token += 1
+            self._busy_until = self._now()
+            self._start = time.monotonic() - self._now()
+            self._setup_at(self._now())
+
+    def _setup_at(self, t: float) -> None:
+        for line in ["=== Dartmaschine Test mit Referenzfahrt ===", "Motoren bestromt", HELP,
+                     *self._status_lines()]:
+            self._emit(t + self._scaled(1.5), line)
+
     def lose_steps(self, axis: str, steps: int) -> None:
         """Achse verdreht sich, ohne dass der Arduino es merkt (z. B. durch den Rückstoss)."""
         a = self.axes[axis]

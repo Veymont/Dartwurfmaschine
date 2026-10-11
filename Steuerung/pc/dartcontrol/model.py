@@ -119,6 +119,29 @@ class AimModel:
             self.a_prior[0, 0] = -prior
             self.pan_direction_flipped = not self.pan_direction_flipped
 
+    def plausibility_problem(self) -> str | None:
+        """Passt das gelernte A grob zur Physik? Sonst stimmt vermutlich eine Messung nicht.
+
+        Erlaubt: Hauptwirkungen 50 bis 160 % der Physik (Betrag), Kopplungen
+        höchstens 30 % der Hauptwirkung.
+        """
+        for k, name in ((0, "Pan seitlich"), (1, "Tilt Höhe")):
+            ratio = abs(self.A[k, k]) / abs(self.a_prior[k, k])
+            if not 0.5 <= ratio <= 1.6:
+                return f"{name}: {abs(self.A[k, k]):.0f} mm/Grad statt ca. {abs(self.a_prior[k, k]):.0f}"
+        for i, j in ((0, 1), (1, 0)):
+            if abs(self.A[i, j]) > 0.3 * abs(self.a_prior[i, i]):
+                return f"Kopplung {self.A[i, j]:+.0f} mm/Grad zu gross"
+        return None
+
+    def use_prior_slopes(self, shots: list[Shot]) -> None:
+        """A = Physik (mit gelernter Pan-Richtung), c als Mittelwert aus den Würfen."""
+        self.A = self.a_prior.copy()
+        u = np.array([[s.pan, s.tilt] for s in shots]) - self.start
+        h = np.array([[s.x, s.y] for s in shots])
+        self.c = (h - u @ self.A.T).mean(axis=0)
+        self.n_offset = len(shots)
+
     def update_offset(self, error_mm, gain: float) -> None:
         """Nachstellen nach einem Wurf (Teil B): c ← c + g · Fehler."""
         self.c = self.c + gain * np.asarray(error_mm, dtype=float)

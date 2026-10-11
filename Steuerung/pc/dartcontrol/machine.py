@@ -44,6 +44,9 @@ class Machine:
         self.error: str | None = None   # letzter Fehler
         self.fired = 0                  # wie oft ausgelöst wurde
         self.last_fire_time: float | None = None
+        self.fire_problem: str | None = None   # warum der letzte Auslöse-Auftrag nicht ausgeführt wurde
+        self.restarts = 0               # wie oft der Arduino während der Sitzung neu gestartet hat
+        self._seen_link_restarts = link.restart_count
         self._jobs: queue.Queue = queue.Queue()
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -67,6 +70,9 @@ class Machine:
 
     def fire(self) -> None:
         """Auslösen. Nur aufrufen, nachdem der Mensch es bestätigt hat (Countdown im Fenster)."""
+        with self._lock:                # alte Fehler dürfen den neuen Schuss nicht als gescheitert melden
+            self.error = None
+            self.fire_problem = None
         self._jobs.put(("fire",))
 
     def jog(self, axis: str, delta_degrees: float) -> None:
@@ -134,7 +140,7 @@ class Machine:
         for axis, state in self.axes.items():
             if state.target is None or state.steps is None:
                 continue
-            if self._spec(axis).to_steps(state.target) != state.steps:
+            if self._spec(axis).reachable_steps(state.target) != state.steps:
                 pending[axis] = state.target
         return pending
 
@@ -157,6 +163,7 @@ class Machine:
             if job is None:
                 self.link.drain()       # verspätete Meldungen lesen (z. B. nach Not-Stopp)
                 self._update_positions(dict(self.link.last_positions))
+                self._check_restart()
                 continue
             self.busy = True
             try:
@@ -170,7 +177,20 @@ class Machine:
                         state.target = None
                 self._update_positions(dict(self.link.last_positions))
             finally:
+                self._check_restart()
                 self.busy = False
+
+    def _check_restart(self) -> None:
+        """Hat sich der Arduino neu gemeldet (Strom weg, Reset)? Dann ist die Referenz verloren."""
+        if self.link.restart_count == self._seen_link_restarts:
+            return
+        self._seen_link_restarts = self.link.restart_count
+        with self._lock:
+            for state in self.axes.values():
+                state.referenced = False
+                state.target = None
+        self.restarts += 1
+        self.message = "Der Arduino hat neu gestartet: Referenz verloren, neue Referenzfahrt nötig."
 
     def _execute(self, job: tuple) -> None:
         kind = job[0]
@@ -197,10 +217,18 @@ class Machine:
             targets = job[1]
             reply = self.link.move_to(pan=targets.get("Pan"), tilt=targets.get("Tilt"))
             self._update_positions(reply.positions)
-            self.message = "; ".join(reply.warnings) if reply.warnings else "Fahrt fertig."
+            warnings = list(reply.warnings)
+            with self._lock:            # Sollwert nicht erreicht (z. B. Endschalter): nicht endlos wiederholen
+                for axis, sent in targets.items():
+                    state = self.axes[axis]
+                    if state.target == sent and self._spec(axis).reachable_steps(sent) != state.steps:
+                        state.target = None
+                        warnings.append(f"{axis} hat den Sollwert {sent:.2f} Grad nicht erreicht.")
+            self.message = "; ".join(warnings) if warnings else "Fahrt fertig."
         elif kind == "fire":
             problem = self._fire_blocker()
             if problem:
+                self.fire_problem = problem
                 self.message = f"Nicht ausgeloest: {problem}"
                 return
             self.link.fire()
