@@ -437,8 +437,32 @@ Montag, mit Maschine:
 - **Nutzer pusht eine neue Version des Kamerateils** (Chat 11.10.2026, «warte
   kurz»). Danach prüfen, ob `camera.py` (Import von dartvision, Pfade
   `config/prozessor.yaml`, Modelle) noch passt, und mit main abgleichen.
-- **Nächste Schritte:** Antworten zu 1, 3, 4, 6, 8 abwarten. Montag 12.10.:
-  Sketch hochladen, Trockentest, erste Schüsse.
+- **Entscheide des Nutzers (11.10.2026 abends):** 4 Trichter «unbedingt»,
+  5 Spielmodus: zuerst normales Spiel als Extra 1, Zufalls-Startpunktzahl
+  als «extra extra», 6 Kalibrierung merken ja, 8 Ton/Ansage ja mit Taste V
+  und Lautsprecher-Symbol (rot = aus, Standard an). Zu 1–3 wollte er
+  Claudes Empfehlung (Claude: alle ja, siehe Chat).
+- **Gebaut (11.10.2026 abends):**
+  - `sound.py`: Pieptöne (winsound) im Countdown und beim Auslösen, Ansage
+    des Feldes mit «Microsoft Hedda» (de-DE, System.Speech über einen
+    PowerShell-Hintergrundprozess, -EncodedCommand, UTF-8). V oder Klick
+    aufs Symbol (oben rechts im Kamerabild) schaltet um. In Tests stumm
+    (`show=False`).
+  - Kalibrierung merken: `pc/kalibrierung.json` (Simulation:
+    `kalibrierung_simulation.json`, beide gitignored). Laden → nur
+    Referenzschuss (`fit_offset`, A bleibt). Taste K / `--neu-kalibrieren`.
+  - `funnel.py` + Befehl `trichter`: Grafik `docs/bilder/trichterexperiment.png`,
+    Ergebnisse in `docs/Korrekturrechnung.md` Abschnitt 6. Tests prüfen
+    σ·√(2/(2−g)).
+  - Streuungstest `--streuungstest N` (Phase SCATTER, feste Winkel, keine
+    Korrektur, `streuung.json`, danach als Referenz verwendet, Streuung
+    gesperrt).
+  - `report.py` + Befehl `auswertung`: lernkurve/trefferbild/modell/streuung.png,
+    zusammenfassung.txt.
+  - matplotlib 3.11.2 (nur für `trichter` und `auswertung`, `--with`).
+  - 133 Tests grün (mit matplotlib).
+- **Nächste Schritte:** Montag 12.10.: Sketch hochladen, Trockentest, erste
+  Schüsse, Streuungstest. Danach Extra: Spielmodus (501 mit echten Regeln).
   Danach: Streuung messen, min_gain überprüfen, Vergleich der
   Korrekturregeln als Grafik für die Arbeit (Simulation, noch nicht
   gebaut).

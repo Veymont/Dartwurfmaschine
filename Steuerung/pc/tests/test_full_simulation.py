@@ -106,3 +106,14 @@ def test_guard_detects_lost_steps(tmp_path):
         assert sim.axes["Pan"].counter == sim.axes["Pan"].physical   # Zähler wieder richtig
     finally:
         machine.close()
+
+
+def test_report_from_simulated_session(tmp_path):
+    pytest.importorskip("matplotlib")
+    from dartcontrol.report import make_report
+
+    run_shots(tmp_path, shots=12)
+    lines = make_report(tmp_path)
+    for name in ("lernkurve.png", "trefferbild.png", "modell.png", "zusammenfassung.txt"):
+        assert (tmp_path / "auswertung" / name).exists()
+    assert any("Pan seitlich" in line for line in lines)

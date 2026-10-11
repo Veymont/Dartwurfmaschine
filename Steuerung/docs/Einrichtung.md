@@ -124,7 +124,34 @@ camera:
   model_dir: C:/Users/mr_st/Dartwurfmaschine/modelle
 ```
 
+## Streuungstest und gemerkte Kalibrierung
+
+```powershell
+uv run --with pyserial==3.5 python -m dartcontrol maschine --streuungstest 10
+```
+
+- `--streuungstest 10`: Zuerst schiesst die Maschine 10 Mal mit genau
+  derselben Einstellung, ohne zu korrigieren. Daraus berechnet sie die
+  Streuung (σx, σy), gespeichert in `streuung.json`. Die Würfe zählen danach
+  als Referenzschuss, dann geht es normal weiter. Die Streuung ist eine
+  Eigenschaft der Maschine (Feder, Riegel, Dart): einmal messen, wieder nach
+  Änderungen an der Mechanik.
+- Nach der Kalibrierung speichert das Programm das Gelernte in
+  `Steuerung\pc\kalibrierung.json`. Beim nächsten Start braucht es nur einen
+  Referenzschuss, keine Probeschüsse. Mit Taste K oder `--neu-kalibrieren`
+  fange ich von vorne an (nach Umbauten an der Mechanik).
+
 ## Grafiken für die Arbeit
+
+```powershell
+uv run --with pyserial==3.5 --with matplotlib==3.11.2 python -m dartcontrol auswertung
+```
+
+Wertet die neueste Sitzung aus (oder einen Ordner, den ich angebe) und
+speichert in `<Sitzung>\auswertung\`: `lernkurve.png` (Abstand zum Ziel pro
+Wurf), `trefferbild.png` (alle Treffer auf der Scheibe), `modell.png`
+(Physik gegen gelernt), `streuung.png` (nach einem Streuungstest) und
+`zusammenfassung.txt`.
 
 ```powershell
 uv run --with pyserial==3.5 --with matplotlib==3.11.2 python -m dartcontrol trichter --wandern 1.5

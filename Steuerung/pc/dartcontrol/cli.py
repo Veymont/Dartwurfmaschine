@@ -226,6 +226,20 @@ def cmd_trichter(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_auswertung(args: argparse.Namespace) -> int:
+    from .report import latest_session, make_report
+
+    session = Path(args.ordner) if args.ordner else latest_session(SESSIONS_DIR)
+    if session is None or not (session / "wuerfe.csv").exists():
+        print("Keine Sitzung gefunden. Ordner angeben, z. B. "
+              "auswertung sitzungen\\2026-10-12_14-00-00_maschine")
+        return 1
+    for line in make_report(session):
+        print(line)
+    print(f"Grafiken: {session / 'auswertung'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dartcontrol", description="Steuerung der Dartwurfmaschine")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -259,6 +273,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--wuerfe", type=int, default=30, help="Würfe pro Sitzung")
     p.add_argument("--ausgabe", metavar="DATEI", help="Bilddatei (Standard docs/bilder/trichterexperiment.png)")
     p.set_defaults(func=cmd_trichter)
+
+    p = sub.add_parser("auswertung", help="Grafiken und Kennzahlen einer Sitzung für die Arbeit")
+    p.add_argument("ordner", nargs="?", help="Sitzungsordner (Standard: die neueste Sitzung)")
+    p.set_defaults(func=cmd_auswertung)
 
     args = parser.parse_args(argv)
     return args.func(args)

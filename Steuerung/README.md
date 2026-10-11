@@ -5,11 +5,12 @@ weit der Dart neben dem Ziel gelandet ist, und die Steuerung rechnet daraus aus,
 wie die Motoren der Maschine verstellt werden müssen. Die Motoren steuert ein
 Arduino.
 
-**Stand 11. Oktober 2026:** S1 bis S4 sind gebaut. Die Maschine zielt selbst:
-Referenzschuss aufs Bull, vier Probeschüsse, danach Zielen mit Nachstellen
-nach jedem Wurf. Eine Projektion im Kamerabild zeigt, wo der Dart landen
-wird. Mit `--simulation` läuft alles ohne Maschine. An der echten Maschine
-ist es noch nicht getestet (erste Schüsse am 12.10.2026).
+**Stand 11. Oktober 2026:** Die Maschine zielt selbst (Referenzschuss aufs
+Bull, Probeschüsse, Zielen mit Nachstellen), zeigt den erwarteten Treffer im
+Kamerabild, sagt das Feld an, merkt sich die Kalibrierung, kontrolliert
+Schrittverluste und kann ihre Streuung messen. Grafiken für die Arbeit:
+Auswertung jeder Sitzung und Trichterexperiment. Alles läuft auch in der
+Simulation. An der echten Maschine noch nicht getestet (12.10.2026).
 
 ## Die Maschine in Kürze
 
