@@ -586,3 +586,34 @@ Montag, mit Maschine:
 - **Nächste Schritte:** unverändert (Abschnitt 8): Montag Sketch hochladen,
   `verbinden`, Trockentest, Streuungstest, Zielen. Danach Extra Spielmodus.
   Merge nach `main` erst nach Rückfrage beim Nutzer.
+
+## 10. Letzte Meldung des Kamera-Chats (11.10.2026 abends, Kamera-Chat abgeschlossen)
+
+- **Mit main abgeglichen** (Merge `f71dd39`, ohne Konflikte). Neues
+  Standardmodell **v9** (Schlusstest 40 von 40 Feldern richtig, Median
+  1.2 mm, keine falschen Treffer auf leeren Scheiben), liegt in
+  `Kamera/modelle/dartvision.onnx`, die Steuerung nutzt es automatisch.
+- **Umgesetzt (Commit `371f063`):**
+  - `Measurement.sharpness`: Ist das Bild unscharf (unter 150) oder kein
+    Dart gefunden, wartet `measure_shot` 0.3 s und misst bis zu 2 Mal mit
+    einem frischen Bild. Der beste Versuch gilt.
+  - `known_tips`: Die Station merkt sich die Treffer seit der letzten leeren
+    Scheibe (`darts_in_board`, geleert, wenn `dart_in_board()` False meldet)
+    und gibt sie in mm an `measure_shot`; `camera.py` rechnet sie auf
+    normiert (/170) um. Normalerweise zieht der Nutzer nach jedem Wurf, das
+    ist die Absicherung, falls er es vergisst. Mit echten Bildern mit
+    mehreren Darts noch nicht geprüft.
+  - 145 Tests grün.
+- **Offen:** `Steuerung/docs/Projektdokumentation.md` anlegen,
+  gleichwertig zu `Kamera/docs/Projektdokumentation.md` (Titel «Kontext für
+  die Maturaarbeit: Steuerung der Dartwurfmaschine», KI-Hinweis oben,
+  vibe-coding-Hinweis, Ziel, Hardware, Methode (Physik, Modell A2, B3+,
+  Ridge-Vorgabe, Pan-Richtung, Ausreisser, Wächter), Chronologie, Entscheide
+  mit Begründung, Fehler und Irrwege (siehe Abschnitte 6, 8, 9), Ergebnisse
+  (Trichterexperiment, Simulation 19-09-09), Prüfbericht (Tests nach
+  Datei: aiming 18, link 14, station 14, machine 11, protocol 10,
+  full_simulation 5, sequence 5, sketch 5, funnel 4, camera_retry 4,
+  diagnosis 3, cli 2), Abbildungen, Quellen im IEEE-Stil). Abbildungen schon
+  abgelegt: `docs/bilder/diagnose_echtes_bild.png` (echtes Kamerabild der
+  Sitzung 2026-10-11_18-40-55, Modell v8, entzerrt) und
+  `docs/bilder/fenster_countdown_simulation.png` (Simulation).
