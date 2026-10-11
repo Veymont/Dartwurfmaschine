@@ -12,6 +12,7 @@ PC_DIR = Path(__file__).resolve().parents[1]           # Steuerung/pc
 CONTROL_ROOT = PC_DIR.parent                            # Steuerung
 DEFAULT_CONFIG = PC_DIR / "steuerung.yaml"
 LOCAL_CONFIG = PC_DIR / "lokal.yaml"                    # nur für einen bestimmten PC, nicht im Repository
+CALIBRATION_FILE = PC_DIR / "kalibrierung.json"        # zuletzt gelernte Kalibrierung, nicht im Repository
 SKETCH = CONTROL_ROOT / "arduino" / "Dartmaschine_Homing" / "Dartmaschine_Homing.ino"
 SESSIONS_DIR = CONTROL_ROOT / "sitzungen"
 
@@ -109,6 +110,7 @@ class ControlConfig:
     aiming: AimSettings = AimSettings()
     guard: GuardSettings = GuardSettings()
     fullscreen: bool = False
+    sound: bool = True
 
     @property
     def axes(self) -> dict[str, AxisSpec]:
@@ -167,6 +169,7 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
             after_outlier=bool(raw["guard"]["after_outlier"]),
         ),
         fullscreen=bool(raw["window"]["fullscreen"]),
+        sound=bool(raw["window"].get("sound", True)),
     )
 
 

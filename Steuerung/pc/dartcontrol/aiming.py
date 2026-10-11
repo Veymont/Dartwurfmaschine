@@ -60,17 +60,42 @@ def build_model(settings: AimSettings) -> tuple[AimModel, PhysicsGuess]:
 class AimController:
     BULL = ("BULL", (0.0, 0.0))
 
-    def __init__(self, config: ControlConfig, settings: AimSettings | None = None):
+    def __init__(self, config: ControlConfig, settings: AimSettings | None = None,
+                 saved: dict | None = None):
         self.config = config
-        self.settings = settings = settings or config.aiming
-        self.model, self.guess = build_model(settings)
+        self.settings = settings or config.aiming
+        self.user_target = self.BULL
+        self.all_shots: list[tuple[Shot, bool]] = []    # (Wurf, als Ausreisser verworfen)
+        self.recalibrate()
+        if saved:
+            self.load(saved)
+
+    def recalibrate(self) -> None:
+        """Von vorne: Physik-Startwerte, Referenzschuss, Probeschüsse."""
+        self.model, self.guess = build_model(self.settings)
         self.phase = AimPhase.REFERENCE
         self.probe_index = 0
-        self.user_target = self.BULL
         self.calibration_shots: list[Shot] = []
-        self.all_shots: list[tuple[Shot, bool]] = []    # (Wurf, als Ausreisser verworfen)
+        self.skip_probes = False                # True mit gespeicherter Kalibrierung
+        self.loaded_from: str | None = None     # Zeitpunkt der gespeicherten Kalibrierung
         self._last_outlier: tuple[float, float] | None = None   # Fehler des letzten Ausreissers
         self._aim_errors: list[tuple[float, float]] = []        # Fehler beim Zielen (für die Streuung)
+
+    # --- Kalibrierung merken ---
+
+    def load(self, saved: dict) -> None:
+        """Gespeicherte Kalibrierung: A gilt weiter, nur ein Referenzschuss bestimmt c neu."""
+        self.model.load(saved["modell"])
+        self.skip_probes = True
+        self.loaded_from = saved.get("zeit", "?")
+
+    def snapshot(self) -> dict | None:
+        """Kalibrierung zum Speichern (erst wenn sie fertig ist)."""
+        if self.phase != AimPhase.AIM:
+            return None
+        from datetime import datetime
+
+        return {"zeit": datetime.now().isoformat(timespec="minutes"), "modell": self.model.to_dict()}
 
     # --- Ziel ---
 
@@ -87,6 +112,8 @@ class AimController:
         if self.phase == AimPhase.PROBE:
             return f"Probeschuss {self.probe_index + 1} von {len(self.settings.probe_targets_mm)}"
         if self.phase == AimPhase.REFERENCE:
+            if self.loaded_from:
+                return f"Referenzschuss aufs Bull (gespeicherte Kalibrierung vom {self.loaded_from})"
             return "Referenzschuss aufs Bull (Startwerte aus der Physik)"
         return "Zielen"
 
@@ -122,7 +149,10 @@ class AimController:
         if self.phase in (AimPhase.REFERENCE, AimPhase.PROBE):
             self.calibration_shots.append(shot)
             self.all_shots.append((shot, False))
-            self.model.fit(self.calibration_shots)
+            if self.skip_probes:
+                self.model.fit_offset(self.calibration_shots)
+            else:
+                self.model.fit(self.calibration_shots)
             text = self._advance_calibration()
             return Correction(text, phase, predicted, error)
 
@@ -165,6 +195,9 @@ class AimController:
 
     def _advance_calibration(self) -> str:
         if self.phase == AimPhase.REFERENCE:
+            if self.skip_probes:
+                self.phase = AimPhase.AIM
+                return "Referenzschuss gemessen. Gespeicherte Kalibrierung übernommen, keine Probeschüsse nötig."
             text = "Referenzschuss gemessen, Modell angepasst."
             if self.settings.probe_targets_mm:
                 self.phase = AimPhase.PROBE

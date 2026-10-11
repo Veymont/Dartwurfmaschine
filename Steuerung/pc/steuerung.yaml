@@ -89,6 +89,9 @@ guard:
 # Fenster
 window:
   fullscreen: false     # true = ganzer Bildschirm ohne Rahmen (Taste F schaltet um)
+  # Pieptöne im Countdown und Ansage des Feldes (deutsche Windows-Stimme).
+  # Taste V oder Klick auf das Lautsprecher-Symbol schaltet aus und ein.
+  sound: true
 
 # Handbetrieb (nur Notbehelf): Schrittweite der Tasten in Grad
 jog:

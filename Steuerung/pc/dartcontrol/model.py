@@ -144,6 +144,25 @@ class AimModel:
         self.c = (h - u @ self.A.T).mean(axis=0)
         self.n_offset = len(shots)
 
+    def fit_offset(self, shots: list[Shot]) -> None:
+        """Nur c neu bestimmen, A bleibt (gespeicherte Kalibrierung nach einem Referenzschuss)."""
+        u = np.array([[s.pan, s.tilt] for s in shots]) - self.start
+        h = np.array([[s.x, s.y] for s in shots])
+        self.c = (h - u @ self.A.T).mean(axis=0)
+        self.n_offset = len(shots)
+
+    def load(self, data: dict) -> None:
+        """Gespeicherte Kalibrierung übernehmen (Gegenstück zu to_dict)."""
+        self.A = np.array(data["A_mm_pro_grad"], dtype=float)
+        self.c = np.array(data["c_mm"], dtype=float)
+        self.start = np.array(data["startwinkel_grad"], dtype=float)
+        self.a_prior = np.array(data["A_physik"], dtype=float)
+        if data.get("streuung_mm") is not None:
+            self.scatter = float(data["streuung_mm"])
+            self.scatter_source = "aus der gespeicherten Kalibrierung"
+        self.pan_direction_flipped = bool(data.get("pan_richtung_umgedreht", False))
+        self.n_offset = 0                       # c muss erst ein Referenzschuss bestätigen
+
     def update_offset(self, error_mm, gain: float) -> None:
         """Nachstellen nach einem Wurf (Teil B): c ← c + g · Fehler."""
         self.c = self.c + gain * np.asarray(error_mm, dtype=float)

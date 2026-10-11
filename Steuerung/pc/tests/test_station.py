@@ -39,7 +39,7 @@ class FakeMachine:
 
 
 def make_station(tmp_path, ready=True):
-    return Station(FakeMachine(ready), None, CONFIG, ThrowLog(tmp_path / "wuerfe.csv"), tmp_path)
+    return Station(FakeMachine(ready), None, CONFIG, ThrowLog(tmp_path / "wuerfe.csv"), tmp_path, show=False)
 
 
 def test_keys_move_and_home(tmp_path):
@@ -126,3 +126,19 @@ def test_quit_waits_while_shot_is_running(tmp_path):
     assert st.sequence.phase == Phase.FIRING
     assert st._handle_key(ord("q"), 3.1) is None
     assert "warten" in st.notice
+
+
+def test_sound_and_recalibrate_keys(tmp_path):
+    st = make_station(tmp_path)
+    assert not st.sound.enabled                    # ohne Fenster (Tests) immer stumm
+    st._handle_key(ord("v"), 0.0)
+    assert st.sound.enabled and "an" in st.notice
+    st.sound.enabled = False
+    st._handle_key(ord("k"), 0.0)
+    assert st.aim_needed and "kalibrieren" in st.notice
+
+
+def test_field_words():
+    from dartcontrol.sound import field_words
+    assert [field_words(n) for n in ("T20", "D5", "S12", "SB", "DB", "MISS")] == \
+        ["Triple zwanzig", "Doppel fünf", "zwölf", "Single Bull", "Bullseye", "Daneben"]

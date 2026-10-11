@@ -15,11 +15,12 @@ Mit --simulation antwortet statt des Arduino ein Simulator (ohne Maschine).
 from __future__ import annotations
 
 import argparse
+import json
 import threading
 from datetime import datetime
 from pathlib import Path
 
-from .config import SESSIONS_DIR, load_config
+from .config import CALIBRATION_FILE, SESSIONS_DIR, load_config
 from .link import ArduinoError, ArduinoLink, connect, describe_port, is_arduino, list_serial_ports
 
 # Befehle, die den Riegel bewegen und damit einen Wurf auslösen können
@@ -183,10 +184,21 @@ def cmd_maschine(args: argparse.Namespace) -> int:
 
         camera = SimulatedCamera(link.simulator, config.aiming, session_dir, seed=args.seed)
         print("Simulation: Arduino und Würfe sind simuliert (gezeichnete Scheibe).")
+    from .aiming import AimController
+
+    calibration_path = CALIBRATION_FILE.with_name("kalibrierung_simulation.json") if full_simulation \
+        else CALIBRATION_FILE
+    saved = None
+    if calibration_path.exists() and not args.neu_kalibrieren:
+        saved = json.loads(calibration_path.read_text(encoding="utf-8"))
+        print(f"Gespeicherte Kalibrierung vom {saved.get('zeit', '?')} geladen: nur ein Referenzschuss, "
+              "keine Probeschüsse. (Neu kalibrieren: Taste K oder --neu-kalibrieren)")
+    aim = AimController(config, saved=saved)
     machine = Machine(link, config)
     machine.start()
     try:
-        Station(machine, camera, config, ThrowLog(session_dir / "wuerfe.csv"), session_dir).run()
+        Station(machine, camera, config, ThrowLog(session_dir / "wuerfe.csv"), session_dir, aim=aim,
+                calibration_path=calibration_path).run()
     finally:
         machine.close()
         link.close()
@@ -216,6 +228,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="nur den Arduino simulieren, echte Kamera")
     p.add_argument("--ohne-kamera", action="store_true", help="ohne Webcam und KI (nur Maschine)")
     p.add_argument("--seed", type=int, default=None, help="Zufallszahl der Simulation (wiederholbar)")
+    p.add_argument("--neu-kalibrieren", action="store_true",
+                   help="gespeicherte Kalibrierung nicht verwenden (Referenzschuss + Probeschüsse)")
     p.set_defaults(func=cmd_maschine)
 
     args = parser.parse_args(argv)

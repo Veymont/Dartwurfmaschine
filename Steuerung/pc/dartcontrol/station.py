@@ -24,6 +24,7 @@ Tasten:
   Mausklick ins Bild    neues Ziel
   M                     nochmals messen (nach «Kein Dart erkannt»)
   X oder Esc            Not-Stopp
+  V                     Ton und Ansage aus/ein (oder Klick auf das Lautsprecher-Symbol)
   F                     Vollbild ein/aus
   Q                     beenden
   Notbehelf: Pfeile / A D W S Achsen von Hand, H Referenzfahrt
@@ -49,13 +50,14 @@ from .config import ControlConfig
 from .dashboard import ascii_text  # noqa: F401  (für Tests und andere Module)
 from .machine import Machine
 from .sequence import Phase, ShotSequence
+from .sound import Sound, field_words
 from .throwlog import ThrowLog, ThrowRow
 
 WINDOW = "Dartwurfmaschine - Steuerung"
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 2424832, 2490368, 2555904, 2621440   # cv.waitKeyEx unter Windows
 KEY_ESC, KEY_SPACE = 27, 32
 HELP = ("Leertaste: Ausloesen   Klick ins Bild: Ziel   M: nochmals messen   X/Esc: NOT-STOPP   "
-        "F: Vollbild   Q: Ende   (Notbehelf: Pfeile, A/D/W/S, H)")
+        "V: Ton   F: Vollbild   Q: Ende   (Notbehelf: Pfeile, A/D/W/S, H)")
 BOARD_REFRESH_SECONDS = 20.0     # Lage der Scheibe im Bild so oft neu bestimmen (im Hintergrund)
 BULL_HEIGHT_M = 1.73             # Höhe der Bullmitte über dem Boden, nur für die Zeichnung der Flugbahn
 
@@ -76,7 +78,8 @@ class PendingShot:
 class Station:
     def __init__(self, machine: Machine, camera, config: ControlConfig, log: ThrowLog,
                  session_dir: Path, aim: AimController | None = None, auto: bool = True,
-                 show: bool = True, clock=time.monotonic, layout: db.Layout | None = None):
+                 show: bool = True, clock=time.monotonic, layout: db.Layout | None = None,
+                 calibration_path: Path | None = None):
         self.machine = machine
         self.camera = camera
         self.config = config
@@ -105,6 +108,10 @@ class Station:
         self._image = np.full((1080, 1920, 3), 60, np.uint8)
         self._view = (1.0, 0, 0)               # Massstab und Verschiebung des Kamerabilds im Fenster
         self._last_board_refresh = -BOARD_REFRESH_SECONDS
+        self.sound = Sound(enabled=config.sound and show)
+        self.calibration_path = calibration_path   # hier wird die fertige Kalibrierung gespeichert
+        self._last_count: int | None = None   # zuletzt angezeigte Countdown-Zahl (für den Piepton)
+        self._speaker_box = (0, 0, 0, 0)      # wo das Lautsprecher-Symbol im Fenster liegt
 
     # --- Hauptschleife ---
 
@@ -131,6 +138,7 @@ class Station:
                 if cv.getWindowProperty(WINDOW, cv.WND_PROP_VISIBLE) < 1:
                     break
         finally:
+            self.sound.close()
             try:
                 cv.destroyWindow(WINDOW)
             except cv.error:    # schon mit dem X des Fensters geschlossen
@@ -141,8 +149,16 @@ class Station:
         m = self.machine
         fire_error = (m.error or m.fire_problem) if self.sequence.phase == Phase.FIRING else None
         action = self.sequence.tick(now, m.fired, fire_error)
+        if self.sequence.phase == Phase.COUNTDOWN:   # Piepton bei 3, 2, 1
+            count = self.sequence.remaining(now)
+            if count != self._last_count:
+                self._last_count = count
+                self.sound.beep(880, 120)
+        else:
+            self._last_count = None
         if action == "fire":
             m.fire()
+            self.sound.beep(1400, 300)
         elif action == "measure":
             self._measure()
         if m.restarts != self._seen_restarts:  # Arduino neu gestartet: wieder selbst referenzieren
@@ -181,8 +197,16 @@ class Station:
 
     def _on_mouse(self, event: int, x: int, y: int, flags: int, param) -> None:
         if event == cv.EVENT_LBUTTONDOWN:
+            bx, by, bw, bh = self._speaker_box
+            if bx <= x <= bx + bw and by <= y <= by + bh:
+                self.toggle_sound()
+                return
             f, ox, oy = self._view
             self.click((x - ox) / f, (y - oy) / f)
+
+    def toggle_sound(self) -> None:
+        on = self.sound.toggle()
+        self.notice = "Ton und Ansage an." if on else "Ton und Ansage aus."
 
     def click(self, x_px: float, y_px: float) -> None:
         """Mausklick ins Kamerabild (Pixel des Originalbilds): neues Ziel."""
@@ -216,6 +240,9 @@ class Station:
             return None
         if self.sequence.phase != Phase.IDLE:        # auch Q wartet, sonst geht die Messung verloren
             self.notice = "Bitte warten, Schuss laeuft."
+            return None
+        if ch == "v":
+            self.toggle_sound()
             return None
         if ch == "f" and self.show:
             self.fullscreen = not self.fullscreen
@@ -254,12 +281,17 @@ class Station:
             self.paused = False
             self._home_requested = True
             self.aim_needed = True
+        elif ch == "k":
+            self.aim.recalibrate()
+            self.aim_needed = True
+            self.notice = "Neu kalibrieren: Referenzschuss aufs Bull, dann Probeschuesse."
         elif key == KEY_SPACE:
             self._start_shot()
         return None
 
     def _emergency_stop(self) -> None:
         self.machine.emergency_stop()
+        self.sound.say("Not-Stopp")
         self.paused = True
         self.notice = "NOT-STOPP. Leertaste: weitermachen (die Maschine zielt dann neu)."
 
@@ -297,6 +329,7 @@ class Station:
             self.pending = shot                  # roter Hinweis: Retry oder nochmals messen
             self.last_shot = [(f"Kein Dart erkannt: {result.message}", db.RED)]
             print(f"Kein Dart erkannt: {result.message}")
+            self.sound.say("Kein Dart erkannt")
             return
         self._finalize(shot)
 
@@ -336,6 +369,9 @@ class Station:
                        correction.predicted, correction.gain, correction.outlier, correction.text)
         self.log.add(row)
         self._save_model()
+        snapshot = self.aim.snapshot()
+        if snapshot is not None and self.calibration_path is not None:
+            self.calibration_path.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")
         distance = math.hypot(*row.deviation_mm) if row.deviation_mm else None
         in_field = False
         if result.ok and self.camera is not None:
@@ -355,6 +391,8 @@ class Station:
         self.last_shot = lines
         for text, _ in lines:
             print(text)
+        if result.ok:
+            self.sound.say(field_words(result.field))
         self._guard_after_shot(aiming, correction.outlier)
         self.aim_needed = True                 # sofort auf die neue Position (Entscheid 11.10.2026)
 
@@ -525,6 +563,9 @@ class Station:
             self._image, (round(w * f), round(h * f)), interpolation=cv.INTER_AREA)
         self._draw_projection(canvas)
         self._panel(canvas)
+        size = int(64 * u)
+        cx = L.camera_box[2] - size // 2 - int(16 * u)
+        self._speaker_box = db.speaker_icon(canvas, (cx, size // 2 + int(16 * u)), size, self.sound.enabled)
         db.put(canvas, HELP, (int(14 * u), L.height - int(15 * u)), 0.5 * u, db.GRAY)
         box = L.camera_box
         if self.sequence.phase == Phase.COUNTDOWN:

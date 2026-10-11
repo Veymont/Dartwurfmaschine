@@ -150,6 +150,31 @@ def banner(img: np.ndarray, box: tuple[int, int, int, int], title: str, subtitle
         put(img, s, (x0 + (w - sw) // 2, y0 + int((top + 15 + 38 * i) * unit)), scale_s, WHITE)
 
 
+def speaker_icon(img: np.ndarray, center: tuple[int, int], size: int, on: bool) -> tuple[int, int, int, int]:
+    """Lautsprecher-Symbol wie in Videospielen: weiss mit Schallwellen = Ton an, rot durchgestrichen = aus.
+
+    Gibt das Rechteck (x, y, Breite, Höhe) zurück, in das man klicken kann.
+    """
+    cx, cy = center
+    r = size // 2
+    cv.circle(img, (cx, cy), r, (25, 25, 25), -1, cv.LINE_AA)
+    cv.circle(img, (cx, cy), r, WHITE if on else RED, max(1, size // 24), cv.LINE_AA)
+    color = WHITE if on else RED
+    s = size / 64
+    body = np.array([[-20, -8], [-10, -8], [4, -20], [4, 20], [-10, 8], [-20, 8]]) * s + [cx - 4 * s, cy]
+    cv.fillPoly(img, [np.round(body).astype(np.int32)], color, cv.LINE_AA)
+    thick = max(2, int(4 * s))
+    if on:
+        for radius in (10, 18):
+            cv.ellipse(img, (int(cx + 4 * s), cy), (int(radius * s), int(radius * s)), 0, -50, 50, color, thick,
+                       cv.LINE_AA)
+    else:
+        x0, x1, y0, y1 = int(cx + 8 * s), int(cx + 22 * s), int(cy - 9 * s), int(cy + 9 * s)
+        cv.line(img, (x0, y0), (x1, y1), color, thick, cv.LINE_AA)
+        cv.line(img, (x0, y1), (x1, y0), color, thick, cv.LINE_AA)
+    return cx - r, cy - r, size, size
+
+
 # --- Statistik ---
 
 @dataclass

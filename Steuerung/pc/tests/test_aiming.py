@@ -161,3 +161,26 @@ def test_implausible_calibration_falls_back_to_physics():
     assert c.phase == AimPhase.AIM
     assert "unplausibel" in corr.text
     np.testing.assert_allclose(np.abs(c.model.A), np.abs(c.model.a_prior))
+
+
+def test_saved_calibration_needs_only_reference_shot():
+    c = AimController(CONFIG)
+    for _ in range(5):                            # Referenz + 4 Probeschüsse (Physik-Werte als Wahrheit)
+        pan, tilt, _ = c.aim()
+        c.record(pan, tilt, tuple(c.model.predict(pan, tilt)))
+    saved = c.snapshot()
+    assert saved is not None and "modell" in saved
+    again = AimController(CONFIG, saved=saved)
+    assert again.phase == AimPhase.REFERENCE and "gespeicherte" in again.phase_text()
+    np.testing.assert_allclose(again.model.A, c.model.A, atol=1e-3)   # gespeichert auf 3 Stellen
+    pan, tilt, _ = again.aim()
+    corr = again.record(pan, tilt, (20.0, -10.0))  # Maschine wurde verschoben: c ändert sich
+    assert again.phase == AimPhase.AIM and "keine Probeschüsse" in corr.text
+    np.testing.assert_allclose(again.model.predict(pan, tilt), [20.0, -10.0], atol=1e-6)
+    again.recalibrate()
+    assert again.phase == AimPhase.REFERENCE and not again.skip_probes
+
+
+def test_no_snapshot_before_calibration_is_done():
+    c = AimController(CONFIG)
+    assert c.snapshot() is None
