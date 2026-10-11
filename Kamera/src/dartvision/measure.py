@@ -36,6 +36,7 @@ class Measurement:
     refine_shift: float | None = None              # Verschiebung durch die Feinanpassung (normiert)
     # Feldwahrscheinlichkeit, z. B. [("T20", 0.92), ("S20", 0.08)], das wahrscheinlichste zuerst
     field_probabilities: list[tuple[str, float]] = dc_field(default_factory=list)
+    sharpness: float | None = None                 # Schärfe im Bereich der Scheibe (Laplace-Varianz)
 
     @property
     def field_confidence(self) -> float | None:
@@ -84,6 +85,26 @@ def measure_detection(detection: Detection, config: Config) -> Measurement:
 
 
 UNCERTAIN_FIELD = 0.8   # unter dieser Wahrscheinlichkeit gibt es einen Hinweis
+KNOWN_TIP_RADIUS_MM = 8.0   # so nahe an einem alten Dart gilt eine Spitze als dieser alte Dart
+
+
+def _without_known_tips(detection: Detection, known_tips, config: Config) -> Detection:
+    """Entfernt Spitzen, die bei einem schon gemessenen, noch steckenden Dart liegen."""
+    import math
+
+    refs = detection.reference_points(config.min_confidence)
+    homography = estimate_homography(refs, config.ransac_threshold, config.min_reference_points)
+    if homography is None:
+        return detection
+    radius = KNOWN_TIP_RADIUS_MM / config.radius_mm
+    keep = []
+    for kp in detection.keypoints:
+        if kp.name == "tip":
+            x, y = apply_homography(homography.image_to_board, [(kp.x, kp.y)])[0]
+            if any(math.dist((x, y), t) < radius for t in known_tips):
+                continue
+        keep.append(kp)
+    return Detection(keep)
 
 
 def add_field_probabilities(m: Measurement, config: Config) -> None:
@@ -161,9 +182,34 @@ def add_color_check(m: Measurement, image, config: Config) -> None:
                               f"{fc.expected}. Feld {m.field.name} bitte prüfen.")
 
 
-def measure(frame: Frame, detector: Detector, config: Config) -> Measurement:
-    """Erkennt und vermisst den Treffer in einem Bild, mit Feinanpassung und Farbprüfung."""
-    m = measure_detection(detector.detect(frame), config)
+# Schärfe (Laplace-Varianz im Bereich der Scheibe), unter der es eine Warnung gibt. Gemessen mit
+# künstlich verwischten Bildern des Schlusstests (11.10.2026): scharf ca. 1200, ab ca. 130
+# (8 Pixel Bewegungsunschärfe) gehen Felder verloren, bei ca. 90 wird die Scheibe nicht mehr erkannt.
+SHARPNESS_WARN = 150
+
+
+def add_sharpness_check(m: Measurement, image) -> None:
+    """Warnt vor unscharfen Bildern (Kamera wackelt noch oder Fokus falsch)."""
+    from .live import sharpness
+
+    m.sharpness = sharpness(image, m.homography.board_to_image if m.homography is not None else None)
+    if m.sharpness < SHARPNESS_WARN:
+        m.warnings.append(f"Bild unscharf (Schärfe {m.sharpness:.0f}, normal über 300): Kamera wackelt "
+                          f"noch oder Fokus falsch. Kurz warten und nochmals messen.")
+
+
+def measure(frame: Frame, detector: Detector, config: Config,
+            known_tips: list[tuple[float, float]] | None = None) -> Measurement:
+    """Erkennt und vermisst den Treffer in einem Bild, mit Feinanpassung und Farbprüfung.
+
+    known_tips: Treffer früherer Darts, die noch in der Scheibe stecken (normiert). Spitzen
+    in deren Nähe werden übergangen, damit nicht ein alter Dart gemessen wird.
+    """
+    detection = detector.detect(frame)
+    if known_tips:
+        detection = _without_known_tips(detection, known_tips, config)
+    m = measure_detection(detection, config)
+    add_sharpness_check(m, frame.image)
     if config.refine:
         apply_refinement(m, frame.image, config, load_template(config.model.template))
     if config.color_check:

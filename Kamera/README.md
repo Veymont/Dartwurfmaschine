@@ -27,11 +27,14 @@ uv run python -m dartvision demo --anzeigen
 
 ## Dokumentation
 
+- **[Projektdokumentation: Vorgehen, Entscheide, Daten, Ergebnisse, Quellen](docs/Projektdokumentation.md)** (Gesamtüberblick für die Maturaarbeit)
+- [Prüfbericht: Schwachstellen und Robustheitstest](docs/Pruefbericht.md)
 - [Plan](docs/Plan.md)
 - [So funktioniert die KI](docs/So-funktioniert-die-KI.md)
 - [Modellversionen: wie sich das KI-Modell entwickelt](docs/Modelle.md)
 - [Verbesserungsplan: sicherere Punkte, Felder und Spitzen](docs/Verbesserungsplan.md)
 - [Datenaufnahme: eigene Bilder aufnehmen und annotieren](docs/Datenaufnahme.md)
+- [Letzter Test: Anleitung für die Schlusszahl](docs/Letzter-Test.md)
 - [Einrichtung unter Windows](docs/Einrichtung.md)
 - [Grenzen: was geprüft ist und was nicht](docs/Grenzen.md)
 - [Quellen und Lizenzen](docs/Quellen.md)

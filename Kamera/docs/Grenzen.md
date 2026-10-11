@@ -1,6 +1,12 @@
 # Grenzen: was geprüft ist und was nicht
 
-Stand 11. Oktober 2026, Modell v8 (Details und Zahlen in `docs/Modelle.md`).
+Stand 11. Oktober 2026, Modell v9 (Details und Zahlen in `docs/Modelle.md`).
+
+**Schlusstest** (40 Würfe an der vorgesehenen Kameraposition, nie
+trainiert): 40 von 40 Feldern richtig, Median 1.2 mm, höchstens 4.7 mm,
+keine falschen Treffer auf 5 leeren Scheiben. Mit 95 % Sicherheit liegt der
+Anteil richtiger Felder über 91 %. Die Angaben unten zu Runde 3 gelten für
+das Vorgängermodell v8 an verschiedenen, teils ungünstigen Positionen.
 
 ## Was geprüft ist
 

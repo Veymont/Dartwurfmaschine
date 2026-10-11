@@ -103,8 +103,10 @@ class OnnxDetector(Detector):
     @classmethod
     def from_config(cls, config, two_pass: bool | None = None) -> OnnxDetector:
         m = config.model
-        return cls(m.path, m.backend, m.input_size, two_pass=m.two_pass if two_pass is None else two_pass,
-                   tta=m.tta, device=m.device)
+        # Kandidaten bis zur tiefsten Schwelle behalten, sonst wirkt eine tiefere Schwelle für die Spitze nicht
+        lowest = min(config.min_confidence, config.min_tip_confidence)
+        return cls(m.path, m.backend, m.input_size, min_confidence=lowest,
+                   two_pass=m.two_pass if two_pass is None else two_pass, tta=m.tta, device=m.device)
 
     # ------------------------------------------------------------------
     def _make_runner(self, backend: str, device: int | None = None):

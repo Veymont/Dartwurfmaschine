@@ -21,7 +21,8 @@ Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
 | v5 | 6.10.2026 | v4 | DeepDarts + 38 Handyfotos + 66 Webcam-Bilder | erste Bilder von der Webcam | ersetzt |
 | v6 | 7.10.2026 | v5 | + 55 Webcam-Bilder von links (4 Positionen) | linke Positionen | ersetzt |
 | v7 | 7.10.2026 | v6 | + 99 Webcam-Bilder von links (Runde 2) | Ansicht mit «langen Darts» | ersetzt |
-| v8 | 11.10.2026 | YOLO26x (COCO) | DeepDarts + alle eigenen Trainingsbilder (wie v7) | grösstes Modell, 59 statt 2.6 Mio. Parameter | **Standard** (mit Mehrfachauswertung) |
+| v8 | 11.10.2026 | YOLO26x (COCO) | DeepDarts + alle eigenen Trainingsbilder (wie v7) | grösstes Modell, 59 statt 2.6 Mio. Parameter | ersetzt |
+| v9 | 11.10.2026 | v8 | + 210 Webcam-Bilder der Runde 3 | 5 weitere Kamerapositionen | **Standard** (Schlusstest 40 von 40) |
 
 ## Ergebnisse auf meinem Board (Toledo-301)
 
@@ -205,6 +206,48 @@ unten). Mit der alten Schwelle 0.25 fand v5 bei Weiss 8 von 10.
 - **DeepDarts-Testbilder:** D1 (500 Bilder) PCS 88.0 %, D2 64.0 %, Fehler
   1.1 / 1.4 mm. Kein Vergessen.
 
+## Schlusstest (11. Oktober 2026): die Zahl für die Arbeit
+
+Der letzte Testsatz `test_final` (Anleitung: `docs/Letzter-Test.md`) wurde nie
+trainiert: eine Kameraposition so, wie die Kamera an der Maschine sitzen soll
+(ca. 30° von links, leicht von unten, Doppelring knapp die Hälfte der
+Bildhöhe), 20 Würfe mit weissen und 20 mit schwarzen Spitzen, 5 leere
+Scheiben. Annotiert ohne Modellvorschläge. Meine beim Aufnehmen abgelesenen
+Punktzahlen passen bei allen 40 Würfen zum annotierten Feld.
+
+Gezählt wie an der Maschine (pro Bild die sicherste Spitze), mit den
+Standardeinstellungen (Mehrfachauswertung 5×, Gerät automatisch):
+
+| | v8 | **v9** |
+|---|---|---|
+| Würfe gemessen | 37 von 40 | **40 von 40** |
+| **Feld richtig** | 36 von 40 (90 %) | **40 von 40 (100 %)** |
+| davon weiss / schwarz | 20 / 16 von je 20 | **20 / 20** |
+| Fehler der Spitze, Median | 1.1 mm | **1.2 mm** |
+| grösster Fehler | 5.0 mm | **4.7 mm** |
+| falsche Treffer auf leeren Scheiben | 0 von 5 | **0 von 5** |
+
+**Ergebnis:** Mit Modell v9 an der vorgesehenen Kameraposition landet jeder
+der 40 Würfe im richtigen Feld. Die Spitze liegt im Median 1.2 mm neben der
+von mir annotierten Stelle, höchstens 4.7 mm. Das ist in der Grössenordnung
+meiner eigenen Annotationsgenauigkeit (ca. 1 mm) und des Lochrasters.
+**v9 ist seit dem 11. Oktober 2026 das Standardmodell.**
+
+Weitere Erkenntnisse:
+- v8 liess 3 Würfe mit schwarzer Spitze aus und setzte einen ins falsche
+  Feld. v9 hat mit den 210 Bildern der Runde 3 genau das gelernt.
+- Ohne Mehrfachauswertung ist v9 gleich gut (40 von 40, Median 1.2 mm). An
+  dieser guten Position bringt sie nichts mehr, an schwierigen Positionen
+  (Runde 3) half sie. Sie bleibt eingeschaltet.
+- Eine tiefere Sicherheitsschwelle für die Spitze (0.01 statt 0.05) ändert
+  nichts: v9 misst schon alle Würfe, und v8 fand bei den ausgelassenen Würfen
+  gar keinen Kandidaten. Die Schwelle bleibt 0.05.
+- **Einschränkungen:** 40 Würfe sind eine kleine Stichprobe. 40 von 40
+  richtig heisst nicht, dass nie ein Feld falsch ist; mit 95 % Sicherheit
+  liegt der Anteil richtiger Felder aber über 91 %. Und weil ich mit diesem
+  Testsatz auch zwischen v8 und v9 gewählt habe, ist er für v9 nicht mehr
+  ganz unabhängig.
+
 ## Lernkurve über alle Versionen
 
 ![Lernkurve](bilder/lernkurve.png)
@@ -216,17 +259,17 @@ Die Zahlen sind deshalb untereinander vergleichbar, weichen aber leicht von
 den Werten in den einzelnen Abschnitten ab (dort mit den damaligen
 Einstellungen). Die Ergebnisse stehen in `docs/lernkurve.csv`.
 
-| Version | Modell | eigene Trainingsbilder | Runde 3 von links: Felder richtig | Test von vorne: Felder richtig | DeepDarts D1: Punktzahl richtig |
-|---|---|---|---|---|---|
-| v1 | klein (n) | 0 | 0 % | 0 % | 89.4 % |
-| v2 | klein (n) | 0 | 0 % | 0 % | 89.2 % |
-| v3 | klein (n) | 17 Handyfotos | 12 % | 30 % | 89.4 % |
-| v4 | klein (n) | 38 Handyfotos | 16 % | 30 % | 87.4 % |
-| v5 | klein (n) | 38 + 66 Webcam | 37 % | 90 % | 86.2 % |
-| v6 | klein (n) | 38 + 121 Webcam | 57 % | 85 % | 87.8 % |
-| v7 | klein (n) | 38 + 220 Webcam | 70 % | 75 % | 89.0 % |
-| v8 | **gross (x)** | 38 + 220 Webcam | **72 %** | **100 %** | **94.2 %** |
-| v9 | gross (x) | 38 + 430 Webcam | (100 %, Runde 3 trainiert) | 100 % | 94.4 % |
+| Version | Modell | eigene Trainingsbilder | Schlusstest: Felder richtig | Runde 3 von links: Felder richtig | Test von vorne: Felder richtig | DeepDarts D1: Punktzahl richtig |
+|---|---|---|---|---|---|---|
+| v1 | klein (n) | 0 | 0 % | 0 % | 0 % | 89.4 % |
+| v2 | klein (n) | 0 | 0 % | 0 % | 0 % | 89.2 % |
+| v3 | klein (n) | 17 Handyfotos | 18 % | 12 % | 30 % | 89.4 % |
+| v4 | klein (n) | 38 Handyfotos | 25 % | 16 % | 30 % | 87.4 % |
+| v5 | klein (n) | 38 + 66 Webcam | 48 % | 37 % | 90 % | 86.2 % |
+| v6 | klein (n) | 38 + 121 Webcam | 65 % | 57 % | 85 % | 87.8 % |
+| v7 | klein (n) | 38 + 220 Webcam | 72 % | 70 % | 75 % | 89.0 % |
+| v8 | **gross (x)** | 38 + 220 Webcam | 90 % | **72 %** | **100 %** | 94.2 % |
+| v9 | gross (x) | 38 + 430 Webcam | **100 %** | (100 %, Runde 3 trainiert) | **100 %** | **94.4 %** |
 
 Was die Kurve zeigt:
 - **Eigene Bilder sind entscheidend.** Ohne Bilder meines Boards (v1, v2)
@@ -464,11 +507,11 @@ Grafikkarte (`backend: torch`). Ohne Grafikkarte gibt es die Einstellungen
   (`training_links3`), 30 Epochen, `--geduld 0`, 3.8 Stunden. Von vorne
   20 von 20 Feldern richtig, Median 1.3 / 1.0 mm (wie v8). DeepDarts ohne
   Feinanpassung: D1 94.4 %, D2 78.7 % (v8: 94.2 / 79.3 %), also kein
-  Vergessen. Der unabhängige Test von links folgt mit Runde 4, bis dahin
-  bleibt v8 Standard.
-- Runde 4: dabei auch prüfen, ob eine tiefere Schwelle für die Spitze
-  (0.01 statt 0.05) mehr richtige Messungen bringt, ohne falsche Treffer auf
-  leeren Scheiben.
+  Vergessen. Im Schlusstest 40 von 40 Feldern richtig, **seit 11.10.2026
+  Standard** (siehe «Schlusstest»).
+- Weitere Versionen sind nicht geplant. Kommt die Kamera an der Maschine an
+  eine wirklich neue Position, braucht es dafür eigene Trainingsbilder
+  (siehe Runde 2).
 
 ## Lizenz der Modelle
 

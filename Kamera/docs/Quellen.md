@@ -19,7 +19,7 @@ Hinweis zu opencv-python: Das Windows-Paket enthält zusätzlich FFmpeg
 (LGPL-2.1) zum Lesen von Videodateien. Für ein Schulprojekt hat das keine
 Folgen.
 
-| ONNX Runtime | 1.30.0 | MIT | Reserve zum Ausführen des Modells | <https://onnxruntime.ai> |
+| ONNX Runtime mit DirectML (onnxruntime-directml) | 1.24.4 | MIT | Modell auf jeder Grafikkarte unter Windows oder auf dem Prozessor ausführen (seit 11.10.2026) | <https://onnxruntime.ai> |
 
 Für das Training und, seit Modell v8, für das Rechnen auf der Grafikkarte
 (Abhängigkeitsgruppe `train`, `uv sync --all-groups`; ohne diese Pakete läuft
@@ -57,11 +57,23 @@ Ultralytics ist so eingestellt, dass es keine Nutzungsstatistik verschickt
 
 ## Masse der Dartscheibe
 
-Die Platzhalterwerte in `config/standard.yaml` sind die Masse einer
-Steeldartscheibe nach den Regeln der World Darts Federation (WDF): Radius
-der Doppelring-Aussenkante 170 mm, Triple-Ring aussen 107 mm, Ringbreite
-8 mm, Bull 12.7 mm, Single-Bull 31.8 mm Durchmesser. Für das Toledo-301
-werden sie durch eigene Messungen ersetzt.
+Die Werte in `config/standard.yaml` sind die Masse einer Steeldartscheibe
+nach den Regeln der World Darts Federation (WDF): Radius der
+Doppelring-Aussenkante 170 mm, Triple-Ring aussen 107 mm, Ringbreite 8 mm,
+Bull 12.7 mm, Single-Bull 31.8 mm Durchmesser. Am Toledo-301 habe ich die
+Doppelring-Aussenkante nachgemessen: genau 340 mm. Die Verhältnisse der
+übrigen Ringe passen: Bei 358 von 359 selbst abgelesenen Punktzahlen stimmt
+das berechnete Feld.
+
+## Literatur für Statistik und Feinanpassung
+
+- **ECC-Verfahren** (Feinanpassung des Rasters): G. D. Evangelidis,
+  E. Z. Psarakis: «Parametric Image Alignment Using Enhanced Correlation
+  Coefficient Maximization», *IEEE TPAMI* 30(10), 2008. Umsetzung:
+  `cv.findTransformECC` von OpenCV.
+- **Vertrauensintervall** für «40 von 40»: C. J. Clopper, E. S. Pearson,
+  *Biometrika* 26(4), 1934.
+
 
 ## Datensätze
 

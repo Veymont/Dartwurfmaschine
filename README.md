@@ -13,7 +13,7 @@ Teilen, jeder in einem eigenen Ordner:
 
 | Ordner | Was | Stand |
 |---|---|---|
-| [Kamera](Kamera/README.md) | **Kamera-Treffererkennung:** erkennt die Dartscheibe im Kamerabild, bestimmt nach jedem Wurf, wo der Dart steckt, und gibt die Abweichung zum Ziel relativ zur Scheibe aus | KI-Modell v8, Median ca. 1 mm an einer guten Kameraposition |
+| [Kamera](Kamera/README.md) | **Kamera-Treffererkennung:** erkennt die Dartscheibe im Kamerabild, bestimmt nach jedem Wurf, wo der Dart steckt, und gibt die Abweichung zum Ziel relativ zur Scheibe aus | KI-Modell v9: im Schlusstest 40 von 40 Würfen im richtigen Feld, Median 1.2 mm |
 | [Steuerung](Steuerung/README.md) | **Steuerung:** stellt die Maschine mit dieser Abweichung über einen Arduino neu ein | im Aufbau |
 
 Die Kamera liefert pro Wurf die Abweichung zum Ziel in mm. Die Steuerung

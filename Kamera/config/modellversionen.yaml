@@ -26,5 +26,6 @@ versionen:
 
 # Testsätze der Lernkurve
 tests:
+  - {name: Schlusstest (test_final), ordner: daten/eigene/test_final/bilder}
   - {name: Runde 3 von links, ordner: daten/eigene/training_links3/bilder}
   - {name: Test von vorne, ordner: [daten/eigene/test_v4_schwarz/bilder, daten/eigene/test_v4_weiss/bilder]}

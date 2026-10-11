@@ -31,3 +31,8 @@ desktop.ini
 # Persönliche Einstellungen und Arbeitskopien (Worktrees) von Claude Code
 .claude/settings.local.json
 .claude/worktrees/
+
+# Ausgaben der Pruefskripte
+Kamera/werkzeuge/ausgabe/
+Kamera/werkzeuge/zwei_darts/
+Kamera/werkzeuge/fig_session/
