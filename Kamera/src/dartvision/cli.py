@@ -419,7 +419,10 @@ def cmd_kamera(args: argparse.Namespace) -> int:
     from .live import run_camera_check
 
     config = load_config(args.config, {"camera": {"source": "webcam"}})
+    print("Lade das KI-Modell und suche das schnellste Gerät (ca. 10 s) ...", flush=True)
     detector = OnnxDetector.from_config(config)
+    print("Öffne die Kamera. Das Fenster «Dartvision messen» erscheint gleich "
+          "(evtl. hinter anderen Fenstern).", flush=True)
     with create_source(config) as source:
         run_camera_check(source, detector, config)
     return 0

@@ -42,6 +42,11 @@ Minuten Annotieren.
    ```powershell
    uv run python -m dartvision kamera
    ```
+   Das Laden des Modells dauert ca. 10 Sekunden, dann erscheint das Fenster
+   «Dartvision messen» (manchmal hinter anderen Fenstern, dann in der
+   Taskleiste anklicken). Funktioniert `cd` nicht, geht es auch von überall
+   mit dem ganzen Pfad:
+   `uv run --directory C:\Users\mr_st\Dartwurfmaschine\Kamera python -m dartvision kamera`
    - Oben steht «Doppelring: …% der Bildhöhe». Ziel: **45–50 %**. Zu klein:
      Kamera näher stellen; zu gross: weiter weg.
    - Das gelbe Raster muss genau auf der Scheibe liegen.
