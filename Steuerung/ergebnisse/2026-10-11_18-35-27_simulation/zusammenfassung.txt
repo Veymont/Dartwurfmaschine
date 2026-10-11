@@ -1,0 +1,9 @@
+Sitzung: 2026-10-11_18-35-27_simulation
+Würfe: 30, gemessen: 28, nicht erkannt: 2
+Pan seitlich: Physik -41.4, gelernt -43.5 mm/Grad
+Tilt Höhe: Physik +41.1, gelernt +42.6 mm/Grad
+Kopplungen gelernt: -0.1 und -1.2 mm/Grad
+Streuung: 7.6 mm pro Richtung
+Beim Zielen: 16 Würfe, mittlerer Abstand 10.3 mm, bester 0.7 mm
+Streuungstest: 8 Würfe, σx = 7.2 mm, σy = 8.0 mm
+Schrittverlust-Wächter: 1 Kontrollen, grösste Abweichung 0 Schritte (Pan)

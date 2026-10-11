@@ -5,8 +5,8 @@
 > Maschine. Sie zeigen, wie sich die Regeln fürs Nachstellen grundsätzlich
 > verhalten. Erklärung: `Steuerung/docs/Korrekturrechnung.md`, Abschnitt 6.
 
-- **Erzeugt:** 2026-10-11T18:16
-- **Programmversion:** Commit `439c7c0` (Branch `claude/dartwurfmaschine-steuerung-ff77c6`), Datei
+- **Erzeugt:** 2026-10-11T18:35
+- **Programmversion:** Commit `aba7c43` (Branch `claude/dartwurfmaschine-steuerung-ff77c6`), Datei
   `Steuerung/pc/dartcontrol/funnel.py`
 - **Befehl:** `python -m dartcontrol trichter --wandern 1.5`
 - **Annahmen:** Streuung σ = 12 mm pro Richtung (Normalverteilung), erster Wurf

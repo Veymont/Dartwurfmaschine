@@ -1,0 +1,77 @@
+{
+  "zeit": "2026-10-11T18:35:27",
+  "modus": "simulation",
+  "beschreibung": "SIMULATION: Arduino und Würfe vom Computer simuliert, keine echten Würfe",
+  "befehl": "python -m dartcontrol simulation",
+  "programm": {
+    "commit": "aba7c43",
+    "branch": "claude/dartwurfmaschine-steuerung-ff77c6",
+    "ungespeicherte_aenderungen": false
+  },
+  "einstellungen": {
+    "zielen": {
+      "distance_m": 2.37,
+      "bull_height_m": 0.23,
+      "speed_m_s": 10.0,
+      "pan_center_degrees": 5.5,
+      "tilt_level_degrees": 2.2,
+      "pan_sign": 1,
+      "probe_targets_mm": [
+        [
+          80.0,
+          0.0
+        ],
+        [
+          0.0,
+          100.0
+        ],
+        [
+          -80.0,
+          0.0
+        ],
+        [
+          0.0,
+          -100.0
+        ]
+      ],
+      "prior_sigma_a": 15.0,
+      "scatter_guess_mm": 15.0,
+      "start_uncertainty_mm": 60.0,
+      "min_gain": 0.2,
+      "outlier_sigma": 4.0,
+      "outlier_min_mm": 40.0
+    },
+    "waechter": {
+      "every_throws": 10,
+      "axes": [
+        "Pan"
+      ],
+      "after_outlier": true
+    },
+    "countdown_s": 3.0,
+    "wartezeit_vor_messung_s": 1.5
+  },
+  "simulierte_maschine": {
+    "A_mm_pro_grad": [
+      [
+        -39.3,
+        1.5
+      ],
+      [
+        2.0,
+        44.43
+      ]
+    ],
+    "c_mm": [
+      25.0,
+      55.0
+    ],
+    "tilt_kruemmung_mm_pro_grad2": 0.6,
+    "streuung_mm": 10.0,
+    "anteil_nicht_erkannt": 0.08,
+    "seed": 7
+  },
+  "streuungstest": 8,
+  "wuerfe": 30,
+  "automatisch": true
+}

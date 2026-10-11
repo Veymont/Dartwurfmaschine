@@ -497,9 +497,27 @@ Montag, mit Maschine:
   `auswertung` und `trichter` schreiben dorthin, neuer Befehl `simulation`
   (ganze Sitzung automatisch, mit Bildschirmfoto). `provenance.py` schreibt
   `sitzung.json` pro Sitzung. `aussortiert/` ist gitignored.
-- **Noch offen:** Beispiel-Simulation neu erzeugen und committen
-  (`.\steuerung.cmd simulation`), `ergebnisse/README.md`, Dokumentation der
-  Befehle auf `steuerung.cmd` umstellen, letzte Code-Durchsicht, Antwort an
-  den Kamera-Chat (correction.py/arduino.py im Kamerateil werden nicht
-  gebraucht; Bitte um CI-Job für `Steuerung/pc`), Testbefehle und
-  Sketch-Anleitung für Montag an den Nutzer.
+- **Nach dem Nutzungslimit erledigt (11.10.2026, ca. 18:40):**
+  - Letzte Code-Durchsicht. Zwei Fehler behoben: (1) Not-Stopp während «Kein
+    Dart erkannt», danach Leertaste → startete direkt einen Schuss aus der
+    Pause. Jetzt: Leertaste nach Not-Stopp = immer nur weitermachen, dazu
+    zweite Sperre in `_start_shot`. (2) `--sim-arduino` (echte Kamera,
+    simulierter Arduino) hätte unsinnig gelernt und `kalibrierung.json`
+    überschrieben → schreibt jetzt in `kalibrierung_simulation.json`.
+  - Doku auf `steuerung.cmd` umgestellt (`docs/Einrichtung.md` neu,
+    `README.md` neu mit Dateiübersicht und Kamera-Kennzahlen v8),
+    `ergebnisse/README.md`.
+  - Ergebnisse neu erzeugt mit sauberem Commit `aba7c43`:
+    `ergebnisse/trichterexperiment/` und `ergebnisse/2026-10-11_18-35-27_simulation/`
+    (Seed 7, 30 Würfe, Streuungstest 8). Erste Version aussortiert.
+  - 134 Tests grün (`.\steuerung.cmd tests`).
+- **An den Kamera-Chat (über den Nutzer):** correction.py/arduino.py im
+  Kamerateil werden nicht gebraucht; Bitte um CI-Job für `Steuerung/pc`;
+  Liste der genutzten dartvision-Schnittstellen (siehe Chat 11.10.2026).
+- **Nächste Schritte:** Montag 12.10.: Sketch hochladen, `verbinden`,
+  Trockentest `maschine --ohne-kamera` (Feder entspannt), dann echte
+  Sitzung mit `--streuungstest 10`, danach `auswertung`. Pan-Richtung
+  (`machine.pan_sign`) nach dem ersten Probeschuss in `steuerung.yaml`
+  eintragen (lernt das Programm aber auch selbst). Danach Extra:
+  Spielmodus 501 mit echten Regeln, dann Zufallsstart.
+- Merge nach `main`: noch nicht (Nutzer fragen, Tests grün).
