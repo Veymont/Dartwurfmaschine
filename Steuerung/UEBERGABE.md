@@ -6,10 +6,11 @@ ohne den Gesprächsverlauf weiterarbeiten kann. Wie die Übergabe des
 Kamerateils spricht es vom «Nutzer». README und andere Dokumentation dagegen
 in der Ich-Form des Nutzers.
 
-> **Wichtigster Punkt zuerst:** Hardware ist erfragt (Abschnitt 2). Ein
-> **Plan ist vorgeschlagen, aber noch NICHT freigegeben** (Abschnitt 4).
-> Vor dem OK des Nutzers keinen Code schreiben. Zeitplan sehr knapp
-> (Abschnitt 1).
+> **Wichtigster Punkt zuerst:** Plan am 11.10.2026 vom Nutzer **freigegeben**
+> (Abschnitt 4). **S1 ist gebaut** (Verbindung, Simulator, 77 Tests grün,
+> Abschnitt 6), wartet auf den Test des Nutzers am echten Arduino. Die
+> Korrekturrechnung ist erklärt (`docs/Korrekturrechnung.md`), aber **noch
+> nicht entschieden**. Zeitplan sehr knapp (Abschnitt 1).
 
 ---
 
@@ -31,8 +32,13 @@ in der Ich-Form des Nutzers.
 - Deutsch, Schweizer Schreibweise (ss, nie ß). Bezeichner im Code englisch.
 - Private E-Mail-Adresse nie in Commits oder Dateien. Git-Identität:
   `Veymont <337701506+Veymont@users.noreply.github.com>`.
-- Installationen und Downloads nur nach kurzer Rückfrage mit Begründung,
-  dokumentieren. Neue Arten von Aktionen beim ersten Mal kurz nachfragen.
+- **Installationen (seit 11.10.2026):** Claude darf alles installieren, was
+  das Projekt braucht, ohne vorher zu fragen. Nur bei «echt Speziellem»
+  kurz um OK bitten. **Alles dokumentieren** für den späteren Text: was,
+  warum, Version, Link, Lizenz (`Steuerung/docs/Einrichtung.md`,
+  `Steuerung/docs/Quellen.md`).
+- Ausdrücklicher Wunsch: Für die Maturaarbeit alles nachvollziehbar
+  dokumentieren (wieso, weshalb, Links).
 - Nichts endgültig löschen, stattdessen nach `aussortiert/` verschieben.
 - **Das LCD des Dartboards wird nie verwendet.**
 - Umgebung: siehe `UEBERGABE.md` im Hauptordner, Abschnitt 11 (uv-Variablen,
@@ -93,10 +99,16 @@ in der Ich-Form des Nutzers.
   auch auf einem Laptop:** COM-Port einstellbar oder automatisch, nichts fest
   auf COM3 oder auf die Grafikkarte auslegen.
 
-### Arduino-Sketch des Nutzers
+### Arduino-Sketch
+**Seit 11.10.2026 in `Steuerung/arduino/Dartmaschine_Homing/` und von
+Claude übernommen** (der Nutzer: «du darfst sogar alles übernehmen»).
+Unverändert kopiert aus
 `C:\Users\mr_st\Downloads\Dartmaschine_Homing\Dartmaschine_Homing.ino`
-(Stand 8.10.2026, AccelStepper 1.64.0, Servo; Arduino IDE 2.3.10). Von Claude
-gelesen, noch nicht ins Repository kopiert.
+(Stand 8.10.2026, AccelStepper 1.64.0, Servo; Arduino IDE 2.3.10). Die
+Kopie in Downloads bleibt liegen, ist aber veraltet. Der Nutzer hat einen
+separaten **Elektronik-Chat**. Der bekommt vom Nutzer einen kurzen Hinweis,
+wo der Sketch jetzt liegt und dass Texte und Befehle nur nach Absprache
+geändert werden (Text in Abschnitt 7).
 
 - Seriell 115200 Baud, Zeilenende `\n`. Wenn Python den Port benutzt, muss der
   serielle Monitor der Arduino IDE geschlossen sein.
@@ -135,7 +147,11 @@ gelesen, noch nicht ins Repository kopiert.
 - Grobe Matrix vor dem ersten Wurf: A ≈ [[±41, 0], [0, 41]] mm pro Grad
   (Vorzeichen von Pan noch unbekannt).
 
-## 4. Planvorschlag (11.10.2026, wartet auf OK)
+## 4. Plan (vom Nutzer am 11.10.2026 freigegeben)
+
+Der Nutzer: «sonst finde ich den Plan gut». Nur die Korrekturrechnung wollte
+er genauer erklärt haben, mit Vor- und Nachteilen. Das steht jetzt in
+`docs/Korrekturrechnung.md`. Entschieden ist sie noch nicht.
 
 ### Aufbau
 
@@ -207,21 +223,27 @@ Montag, mit Maschine:
   Neustart des Arduino ist der Servo kurz ohne Signal: dann nie gespannt
   lassen.
 
-### Technische Entscheide (vorgeschlagen)
+### Technische Entscheide (umgesetzt in S1)
 
-- Python mit **pyserial** (BSD-3). Installation noch nicht gefragt/erfolgt.
-- Sketch zunächst unverändert verwenden. Kopie nach `Steuerung/arduino/`
-  (nach OK). Erweiterungen nur falls nötig (maschinenlesbare Statuszeile,
-  Meldung verlorener Schritte bei `home`, `r` nur bei Stillstand).
-- Paket `dartcontrol` in `Steuerung/pc/`, Befehle deutsch. Nur **eine** Datei
-  importiert `dartvision` (wegen Umzug nach `Kamera/`). Tests laufen ohne
-  dartvision und ohne Hardware.
-- Python-Umgebung: die des Kamerateils mitbenutzen (enthält KI und torch),
-  pyserial per `uv run --with pyserial`, damit nichts ausserhalb von
-  `Steuerung/` geändert wird. Später sauber eintragen (mit dem Nutzer bzw.
-  dem Kamera-Chat abklären).
-- Laptop: Port automatisch, Kamera-Konfiguration wählbar
-  (`config/prozessor.yaml` für ohne Grafikkarte).
+- Python mit **pyserial 3.5** (BSD-3), installiert per
+  `uv run --with pyserial==3.5` (nur uv-Zwischenspeicher, nichts ausserhalb
+  von `Steuerung/` geändert). Dokumentiert in `docs/Einrichtung.md`.
+- Sketch unverändert verwendet, PC liest die Meldungen für Menschen per
+  regulärem Ausdruck (`dartcontrol/protocol.py`). Mögliche spätere
+  Erweiterungen des Sketches, nur falls nötig: maschinenlesbare
+  Statuszeile, Meldung verlorener Schritte bei `home`, `r` nur bei
+  Stillstand.
+- Paket `dartcontrol` in `Steuerung/pc/`, Befehle deutsch, Start im Ordner
+  `Steuerung\pc` mit `uv run --with pyserial==3.5 python -m dartcontrol
+  <befehl>`. Tests mit `... python -m pytest -q` (eigene `pytest.ini`).
+  Später importiert nur **eine** Datei `dartvision` (wegen Umzug nach
+  `Kamera/`). Die Tests laufen ohne dartvision und ohne Hardware.
+- Python-Umgebung: die des Kamerateils mitbenutzen. Im Worktree hat uv eine
+  eigene `.venv` angelegt (ohne torch). Für den Betrieb mit Kamera klären,
+  von wo gestartet wird (Modelle liegen nur im Hauptordner).
+- Laptop: Port automatisch (USB-Kennung 0x2341 oder «Arduino» in der
+  Beschreibung), `--port` oder `arduino.port` in `steuerung.yaml` als
+  Ausweg. Kamera-Konfiguration später wählbar (`config/prozessor.yaml`).
 
 ### Risiken
 
@@ -241,12 +263,47 @@ Montag, mit Maschine:
 
 ## 5. Offene Fragen an den Nutzer
 
-1. OK zum Plan und zur Reihenfolge?
-2. pyserial installieren (Rückfrage mit Begründung steht aus)?
-3. Sketch als Kopie nach `Steuerung/arduino/` übernehmen?
+1. ~~OK zum Plan?~~ Ja (11.10.2026).
+2. ~~pyserial installieren?~~ Ja, allgemeine Erlaubnis (11.10.2026).
+3. ~~Sketch übernehmen?~~ Ja, ganz übernehmen (11.10.2026).
+4. **Korrekturrechnung:** Variante wählen, nachdem die Streuung gemessen ist
+   (Vorschlag A2 + B3+, siehe `docs/Korrekturrechnung.md`).
+5. **S1-Test am echten Arduino:** Ergebnis von `verbinden` (Port gefunden?
+   Neustart beim Verbinden ja/nein? Status richtig gelesen?).
 
 ## 6. Stand und nächste Schritte
 
 - 11.10.2026: Unterlagen gelesen, Hardware erfragt, Sketch gelesen,
-  Planvorschlag gemacht. Noch kein Code.
-- Nächster Schritt nach OK: S1 (Verbindung + Simulator).
+  Plan gemacht und freigegeben.
+- **S1 gebaut (11.10.2026):**
+  - `dartcontrol/config.py` (lädt `steuerung.yaml`, Achsen mit Schritten pro
+    Grad, Grenzen, Startposition; Rundung wie `lround`)
+  - `dartcontrol/protocol.py` (Meldungen lesen und für den Simulator
+    erzeugen)
+  - `dartcontrol/link.py` (`ArduinoLink`: `status`, `home`, `move_to`,
+    `fire`, `stop`, Protokolldatei `seriell.log`, automatische Portsuche)
+  - `dartcontrol/simulator.py` (`SimulatedArduino`, gleiche Texte wie der
+    Sketch, angenäherte Fahrzeiten, `time_factor=0` für Tests, Endschalter,
+    harter Anschlag, defekter Schalter, `lose_steps`)
+  - `dartcontrol/cli.py`: Befehle `ports`, `verbinden`, `konsole` (fragt bei
+    `r` und `w` nach, Strg+C schickt `x`), alle mit `--simulation`
+  - Tests: `test_protocol.py`, `test_link.py`, `test_sketch.py` (vergleicht
+    Konstanten, Texte und Befehle des Sketches mit der PC-Seite). 77 grün.
+  - Im Simulator mit echten Zeiten: `home` ca. 12 s, Fahrt Pan 5.4→9.45° und
+    Tilt 2.2→16.5° ca. 10 s (Tilt ist langsam, ca. 1.5°/s).
+  - In dieser Sitzung war kein Arduino angeschlossen (`ports` fand keinen
+    Anschluss), deshalb ungeprüft am echten Gerät.
+- **Nächste Schritte:** Nutzer testet `verbinden` am Arduino. Danach S2
+  (Handbetrieb mit Kamerabild, Countdown beim Auslösen), S3, S4.
+
+## 7. Hinweis für den Elektronik-Chat (Text, den der Nutzer weitergibt)
+
+> Info vom Steuerungs-Chat (11.10.2026): Der Sketch «Dartmaschine_Homing.ino»
+> liegt jetzt im Git-Repository Veymont/Dartwurfmaschine unter
+> `Steuerung/arduino/Dartmaschine_Homing/Dartmaschine_Homing.ino` (Branch
+> `claude/dartwurfmaschine-steuerung-ff77c6`, später `main`). Das ist ab jetzt
+> die massgebende Fassung, die Kopie in Downloads ist veraltet. Ein
+> Python-Programm steuert den Arduino jetzt über USB und liest seine
+> Meldungen automatisch aus. Deshalb bitte nur nach Absprache ändern:
+> Befehle, Baudrate, Zeilenende und die Texte der Meldungen. Mechanik-Werte
+> darfst du anpassen, aber gib mir danach die ganze geänderte Datei.

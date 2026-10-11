@@ -1,0 +1,27 @@
+# Einstellungen für die Steuerung der Dartwurfmaschine.
+#
+# Eigene Einstellungen: entweder diese Datei direkt ändern oder eine eigene
+# Datei anlegen, die nur die geänderten Werte enthält, und sie mit
+# `--config meine.yaml` angeben. Fehlende Werte werden dann von hier übernommen.
+
+arduino:
+  # COM-Port des Arduino, z. B. COM3. "auto" sucht den Arduino an seiner
+  # USB-Kennung. So funktioniert es auch auf einem anderen PC oder Laptop.
+  port: auto
+  # Übertragungsgeschwindigkeit, muss zu Serial.begin() im Sketch passen.
+  baudrate: 115200
+
+# Achsen der Maschine. Winkel in Grad ab dem Klick des Endschalters.
+# Diese Werte müssen zum Arduino-Sketch passen
+# (Steuerung/arduino/Dartmaschine_Homing). Ein automatischer Test vergleicht sie.
+axes:
+  pan:
+    steps_per_degree: 4.4444444    # 200 Vollschritte x 8 Mikroschritte / 360 Grad
+    min_degrees: 1.0               # Software-Grenzen im Sketch
+    max_degrees: 12.0
+    start_degrees: 5.5             # Startposition nach der Referenzfahrt (ca. Mitte)
+  tilt:
+    steps_per_degree: 909.7142857  # (0.398 mm Mutterweg pro Grad / 0.7 mm Steigung) x 200 x 8
+    min_degrees: 0.7
+    max_degrees: 27.0
+    start_degrees: 2.2             # ca. waagrecht (CAD-Schätzung)

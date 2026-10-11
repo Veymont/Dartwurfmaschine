@@ -1,0 +1,164 @@
+"""Befehle der Steuerung, aufgerufen im Ordner Steuerung\\pc mit
+
+    uv run --with pyserial==3.5 python -m dartcontrol <befehl>
+
+Bisher vorhanden:
+  ports       zeigt die seriellen Anschlüsse (COM-Ports) und markiert den Arduino
+  verbinden   verbindet mit dem Arduino und fragt den Status ab (fährt nichts)
+  konsole     Befehle von Hand schicken wie im seriellen Monitor, mit Protokoll
+
+Mit --simulation antwortet statt des Arduino ein Simulator (ohne Maschine).
+"""
+
+from __future__ import annotations
+
+import argparse
+import threading
+from datetime import datetime
+from pathlib import Path
+
+from .config import SESSIONS_DIR, load_config
+from .link import ArduinoError, ArduinoLink, connect, describe_port, is_arduino, list_serial_ports
+
+# Befehle, die den Riegel bewegen und damit einen Wurf auslösen können
+FIRING_COMMANDS = ("r", "w")
+
+
+def _session_dir(name: str) -> Path:
+    return SESSIONS_DIR / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{name}"
+
+
+def _print_line(line: str) -> None:
+    print(f"  Arduino: {line}")
+
+
+def _add_common_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--config", metavar="DATEI",
+                        help="eigene Konfigurationsdatei, ergänzt bzw. überschreibt steuerung.yaml")
+    parser.add_argument("--port", metavar="COM",
+                        help="COM-Port des Arduino, z. B. COM3 (sonst automatisch)")
+    parser.add_argument("--simulation", action="store_true",
+                        help="Simulator statt Arduino (ohne Maschine)")
+
+
+def _connect(args: argparse.Namespace, name: str) -> tuple[ArduinoLink, Path]:
+    config = load_config(args.config)
+    log_path = _session_dir(name) / "seriell.log"
+    print("Verbinde mit dem Simulator ..." if args.simulation else "Verbinde mit dem Arduino ...")
+    link = connect(config, port=args.port, simulation=args.simulation, log_path=log_path,
+                   on_line=_print_line)
+    print(f"Verbunden: {link.port_name}")
+    if link.restarted:
+        print("Hinweis: Der Arduino ist beim Verbinden neu gestartet. "
+              "Vor dem Fahren ist eine Referenzfahrt (home) nötig.")
+    else:
+        print("Der Arduino lief schon (kein Neustart beim Verbinden).")
+    return link, log_path
+
+
+def cmd_ports(args: argparse.Namespace) -> int:
+    ports = list_serial_ports()
+    if not ports:
+        print("Keine seriellen Anschlüsse gefunden. Ist der Arduino per USB angeschlossen?")
+        return 1
+    print("Serielle Anschlüsse:")
+    for p in ports:
+        print(f"  {describe_port(p)}{'   <- Arduino' if is_arduino(p) else ''}")
+    return 0
+
+
+def cmd_verbinden(args: argparse.Namespace) -> int:
+    try:
+        link, log_path = _connect(args, "verbinden")
+    except ArduinoError as e:
+        print(f"FEHLER: {e}")
+        return 1
+    try:
+        status = link.status()
+    except ArduinoError as e:
+        print(f"FEHLER: {e}")
+        return 1
+    finally:
+        link.close()
+
+    def switch(pressed: bool) -> str:
+        return "gedrückt" if pressed else "frei"
+
+    def ref(referenced: bool) -> str:
+        return "referenziert" if referenced else "NICHT referenziert"
+
+    print()
+    print("Status der Maschine:")
+    print(f"  Pan:  {status.pan_degrees:6.2f} Grad ab Klick, {ref(status.pan_referenced)}, "
+          f"Endschalter {switch(status.pan_switch_pressed)}")
+    print(f"  Tilt: {status.tilt_degrees:6.2f} Grad ab Klick, {ref(status.tilt_referenced)}, "
+          f"Endschalter {switch(status.tilt_switch_pressed)}")
+    print(f"Protokoll: {log_path}")
+    return 0
+
+
+def cmd_konsole(args: argparse.Namespace) -> int:
+    try:
+        link, log_path = _connect(args, "konsole")
+    except ArduinoError as e:
+        print(f"FEHLER: {e}")
+        return 1
+    print("Konsole: Befehle wie im seriellen Monitor, z. B. s, home, pa 5.5, ta 14.5.")
+    print("r und w fragen vorher nach (sie bewegen den Riegel). q beendet, Strg+C schickt x (Not-Stopp).")
+
+    stop = threading.Event()
+
+    def reader() -> None:
+        while not stop.is_set():
+            try:
+                link.read_line(0.2)
+            except Exception as e:  # z. B. USB-Kabel gezogen
+                print(f"FEHLER beim Lesen: {e}")
+                return
+
+    thread = threading.Thread(target=reader, daemon=True)
+    thread.start()
+    try:
+        while True:
+            try:
+                command = input("> ").strip()
+            except EOFError:
+                break
+            if command.lower() in ("q", "ende", "exit"):
+                break
+            if not command:
+                continue
+            if command.split()[0] in FIRING_COMMANDS:
+                answer = input("Dieser Befehl bewegt den Riegel und kann einen Wurf auslösen. "
+                               "Wirklich? Dann «ja» tippen: ").strip().lower()
+                if answer != "ja":
+                    print("Nicht geschickt.")
+                    continue
+            link.send(command)
+    except KeyboardInterrupt:
+        link.send("x")
+        print("\nNot-Stopp geschickt (x).")
+    finally:
+        stop.set()
+        thread.join(1.0)
+        link.close()
+    print(f"Protokoll: {log_path}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="dartcontrol", description="Steuerung der Dartwurfmaschine")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("ports", help="serielle Anschlüsse anzeigen").set_defaults(func=cmd_ports)
+
+    p = sub.add_parser("verbinden", help="mit dem Arduino verbinden und Status abfragen (fährt nichts)")
+    _add_common_args(p)
+    p.set_defaults(func=cmd_verbinden)
+
+    p = sub.add_parser("konsole", help="Befehle von Hand schicken, mit Protokoll")
+    _add_common_args(p)
+    p.set_defaults(func=cmd_konsole)
+
+    args = parser.parse_args(argv)
+    return args.func(args)

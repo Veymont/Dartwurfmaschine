@@ -1,0 +1,26 @@
+# Arduino-Programm (Sketch)
+
+`Dartmaschine_Homing/Dartmaschine_Homing.ino` ist das Programm auf dem Arduino
+UNO R4 Minima. Es fährt die beiden Schrittmotoren (Pan und Tilt), macht die
+Referenzfahrt an den Endschaltern und bewegt den Servo-Riegel. Befehle bekommt
+es als Textzeilen über USB (115200 Baud), entweder von mir im seriellen
+Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
+
+- **Herkunft:** Der Sketch stammt aus meiner Arbeit an der Elektronik (Stand
+  8.10.2026). Am 11.10.2026 habe ich ihn unverändert ins Repository
+  übernommen. Das ist jetzt die massgebende Fassung. Die alte
+  Kopie in meinem Download-Ordner bleibt liegen, wird aber nicht mehr
+  verwendet.
+- **Hochladen:** Arduino IDE 2.3.10 öffnen, `Datei → Öffnen …` und diese
+  `.ino`-Datei wählen. Board «Arduino UNO R4 Minima» und den richtigen Port
+  wählen, dann auf den Pfeil (Hochladen) klicken. Bibliotheken: AccelStepper
+  1.64.0 und Servo.
+- **Wichtig bei Änderungen:** Das PC-Programm liest die Meldungen des Sketches
+  maschinell aus (z. B. `Pan: steht bei 5.40 Grad (24 Schritte) ...`). Werden
+  Texte, Befehle, Mikroschritte, Grenzen oder die Startposition geändert, muss
+  auch die PC-Seite angepasst werden (`Steuerung/pc/steuerung.yaml`,
+  `dartcontrol/protocol.py`). Ein automatischer Test (`tests/test_sketch.py`)
+  merkt, wenn die beiden nicht mehr zusammenpassen.
+- **Sicherheit:** Beim Hochladen oder Neustart ist der Servo kurz ohne Signal.
+  Dann darf die Feder nicht gespannt sein. Der Minus-Pol des UBEC (Servo-
+  Strom) muss mit GND des Arduino verbunden sein.

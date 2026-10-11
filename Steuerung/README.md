@@ -1,23 +1,54 @@
 # Steuerung der Dartwurfmaschine
 
-Dieser Teil soll die Maschine nach jedem Wurf neu einstellen: Die Kamera misst,
-wie weit der Dart neben dem Ziel gelandet ist, und die Steuerung rechnet daraus
-aus, wie die Motoren der Maschine verstellt werden müssen. Die Motoren steuert
-ein Arduino.
+Dieser Teil stellt die Maschine nach jedem Wurf neu ein. Die Kamera misst, wie
+weit der Dart neben dem Ziel gelandet ist, und die Steuerung rechnet daraus aus,
+wie die Motoren der Maschine verstellt werden müssen. Die Motoren steuert ein
+Arduino.
 
-**Stand 11. Oktober 2026:** noch nichts gebaut, die Planung beginnt. Der
-Kamerateil ist weit fortgeschritten (siehe unten).
+**Stand 11. Oktober 2026:** Plan freigegeben. Schritt S1 (Verbindung PC ↔
+Arduino, Simulator, Tests) ist gebaut. Die Korrekturrechnung ist als Vorschlag
+beschrieben, entschieden wird nach dem Messen der Streuung.
 
-## Geplanter Aufbau dieses Ordners
+## Die Maschine in Kürze
+
+- Federkatapult (Linearschlitten mit Druckfeder, von Hand gespannt),
+  Auslösung mit einem Servo-Riegel
+- **Pan** (links/rechts) und **Tilt** (Neigung) mit je einem Schrittmotor
+  NEMA17, Treiber TMC2209, Endschalter für die Referenzfahrt
+- Arduino UNO R4 Minima mit CNC Shield V3, per USB am PC
+- Abstand zur Scheibe 2.37 m. Eine Drehung um 1° verschiebt den Treffer um
+  etwa 41 mm, bei Pan wie bei Tilt.
+
+## Aufbau dieses Ordners
 
 ```
 Steuerung/
-├── README.md      diese Datei
-├── UEBERGABE.md   Arbeitsstand und Entscheide (wird angelegt)
-├── pc/            Programm auf dem PC: liest die Messung der Kamera, rechnet die
-│                  Korrektur und schickt sie an den Arduino
-└── arduino/       Programm für den Arduino (Motoren)
+├── README.md          diese Datei
+├── UEBERGABE.md       Arbeitsstand und Entscheide (für neue Claude-Sitzungen)
+├── docs/
+│   ├── Korrekturrechnung.md   wie die Maschine aus ihren Würfen lernt (Varianten, Vor- und Nachteile)
+│   ├── Einrichtung.md         Befehle, Installationen
+│   └── Quellen.md             Bibliotheken, Lizenzen, Links
+├── arduino/
+│   └── Dartmaschine_Homing/   Programm für den Arduino (Motoren, Endschalter, Riegel)
+└── pc/                Programm auf dem PC (Python-Paket dartcontrol)
+    ├── steuerung.yaml         Einstellungen (COM-Port, Achsen)
+    ├── dartcontrol/           Verbindung zum Arduino, Simulator, Befehle
+    └── tests/                 automatische Tests
 ```
+
+## Ablauf (Plan)
+
+1. **S1 Verbindung** (gebaut): Das PC-Programm spricht über USB mit dem
+   Arduino und liest aus seinen Meldungen, wo die Achsen stehen.
+2. **S2 Handbetrieb:** Kamerabild, Achsen mit Tasten verstellen, Auslösen nur
+   mit Bestätigung und Countdown.
+3. **S3 Wurf messen:** Nach dem Schuss misst die Kamera den Treffer, das
+   Programm schreibt alles in ein Protokoll.
+4. **S4 Rechnung:** Modell aus Probewürfen, Nachstellen nach jedem Wurf
+   ([Korrekturrechnung](docs/Korrekturrechnung.md)).
+5. An der Maschine: Trockentest, erster Schuss, Streuung messen, Probewürfe,
+   Zielen auf verschiedene Felder.
 
 ## Was die Kamera liefert (Schnittstelle)
 
@@ -27,32 +58,19 @@ Der Kamerateil (Python-Paket `dartvision`, wird demnächst in den Ordner
 - **Treffer** in Scheibenkoordinaten: Ursprung in der Bullmitte, x nach rechts,
   y nach oben, in mm (Radius der Doppelring-Aussenkante 170 mm), dazu das Feld
   (z. B. `T20`).
-- **Abweichung zum Ziel** in mm (`ziel_dx_mm`, `ziel_dy_mm`). Das Ziel ist
-  einstellbar, Standard ist die Bullmitte.
+- **Abweichung zum Ziel** in mm (`ziel_dx_mm`, `ziel_dy_mm`).
 - **Verschiebung zum ersten Wurf** der Sitzung in mm (`ref_dx_mm`, `ref_dy_mm`).
-  Damit lässt sich mit Probewürfen messen, wie viele mm ein Motorschritt
-  ausmacht.
-- **Status:** Manchmal findet die Kamera keinen Dart (z. B. wenn der Flight die
-  Spitze verdeckt). Dann gibt es keine Messung. Die Steuerung muss damit
-  umgehen können.
+- **Status:** Manchmal findet die Kamera keinen Dart. Dann gibt es keine
+  Messung, und die Steuerung korrigiert nicht.
 
-Die Werte stehen pro Sitzung in einer CSV-Datei (eine Zeile pro Wurf) und sind
-in Python direkt verfügbar (`measure()` gibt ein `Measurement` zurück).
+Genauigkeit der Kamera mit Modell v8 an einer guten Position: Median ca.
+1 mm, 91 % der Felder richtig. Details: `docs/Modelle.md` im Hauptordner.
 
-Genauigkeit der Kamera mit Modell v8 an einer guten Position (nah, von links):
-Median ca. 1 mm, 91 % der Felder richtig, ca. 0.1 s pro Bild auf der
-Grafikkarte. Details: `docs/Modelle.md`.
+## Starten
 
-## Erste Ideen aus der Planung des Kamerateils
+Siehe [docs/Einrichtung.md](docs/Einrichtung.md). Kurz, in PowerShell:
 
-Diese Ideen sind noch nicht entschieden:
-
-- Die Korrektur über eine 2×2-Matrix *A* rechnen, die angibt, wie viele mm
-  sich der Treffer pro Motorschritt in jeder Richtung verschiebt. *A* wird mit
-  ein paar Probewürfen geschätzt (Methode der kleinsten Quadrate). Danach:
-  Schrittänderung = *A*⁻¹ · Abweichung.
-- Die Maschine streut von Wurf zu Wurf. Deshalb nicht auf jeden einzelnen
-  Wurf voll reagieren, sondern z. B. über mehrere Würfe mitteln oder nur einen
-  Teil der Abweichung korrigieren.
-- Verbindung PC ↔ Arduino über USB (serielle Schnittstelle, in Python mit
-  pyserial).
+```powershell
+cd Steuerung\pc
+uv run --with pyserial==3.5 python -m dartcontrol verbinden
+```
