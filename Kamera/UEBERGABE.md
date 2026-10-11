@@ -548,6 +548,14 @@ Die erste Zeile lädt PATH neu, damit `uv` gefunden wird. uv liegt unter
 `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe`.
 Im normalen Terminal des Nutzers braucht es das alles nicht.
 
+**Seit 11.10.2026 liegt der Kamerateil im Ordner `Kamera/`** (pyproject,
+uv.lock, `.venv`, daten, modelle, datensaetze, sitzungen). Die
+Claude-Sitzung startet im Repo-Hauptordner; Befehle deshalb mit
+`uv run --directory C:\Users\mr_st\Dartwurfmaschine\Kamera python -m ...`
+(passt zur Erlaubnisregel `PowerShell(uv run *)` in
+`.claude/settings.local.json`, die auch die uv-Umgebungsvariablen setzt).
+Der Nutzer arbeitet mit `cd C:\Users\mr_st\Dartwurfmaschine\Kamera`.
+
 ### Smart App Control
 
 Windows 11 Smart App Control ist aktiv und blockiert neu erzeugte, nicht
@@ -777,6 +785,63 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     v8 lässt Würfe aus (Pos 1: 25 %, Darts zeigen zur Kamera; Pos 5).
     Schwelle 0.01 statt 0.05 brächte +6 Messungen (5 richtig), an Runde 3
     abgelesen, deshalb erst mit Runde 4 prüfen. Details docs/Modelle.md.
+  - **Projektaufteilung (11.10.2026, Entscheid des Nutzers):** zwei Ordner im
+    selben Repo, gross geschrieben: `Kamera/` (alles Bisherige) und
+    `Steuerung/` (Maschinensteuerung mit Arduino, eigener Chat, eigener Branch
+    in einem Worktree, arbeitet nur in `Steuerung/`). `Steuerung/README.md`
+    mit Schnittstelle angelegt. **main = 304fc19** (Fast-Forward mit OK des
+    Nutzers). **Umbau erledigt (11.10.2026, nach v9):** src, tests, config,
+    docs, pyproject.toml, uv.lock, .python-version, UEBERGABE.md mit git mv
+    nach `Kamera/`; lokale Ordner daten, datensaetze, modelle, sitzungen,
+    weights mitverschoben; absolute Pfade in datensaetze/*/data.yaml und
+    *.txt umgeschrieben (Ultralytics-Caches als *.cache.alt beiseite);
+    `.venv` in Kamera neu (uv sync --all-groups); alte `.venv` als
+    `.venv_alt` im Hauptordner (kann weg). CI mit working-directory Kamera.
+    README im Hauptordner = Projektüberblick, `Kamera/README.md` = Kamerateil.
+    Die Steuerung (eigener Chat) arbeitet nur in `Steuerung/`.
+  - **v9 (11.10.2026):** v8 weitertrainiert mit training_links3, 30 Epochen,
+    3.8 h, exportiert aus last.pt (`modelle/dartvision_v9_2026-10-11.onnx`
+    und `.pt`). Von vorne 20/20 Felder, Median 1.3/1.0 mm (wie v8);
+    DeepDarts ohne Feinanpassung D1 94.4 %, D2 78.7 % (v8 94.2/79.3), kein
+    Vergessen. Noch nicht Standard und kein Release: unabhängiger Test von
+    links erst mit Runde 4.
+  - **Durchsicht 11.10.2026:** Backend torch fällt ohne Grafikkarte/PyTorch
+    automatisch auf opencv (tta 1) zurück; `auswerten` zeigt zusätzlich
+    «wie an der Maschine» (sicherste Spitze, nach Position/Farbe, leere
+    Scheiben; Spalten in der CSV); `trainieren` empfiehlt bei `--geduld 0`
+    last.pt; Texte «Board-Anzeige» -> «selbst abgelesene Punktzahl» (LCD-Regel);
+    Ringverhältnisse geprüft: 318/319 abgelesene Punktzahlen passen zur
+    Geometrie, Bull aussen 25 richtig, nur der absolute Durchmesser (340 mm)
+    ist nicht nachgemessen; Grenzen.md neu geschrieben.
+  - **Features 11.10.2026 (Wunsch des Nutzers):**
+    - `backend: auto` (Standard): misst DirectML auf allen Grafikkarten,
+      ONNX Runtime CPU und OpenCV und nimmt das Schnellste; tta wird 1, wenn
+      ein Bild sonst > 1 s braucht. `onnxruntime` ersetzt durch
+      `onnxruntime-directml` 1.24.4 (Windows, enthält auch CPU). Auf diesem PC:
+      4090/DML 13 ms, CPU 308 ms, Intel UHD 770 714 ms pro Durchgang. DML auf
+      Runde 3: 129/171 Felder (torch fp16: 132), D1 94.2 %, vorne 20/20.
+      `backend: torch` bleibt als Option.
+    - Feldwahrscheinlichkeit (`probability.py`, `detection.position_sigma_mm:
+      1.3`, aus Runde 3 v8 bestimmt, kalibriert), Hinweis «Feld unsicher» < 80 %.
+    - `RasterWatch` in session.py: Warnung «Kamera verrutscht?» ab 2 mm
+      Verschiebung zum ersten Raster der Sitzung (`reset()` nach bewusstem
+      Umstellen). Neue CSV-Spalten feld_sicherheit_prozent,
+      feld_wahrscheinlich, kamera_verschiebung_mm.
+    - Befehl `lernkurve [--messen]`: alle Versionen aus
+      config/modellversionen.yaml, gleiche Einstellungen (tta 1, ohne
+      Feinanpassung), Ergebnisse docs/lernkurve.csv, Diagramm
+      docs/bilder/lernkurve.png. Neue Versionen dort eintragen.
+    - Doppelring-Aussenkante vom Nutzer gemessen: genau 340 mm.
+    - Spitzenfarbe weiss (Begründung docs/Modelle.md).
+    - Nicht gemacht (Nutzer: im Steuerungs-Chat gelöst oder unnötig):
+      automatische Wurferkennung (Steuerung löst nach 1.5 s aus), Streubild,
+      Spielmodus, Sitzungsbericht; Differenzbild (Idee 2) «vielleicht».
+  - **ERINNERUNG:** Nutzer will am Ende jeder Antwort an den letzten Test
+    `test_final` erinnert werden, bis er gemacht ist (siehe Memory).
+  - **Feinanpassung seit v8 aus** (`detection.refine: false`): Runde 3 ohne
+    132 statt 129 Felder, Test vorne weiss ohne 10/10 statt 9/10. Achtung:
+    `modelle/scheibenvorlage.npy` enthält seit 11.10. auch training_links3
+    (430 Bilder), die alte Vorlage (220 Bilder) ist überschrieben.
   - Releases **modell-v7** (Tag auf b94ec3a) und **modell-v8** (Tag auf
     74942dc, «Latest») erstellt; ältere Releases als «ersetzt» markiert.
   - **v8 ist Standard** (modelle/dartvision.onnx und .pt = v8), Standard-

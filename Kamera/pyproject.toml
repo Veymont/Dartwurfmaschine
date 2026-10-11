@@ -7,7 +7,9 @@ requires-python = ">=3.12,<3.13"
 # Laufzeitpakete: Diese braucht auch der Maschinen-PC.
 dependencies = [
     "numpy>=2.0",
-    "onnxruntime>=1.30.0",  # Reserve, falls OpenCV das ONNX-Modell nicht korrekt lädt
+    # ONNX Runtime mit DirectML: rechnet auf jeder Grafikkarte unter Windows
+    # (auch der eingebauten eines Laptops), sonst auf dem Prozessor
+    "onnxruntime-directml>=1.24.4",
     "opencv-python>=5.0.0.93,<6",
     "pyyaml>=6.0",
 ]

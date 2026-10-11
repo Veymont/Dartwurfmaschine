@@ -238,6 +238,23 @@ class HomographyResult:
         return np.linalg.inv(self.image_to_board)
 
 
+_SHIFT_POINTS = np.array([(r * math.cos(a), r * math.sin(a)) for r in (0.0, 0.5, 1.0)
+                          for a in np.linspace(0, 2 * math.pi, 1 if r == 0 else 12, endpoint=False)])
+
+
+def raster_shift(image_to_board_a: np.ndarray, image_to_board_b: np.ndarray) -> float:
+    """Wie weit liegen zwei erkannte Raster auseinander? (normiert, Mittel über die Scheibe)
+
+    Punkte der Scheibe werden mit Raster b ins Bild gerechnet und mit Raster a
+    zurück. Bei gleicher Kameraposition und richtiger Erkennung kommen sie fast
+    an derselben Stelle heraus. Der mittlere Abstand zeigt, ob sich Kamera oder
+    Scheibe bewegt haben oder ein Raster falsch erkannt wurde.
+    """
+    image = apply_homography(np.linalg.inv(image_to_board_b), _SHIFT_POINTS)
+    back = apply_homography(image_to_board_a, image)
+    return float(np.linalg.norm(back - _SHIFT_POINTS, axis=1).mean())
+
+
 def apply_homography(h: np.ndarray, points) -> np.ndarray:
     """Wendet eine Homographie auf Punkte an (Form N×2) und gibt N×2 zurück."""
     pts = np.asarray(points, dtype=np.float64).reshape(-1, 1, 2)

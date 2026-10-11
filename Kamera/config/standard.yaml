@@ -4,14 +4,15 @@
 # Datei anlegen, die nur die geänderten Werte enthält, und sie mit
 # `--config meine.yaml` angeben. Fehlende Werte werden dann von hier übernommen.
 #
-# Relative Pfade gelten ab dem Projektordner.
+# Relative Pfade gelten ab dem Ordner Kamera.
 
 board:
   # Durchmesser der Ringe in mm, jeweils von Aussenkante zu Aussenkante.
-  # PLATZHALTER: Das sind die Masse einer Standard-Steeldartscheibe. Für das
-  # Toledo-301 bitte nachmessen und hier eintragen.
-  # Wichtig ist vor allem double_outer: Daraus werden alle mm-Werte berechnet.
-  # Die normierten Werte (Radius 1 = Doppelring-Aussenkante) hängen nicht davon ab.
+  # Masse des Toledo-301. Die Doppelring-Aussenkante habe ich nachgemessen:
+  # genau 340 mm (11.10.2026). Die übrigen Ringe sind die einer
+  # Standardscheibe; ihre Verhältnisse passen zum Toledo-301: Bei 318 von 319
+  # selbst abgelesenen Punktzahlen stimmt das berechnete Feld (11.10.2026).
+  # Aus double_outer werden alle mm-Werte berechnet.
   ring_diameters_mm:
     bull_inner: 12.7      # Bull (50 Punkte)
     bull_outer: 31.8      # Single-Bull (25 Punkte)
@@ -38,7 +39,13 @@ detection:
   color_check: true
   # Feinanpassung des Rasters mit der Durchschnittsscheibe (model.template).
   # Fehlt die Vorlage, wird ohne Feinanpassung gemessen.
-  refine: true
+  # Seit Modell v8 aus: Das Raster der KI ist genau genug. In Runde 3 waren
+  # ohne Feinanpassung 132 statt 129 von 171 Feldern richtig (11.10.2026).
+  refine: false
+  # Typischer Messfehler pro Richtung in mm. Daraus rechnet das Programm die
+  # Feldwahrscheinlichkeit (z. B. «T20 92 %, S20 8 %»). Unter 80 % für das
+  # gemessene Feld gibt es den Hinweis «Feld unsicher».
+  position_sigma_mm: 1.3
   # Mindestanzahl Referenzpunkte für die Homographie (mindestens 4).
   min_reference_points: 4
   # Referenzpunkte, die um mehr als diesen Wert neben der berechneten Scheibe
@@ -64,11 +71,17 @@ camera:
 model:
   # Trainiertes KI-Modell im ONNX-Format (seit 11.10.2026 Modell v8, YOLO26x)
   path: modelle/dartvision.onnx
-  # Womit das Modell ausgeführt wird: opencv (OpenCV-DNN) oder onnxruntime auf
-  # dem Prozessor, torch auf der Grafikkarte (NVIDIA; braucht die .pt-Datei mit
-  # gleichem Namen neben der ONNX-Datei und die Trainingspakete).
-  # Ohne Grafikkarte: --config config/prozessor.yaml
-  backend: torch
+  # Womit das Modell ausgeführt wird:
+  #   auto        misst beim Start alle Grafikkarten und den Prozessor und nimmt
+  #               das Schnellste (empfohlen, auch auf einem Laptop)
+  #   directml    Grafikkarte über DirectML, unter Windows jede Grafikkarte
+  #               (welche: device, 0 = erste)
+  #   opencv, onnxruntime   Prozessor
+  #   torch       NVIDIA-Grafikkarte mit PyTorch (.pt-Datei, Trainingspakete)
+  # Auf meinem PC (11.10.2026, Modell v8, pro Durchgang): RTX 4090 mit DirectML
+  # 13 ms, Prozessor 308 ms, eingebaute Intel-Grafik 714 ms.
+  backend: auto
+  device: null
   # Bildgrösse, mit der das Modell trainiert wurde (Quadrat, Pixel)
   input_size: 800
   # Zwei Durchgänge: zuerst das ganze Bild grob, dann ein Ausschnitt um die
@@ -78,7 +91,8 @@ model:
   # verschoben und vergrössert ausgewertet und das Ergebnis gemittelt
   # (1 = aus, höchstens 9). Kostet pro Variante einen Durchgang mehr.
   # Mit 5 Varianten in Runde 3 mehr richtige Felder (v8: 71 -> 75 %),
-  # keine falschen Spitzen auf leeren Scheiben.
+  # keine falschen Spitzen auf leeren Scheiben. Mit backend auto wird sie
+  # ausgeschaltet, wenn ein Bild damit länger als 1 s dauern würde.
   tta: 5
   # Durchschnittsscheibe für die Feinanpassung, erzeugt mit dem Befehl «vorlage»
   # aus annotierten Bildern meines Boards

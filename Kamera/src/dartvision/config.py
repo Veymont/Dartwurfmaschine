@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "standard.yaml"
 
 SOURCES = ("webcam", "video", "folder", "synthetic")
-BACKENDS = ("opencv", "onnxruntime", "torch")
+BACKENDS = ("auto", "opencv", "onnxruntime", "directml", "torch")
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,7 @@ class ModelConfig:
     two_pass: bool
     template: Path | None = None
     tta: int = 1          # Anzahl Varianten der Mehrfachauswertung (1 = aus)
+    device: int | None = None   # Grafikkarte für directml (0 = erste)
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,7 @@ class Config:
     min_tip_confidence: float        # für die Dartspitze
     color_check: bool                # Farbprüfung als Zweitmeinung
     refine: bool                     # Feinanpassung des Rasters mit der Durchschnittsscheibe
+    position_sigma_mm: float         # typischer Messfehler pro Richtung (für die Feldwahrscheinlichkeit)
     min_reference_points: int
     ransac_threshold_mm: float
     camera: CameraConfig
@@ -143,6 +145,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
             min_tip_confidence=float(det.get("min_tip_confidence", det["min_confidence"])),
             color_check=bool(det.get("color_check", True)),
             refine=bool(det.get("refine", True)),
+            position_sigma_mm=float(det.get("position_sigma_mm", 1.3)),
             min_reference_points=int(det["min_reference_points"]),
             ransac_threshold_mm=float(det["ransac_threshold_mm"]),
             camera=CameraConfig(
@@ -162,6 +165,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
                 two_pass=bool(data["model"]["two_pass"]),
                 template=_resolve(data["model"].get("template")),
                 tta=int(data["model"].get("tta", 1)),
+                device=None if data["model"].get("device") is None else int(data["model"]["device"]),
             ),
             output_dir=_resolve(data["output"]["directory"]),
             synthetic=SyntheticConfig(

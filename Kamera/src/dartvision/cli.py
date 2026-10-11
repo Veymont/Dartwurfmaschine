@@ -7,6 +7,7 @@ Bisher vorhanden:
   trainieren   trainiert das KI-Modell (nur Entwicklungs-PC)
   exportieren  exportiert das trainierte Modell als ONNX-Datei
   auswerten    misst die Genauigkeit auf Bildern mit bekannter Lösung
+  lernkurve    vergleicht alle Modellversionen und zeichnet ein Diagramm
   benchmark    misst, wie lange eine Auswertung dauert
   messen      wertet Würfe mit dem KI-Modell aus (Bildordner oder Webcam)
   aufnehmen    nimmt eigene Trainingsbilder mit der Webcam auf
@@ -200,8 +201,13 @@ def cmd_trainieren(args: argparse.Namespace) -> int:
 
     best = train(_path(args.daten), args.modell, args.epochen, args.batch, args.bildgroesse,
                  args.name, args.worker, patience=args.geduld, scale=args.skalierung)
-    print(f"Bestes Modell: {best}")
-    print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {best}")
+    last = best.with_name("last.pt")
+    # best.pt ist das beste Modell auf den Validierungsbildern (DeepDarts). Beim Weitertrainieren mit
+    # eigenen Bildern sagt das wenig über mein Board aus; dann ist die letzte Epoche die bessere Wahl.
+    chosen = last if args.geduld == 0 and last.is_file() else best
+    print(f"Bestes Modell auf den Validierungsbildern: {best}")
+    print(f"Letzte Epoche: {last}")
+    print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {chosen}")
     return 0
 
 
@@ -242,7 +248,8 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     from .measure import load_template
     template = load_template(config.model.template) if config.refine else None
     print(f"Feinanpassung: {'ja' if template is not None else 'nein'}")
-    s = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern, template).summary()
+    result = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern, template)
+    s = result.summary()
     print(f"Scheibe erkannt:            {s['scheibe_erkannt_prozent']:.1f} %")
     print(f"Fehler Referenzpunkte:      {s['referenzpunkt_fehler_px_mittel']:.2f} Pixel im Mittel")
     print(f"Dartspitzen gefunden:       {s['spitzen_gefunden_prozent']:.1f} % "
@@ -254,7 +261,45 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     print(f"Punktzahl im Bild richtig:  {s['pcs_prozent']:.1f} %  "
           f"(PCS, DeepDarts-Paper: D1 94.7 %, D2 84.0 %)")
     print(f"Zeit pro Bild:              {s['ms_pro_bild']:.0f} ms")
+    _print_machine_summary(result)
     print(f"Details pro Bild: {out}")
+    return 0
+
+
+def _print_machine_summary(result) -> None:
+    """Kennzahlen wie an der Maschine (sicherste Spitze pro Bild), aufgeteilt nach Position und Farbe."""
+    def line(label: str, rows) -> str:
+        m = result.machine_summary(rows)
+        text = (f"  {label:<14} Felder richtig {m['feld_richtig']:>3} von {m['wuerfe']:>3} "
+                f"({m['feld_richtig_prozent']:3.0f} %), gemessen {m['gemessen']:>3}, "
+                f"unter 10 mm {m['unter_10mm']:>3}, Median {m['fehler_median_mm']:4.1f} mm")
+        if m["leer"]:
+            text += f", leere Scheiben falsch {m['leer_falsch']} von {m['leer']}"
+        return text
+
+    if not result.machine:
+        return
+    print("Wie an der Maschine (pro Bild nur die sicherste Spitze):")
+    print(line("alle", result.machine))
+    for key, title in (("position", "Position"), ("spitze", "Spitze")):
+        groups = sorted({r[key] for r in result.machine if r[key]})
+        if len(groups) > 1:
+            for g in groups:
+                print(line(f"{title} {g}", [r for r in result.machine if r[key] == g]))
+
+
+def cmd_lernkurve(args: argparse.Namespace) -> int:
+    from .learning_curve import RESULTS_FILE, load_results, load_versions, measure_versions, plot, save_results
+
+    if args.messen or not RESULTS_FILE.is_file():
+        print("Messe alle Modellversionen mit denselben Testbildern (dauert einige Minuten) ...")
+        rows = measure_versions(load_versions())
+        save_results(rows)
+        print(f"Ergebnisse: {RESULTS_FILE}")
+    else:
+        rows = load_results()
+        print(f"Verwende die gespeicherten Ergebnisse ({RESULTS_FILE}); neu messen mit --messen")
+    print(f"Diagramm: {plot(rows)}")
     return 0
 
 
@@ -277,10 +322,11 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     h, w = frames[0].image.shape[:2]
     print(f"Prozessor: {platform.processor() or platform.machine()}, OpenCV-Threads: {cv.getNumThreads()}")
     print(f"{len(frames)} Bilder mit {w}x{h} Pixeln, Modell {config.model.path.name}")
-    for backend in ("opencv", "onnxruntime"):
+    for backend in ("opencv", "onnxruntime", "directml"):
         for two_pass in (False, True):
             try:
-                det = OnnxDetector(config.model.path, backend, config.model.input_size, two_pass=two_pass)
+                det = OnnxDetector(config.model.path, backend, config.model.input_size, two_pass=two_pass,
+                                   device=config.model.device)
                 det.detect(frames[0])  # Aufwärmen
             except Exception as e:  # noqa: BLE001  Backend auf diesem PC nicht nutzbar
                 print(f"  {backend:<12} nicht nutzbar: {e}")
@@ -436,7 +482,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_arg(p)
     p.add_argument("--bilder", metavar="ORDNER", help="Bildordner (ohne Angabe: Webcam)")
     p.add_argument("--ziel", help="Zielfeld, z. B. T20")
-    p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die Board-Anzeige abfragen")
+    p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die selbst abgelesene Punktzahl abfragen (zum Vergleich)")
     p.add_argument("--ohne-fenster", action="store_true", help="nur speichern, nichts anzeigen")
     p.set_defaults(func=cmd_messen)
 
@@ -453,7 +499,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("aufnehmen", help="eigene Trainingsbilder mit der Webcam aufnehmen")
     _add_config_arg(p)
     p.add_argument("sitzung", help="Name der Sitzung, z. B. sitzung1 (Ordner unter daten/eigene)")
-    p.add_argument("--anzeige", action="store_true", help="nach jedem Bild die Board-Anzeige abfragen")
+    p.add_argument("--anzeige", action="store_true", help="nach jedem Bild die selbst abgelesene Punktzahl abfragen (Hilfe beim Annotieren)")
     p.add_argument("--farbe", choices=["schwarz", "weiss"], default="schwarz",
                    help="Spitzenfarbe zu Beginn (umschalten mit der Taste f)")
     p.set_defaults(func=cmd_aufnehmen)
@@ -490,8 +536,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_arg(p)
     p.add_argument("--bilder", default="datensaetze/deepdarts/test_d2.txt", help="Bildliste oder Ordner")
     p.add_argument("--anzahl", type=int, help="nur so viele zufällig gewählte Bilder")
-    p.add_argument("--backend", choices=["opencv", "onnxruntime", "torch"],
-                   help="torch = Grafikkarte, braucht die .pt-Datei neben der ONNX-Datei")
+    p.add_argument("--backend", choices=["auto", "opencv", "onnxruntime", "directml", "torch"],
+                   help="auto = schnellstes Gerät; directml = Grafikkarte (jede unter Windows); "
+                        "torch = NVIDIA-Grafikkarte mit der .pt-Datei")
     p.add_argument("--ein-durchgang", action="store_true",
                    help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
     p.add_argument("--tta", type=int, help="Mehrfachauswertung mit so vielen Varianten (1 = aus, höchstens 9)")
@@ -502,6 +549,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--verkleinern", type=float, metavar="ANTEIL",
                    help="Testbild verkleinert in ein Full-HD-Bild setzen, z. B. 0.4 = Doppelring 40 %% der Bildhöhe")
     p.set_defaults(func=cmd_auswerten)
+
+    p = sub.add_parser("lernkurve", help="alle Modellversionen vergleichen und als Diagramm zeigen")
+    p.add_argument("--messen", action="store_true",
+                   help="alle Versionen neu messen (sonst die gespeicherten Ergebnisse zeichnen)")
+    p.set_defaults(func=cmd_lernkurve)
 
     p = sub.add_parser("benchmark", help="Laufzeit der KI-Erkennung messen")
     _add_config_arg(p)

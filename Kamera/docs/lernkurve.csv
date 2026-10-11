@@ -1,0 +1,28 @@
+﻿version;datum;groesse;eigene_handy;eigene_webcam;test;wert_prozent;median_mm;wuerfe;gesehen
+v1;2026-10-04;n;0;0;Runde 3 von links;0.0;nan;171;False
+v1;2026-10-04;n;0;0;Test von vorne;0.0;nan;20;False
+v1;2026-10-04;n;0;0;DeepDarts D1 (PCS);89.4;0.92;500;False
+v2;2026-10-04;n;0;0;Runde 3 von links;0.0;nan;171;False
+v2;2026-10-04;n;0;0;Test von vorne;0.0;nan;20;False
+v2;2026-10-04;n;0;0;DeepDarts D1 (PCS);89.2;0.92;500;False
+v3;2026-10-05;n;17;0;Runde 3 von links;12.3;7.49;171;False
+v3;2026-10-05;n;17;0;Test von vorne;30.0;4.06;20;False
+v3;2026-10-05;n;17;0;DeepDarts D1 (PCS);89.4;0.92;500;False
+v4;2026-10-05;n;38;0;Runde 3 von links;16.4;6.88;171;False
+v4;2026-10-05;n;38;0;Test von vorne;30.0;5.8;20;False
+v4;2026-10-05;n;38;0;DeepDarts D1 (PCS);87.4;0.92;500;False
+v5;2026-10-06;n;38;66;Runde 3 von links;36.8;2.13;171;False
+v5;2026-10-06;n;38;66;Test von vorne;90.0;1.84;20;False
+v5;2026-10-06;n;38;66;DeepDarts D1 (PCS);86.2;0.92;500;False
+v6;2026-10-07;n;38;121;Runde 3 von links;57.3;2.6;171;False
+v6;2026-10-07;n;38;121;Test von vorne;85.0;1.57;20;False
+v6;2026-10-07;n;38;121;DeepDarts D1 (PCS);87.8;0.93;500;False
+v7;2026-10-07;n;38;220;Runde 3 von links;70.2;2.07;171;False
+v7;2026-10-07;n;38;220;Test von vorne;75.0;1.65;20;False
+v7;2026-10-07;n;38;220;DeepDarts D1 (PCS);89.0;0.94;500;False
+v8;2026-10-11;x;38;220;Runde 3 von links;71.9;1.32;171;False
+v8;2026-10-11;x;38;220;Test von vorne;100.0;1.48;20;False
+v8;2026-10-11;x;38;220;DeepDarts D1 (PCS);94.2;0.76;500;False
+v9;2026-10-11;x;38;430;Runde 3 von links;100.0;0.21;171;True
+v9;2026-10-11;x;38;430;Test von vorne;100.0;1.26;20;False
+v9;2026-10-11;x;38;430;DeepDarts D1 (PCS);94.4;0.76;500;False

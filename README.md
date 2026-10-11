@@ -9,34 +9,13 @@
 > Projektverantwortlicher formuliert.
 
 Software für meine Dartwurfmaschine (Maturaarbeit). Sie besteht aus zwei
-Teilen:
+Teilen, jeder in einem eigenen Ordner:
 
-- **Kamera-Treffererkennung** (bisher im Hauptordner, wird nach `Kamera/`
-  verschoben): erkennt die Dartscheibe im Kamerabild, bestimmt nach jedem
-  Wurf, wo der Dart steckt, und gibt die Abweichung zum Ziel relativ zur
-  Scheibe aus.
-- **Steuerung** ([Steuerung/](Steuerung/README.md), im Aufbau): stellt die
-  Maschine mit dieser Abweichung über einen Arduino neu ein.
+| Ordner | Was | Stand |
+|---|---|---|
+| [Kamera](Kamera/README.md) | **Kamera-Treffererkennung:** erkennt die Dartscheibe im Kamerabild, bestimmt nach jedem Wurf, wo der Dart steckt, und gibt die Abweichung zum Ziel relativ zur Scheibe aus | KI-Modell v8, Median ca. 1 mm an einer guten Kameraposition |
+| [Steuerung](Steuerung/README.md) | **Steuerung:** stellt die Maschine mit dieser Abweichung über einen Arduino neu ein | im Aufbau |
 
-## Schnellstart
-
-Einrichtung siehe [docs/Einrichtung.md](docs/Einrichtung.md). Danach im
-Projektordner:
-
-```powershell
-uv sync
-uv run python -m pytest
-uv run python -m dartvision demo --anzeigen
-```
-
-## Dokumentation
-
-- [Plan](docs/Plan.md)
-- [So funktioniert die KI](docs/So-funktioniert-die-KI.md)
-- [Modellversionen: wie sich das KI-Modell entwickelt](docs/Modelle.md)
-- [Verbesserungsplan: sicherere Punkte, Felder und Spitzen](docs/Verbesserungsplan.md)
-- [Datenaufnahme: eigene Bilder aufnehmen und annotieren](docs/Datenaufnahme.md)
-- [Einrichtung unter Windows](docs/Einrichtung.md)
-- [Grenzen: was geprüft ist und was nicht](docs/Grenzen.md)
-- [Quellen und Lizenzen](docs/Quellen.md)
-- [Übergabe und Stand der Arbeit](UEBERGABE.md)
+Die Kamera liefert pro Wurf die Abweichung zum Ziel in mm. Die Steuerung
+macht daraus neue Einstellungen der Maschine. Wie das genau übergeben wird,
+steht in [Steuerung/README.md](Steuerung/README.md).

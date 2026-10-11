@@ -73,6 +73,41 @@ Auch gelernt: Das Raster der KI schwankt von Bild zu Bild kaum (ca. 0.3 mm).
 Die Abweichung zur Annotation ist also eine gleichbleibende Verschiebung,
 kein Zittern. Mehrbild-Messung (Idee 1) bringt deshalb vermutlich wenig.
 
+## Ergebnis Idee 5: Feldwahrscheinlichkeit (11. Oktober 2026)
+
+Umgesetzt (`probability.py`). Jede Messung gibt zusätzlich an, wie
+wahrscheinlich jedes Feld ist, z. B. «T20 62 %, S20 38 %». Grundlage ist der
+typische Messfehler σ = 1.3 mm, bestimmt aus Runde 3 mit Modell v8. Probe:
+Bei 117 von 134 Würfen war das Programm zu mindestens 95 % sicher, davon
+waren 99 % richtig. Unter 80 % gibt es den Hinweis «Feld unsicher». Die Werte
+stehen im Protokoll (`feld_sicherheit_prozent`, `feld_wahrscheinlich`) und im
+Kontrollbild. Die Farbprüfung passt die Wahrscheinlichkeit nicht an, weil
+sie nur eine Zweitmeinung ist.
+
+## Neu: Warnung bei verrutschter Kamera (11. Oktober 2026)
+
+Das erste erkannte Raster einer Sitzung ist die Referenz. Weicht ein späteres
+um mehr als 2 mm ab (normal: 0.1–0.3 mm, höchstens 1.2 mm), erscheint
+«Kamera verrutscht?» (Protokollspalte `kamera_verschiebung_mm`). Die
+Steuerung kann die Warnung anzeigen.
+
+## Nachtrag Idee 4 mit Modell v8 (11. Oktober 2026)
+
+Mit dem grossen Modell v8 bringt die Feinanpassung nichts mehr, sie schadet
+sogar leicht. Gemessen an Runde 3 (Durchschnittsscheibe ohne diese Bilder)
+und am Test von vorne:
+
+| | mit Feinanpassung | ohne |
+|---|---|---|
+| Runde 3, v8 mit Mehrfachauswertung: Feld richtig | 129 von 171 | **132 von 171** |
+| Runde 3: Fehler Median | 1.6 mm | **1.5 mm** |
+| Test von vorne, weiss: Feld richtig / Median | 9 von 10 / 0.9 mm | **10 von 10 / 0.7 mm** |
+
+Das Raster von v8 liegt also schon so genau, dass die Feinanpassung es eher
+verschiebt als verbessert. Sie ist deshalb seit v8 ausgeschaltet
+(`detection.refine: false`). Der Code bleibt, falls ein späteres Modell oder
+eine andere Kamera sie wieder braucht.
+
 ## Ergebnis Idee 1: Mehrfachauswertung (10. Oktober 2026)
 
 Der Ausschnitt um die Scheibe wird mehrmals leicht verschoben und vergrössert

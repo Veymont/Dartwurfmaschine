@@ -26,6 +26,7 @@ import numpy as np
 from .config import Config
 from .geometry import SEGMENTS, BoardRings, apply_homography, polar, segment_center_angle
 from .measure import Measurement
+from .probability import format_probabilities
 from .session import ThrowRecord
 
 TOP_SIZE = 720       # Grösse der Draufsicht in Pixeln
@@ -157,6 +158,8 @@ def info_lines(rec: ThrowRecord, config: Config) -> list[str]:
         lines.append(f"Treffer {m.field.name} ({m.field.score} Punkte):  x = {_signed(x * r)} mm,  "
                      f"y = {_signed(y * r)} mm   (normiert {x:+.3f} / {y:+.3f}, Winkel {angle:.1f} Grad)   "
                      f"Abstand zur Feldgrenze {m.boundary_distance * r:.1f} mm")
+        if m.field_probabilities:
+            lines.append(f"Feldwahrscheinlichkeit: {format_probabilities(m.field_probabilities)}")
         lines.append(f"Abweichung zum Ziel ({config.target_name}):  dx = {_signed(dx * r)} mm,  "
                      f"dy = {_signed(dy * r)} mm,  Abstand {math.hypot(dx, dy) * r:.1f} mm")
         rx, ry = rec.to_reference

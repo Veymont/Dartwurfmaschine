@@ -24,6 +24,7 @@ from pathlib import Path
 from .config import Config
 from .geometry import polar
 from .measure import Measurement
+from .probability import format_probabilities
 
 CSV_COLUMNS = [
     "wurf", "zeit", "status", "feld", "punkte",
@@ -33,7 +34,48 @@ CSV_COLUMNS = [
     "anzeige_board", "anzeige_passt", "referenzpunkte", "restfehler_mm",
     "wahr_x_mm", "wahr_y_mm", "messfehler_mm", "bild", "hinweise",
     "farbe_raster_prozent", "farbe_feld", "feinanpassung_mm",
+    "feld_sicherheit_prozent", "feld_wahrscheinlich", "kamera_verschiebung_mm",
 ]
+
+# Bei fester Kamera schwankt das erkannte Raster um 0.1-0.3 mm, höchstens ca. 1.2 mm
+# (Runde 3, Modell v8). Ab dieser Verschiebung gibt es eine Warnung.
+RASTER_WARN_MM = 2.0
+
+
+class RasterWatch:
+    """Überwacht, ob sich Kamera oder Scheibe während einer Sitzung bewegen.
+
+    Das erste erkannte Raster ist die Referenz. Bei jedem weiteren Bild wird
+    gemessen, wie weit das neue Raster davon abweicht (in mm auf der Scheibe).
+    Die Messung selbst bleibt richtig, solange die Scheibe richtig erkannt wird,
+    weil das Raster in jedem Bild neu bestimmt wird. Eine grosse Verschiebung
+    heisst aber: Die Kamera ist verrutscht (Halterung prüfen) oder die Scheibe
+    wurde in diesem Bild falsch erkannt (Wurf prüfen).
+    """
+
+    def __init__(self, radius_mm: float, warn_mm: float = RASTER_WARN_MM):
+        self.radius_mm = radius_mm
+        self.warn_mm = warn_mm
+        self.reference = None
+
+    def check(self, homography) -> tuple[float | None, str | None]:
+        """Gibt die Verschiebung zur Referenz in mm und eine Warnung (oder None) zurück."""
+        from .geometry import raster_shift
+
+        if homography is None:
+            return None, None
+        if self.reference is None:
+            self.reference = homography.image_to_board
+            return 0.0, None
+        shift = raster_shift(self.reference, homography.image_to_board) * self.radius_mm
+        if shift <= self.warn_mm:
+            return shift, None
+        return shift, (f"Kamera verrutscht? Das Raster liegt {shift:.1f} mm anders als beim ersten Wurf "
+                       f"(normal unter 1 mm). Kamera prüfen oder Wurf kontrollieren.")
+
+    def reset(self) -> None:
+        """Nach dem bewussten Umstellen der Kamera: nächstes Raster wird neue Referenz."""
+        self.reference = None
 
 
 @dataclass
@@ -44,9 +86,10 @@ class ThrowRecord:
     position: tuple[float, float] | None = None       # normiert
     to_target: tuple[float, float] | None = None      # normiert, Treffer - Ziel
     to_reference: tuple[float, float] | None = None   # normiert, Treffer - Referenzwurf
-    board_display: int | None = None                  # abgetippte Punktzahl der Board-Anzeige
+    board_display: int | None = None                  # selbst abgelesene Punktzahl (nicht vom LCD)
     truth: tuple[float, float] | None = None          # richtige Lösung (nur virtuelle Kamera)
     image: str = ""                                   # Kontrollbild, relativ zum Sitzungsordner
+    camera_shift_mm: float | None = None              # Verschiebung des Rasters seit dem ersten Wurf
 
     @property
     def ok(self) -> bool:
@@ -54,7 +97,7 @@ class ThrowRecord:
 
     @property
     def display_matches(self) -> bool | None:
-        """Passt die Punktzahl der Board-Anzeige zum erkannten Feld?"""
+        """Passt die selbst abgelesene Punktzahl zum erkannten Feld?"""
         if self.board_display is None or not self.ok:
             return None
         return self.measurement.field.score == self.board_display
@@ -81,6 +124,7 @@ class Session:
         self.csv_path = self.directory / "wuerfe.csv"
         self.throws: list[ThrowRecord] = []
         self.reference: ThrowRecord | None = None
+        self.raster_watch = RasterWatch(config.radius_mm)
         # utf-8-sig: mit BOM, damit Excel die Umlaute richtig anzeigt
         with self.csv_path.open("w", newline="", encoding="utf-8-sig") as f:
             csv.writer(f, delimiter=";").writerow(CSV_COLUMNS)
@@ -95,6 +139,9 @@ class Session:
         record = ThrowRecord(number, timestamp or time.time(), measurement,
                              board_display=board_display, truth=truth,
                              image=f"bilder/wurf_{number:03d}.jpg")
+        record.camera_shift_mm, warning = self.raster_watch.check(measurement.homography)
+        if warning:
+            measurement.warnings.append(warning)
         if measurement.ok:
             p = measurement.tip_board
             tx, ty = self.config.target
@@ -139,6 +186,9 @@ class Session:
             "" if m.color_grid is None else f"{100 * m.color_grid:.0f}",
             m.color_field or "",
             _fmt(mm(m.refine_shift), 2),
+            "" if m.field_confidence is None else f"{100 * m.field_confidence:.0f}",
+            format_probabilities(m.field_probabilities),
+            _fmt(rec.camera_shift_mm, 2),
         ]
         with self.csv_path.open("a", newline="", encoding="utf-8-sig") as f:
             csv.writer(f, delimiter=";").writerow(row)

@@ -3,10 +3,10 @@
 Diese Anleitung gilt für Etappe 4. Dafür braucht es das Toledo-301 an der
 Wand, eine Webcam und ein trainiertes Modell (`modelle/dartvision.onnx`).
 
-Alle Befehle werden in PowerShell im Projektordner eingegeben:
+Alle Befehle werden in PowerShell im Ordner `Kamera` eingegeben:
 
 ```powershell
-cd C:\Users\mr_st\Dartwurfmaschine
+cd C:\Users\mr_st\Dartwurfmaschine\Kamera
 ```
 
 ## 0. Vorher: schon mit Handyfotos testen
@@ -164,9 +164,29 @@ drücken und die Punkte neu anklicken.
 Das lasse ich Claude erledigen. Zur Nachvollziehbarkeit die Befehle:
 
 ```powershell
-uv run python -m dartvision datensatz --eigene daten\eigene\sitzung1 daten\eigene\sitzung2 --mit-deepdarts
-uv run python -m dartvision trainieren --daten datensaetze\eigene\data.yaml --modell modelle\training\v6\weights\last.pt --epochen 30 --geduld 0 --name toledo
-uv run python -m dartvision exportieren --gewichte modelle\training\toledo\weights\best.pt
+uv run python -m dartvision datensatz --eigene daten\eigene\sitzung1 daten\eigene\sitzung2 --mit-deepdarts --val-anteil 0 --ziel datensaetze\v10
+uv run python -m dartvision trainieren --daten datensaetze\v10\data.yaml --modell modelle\dartvision.pt --epochen 30 --batch 12 --geduld 0 --name v10x
+uv run python -m dartvision exportieren --gewichte modelle\training\v10x\weights\last.pt
+```
+
+Beim Weitertrainieren nehme ich die **letzte Epoche** (`last.pt`), nicht
+`best.pt`: `best.pt` ist das beste Modell auf den DeepDarts-Prüfbildern, und
+das sagt wenig über mein Board aus.
+
+Ausgewertet wird mit `auswerten`. Am Schluss zeigt es die Zahlen «wie an der
+Maschine»: pro Bild nur die sicherste Spitze, aufgeteilt nach
+Kameraposition und Spitzenfarbe, dazu falsche Treffer auf leeren Scheiben:
+
+```powershell
+uv run python -m dartvision auswerten --bilder daten\eigene\test_runde4\bilder
+```
+
+Neue Modellversionen trage ich in `config/modellversionen.yaml` ein. Danach
+zeichnet dieser Befehl die Lernkurve über alle Versionen neu
+(`docs/bilder/lernkurve.png`):
+
+```powershell
+uv run python -m dartvision lernkurve --messen
 ```
 
 Nach neuen Annotationen wird auch die Durchschnittsscheibe für die

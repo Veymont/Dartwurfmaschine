@@ -23,16 +23,24 @@ zusammengefasst und gemittelt. Zufällige Fehler von einem Pixel mitteln sich so
 heraus, und eine Spitze, die nur in einer Variante knapp erkannt wird, geht
 nicht verloren.
 
-Ausgeführt wird das Modell mit OpenCV-DNN oder mit ONNX Runtime. Beide
-brauchen weder PyTorch noch eine Grafikkarte. Für grosse Modelle (YOLO26x)
-gibt es zusätzlich das Backend «torch»: Es rechnet mit PyTorch auf der
-Grafikkarte (NVIDIA, CUDA) und verwendet die .pt-Datei mit gleichem Namen
-wie die ONNX-Datei.
+Womit das Modell rechnet (backend):
+- «opencv» oder «onnxruntime»: auf dem Prozessor.
+- «directml»: mit ONNX Runtime und DirectML auf einer Grafikkarte, unter
+  Windows mit jeder Grafikkarte (NVIDIA, AMD, Intel, auch der eingebauten
+  eines Laptops). Welche, sagt `device` (0 = erste).
+- «torch»: mit PyTorch auf einer NVIDIA-Grafikkarte (CUDA), mit der .pt-Datei
+  gleichen Namens. Braucht die Trainingspakete.
+- «auto»: misst beim Start kurz alle Grafikkarten und den Prozessor und nimmt
+  das Schnellste. Die Mehrfachauswertung bleibt nur eingeschaltet, wenn ein
+  Bild damit unter einer Sekunde bleibt.
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
 import math
+import sys
 from pathlib import Path
 
 import cv2 as cv
@@ -51,39 +59,108 @@ TTA_VARIANTS = [(1.0, 0.0, 0.0), (0.9, 0.0, 0.0), (1.1, 0.0, 0.0),
                 (1.0, 0.03, 0.03), (1.0, -0.03, -0.03), (1.0, 0.03, -0.03), (1.0, -0.03, 0.03),
                 (0.95, 0.015, -0.015), (1.05, -0.015, 0.015)]
 TIP_MERGE_DISTANCE = 0.01   # gleiche Spitze, wenn näher als 1 % der Ausschnittbreite
+MAX_SECONDS_PER_IMAGE = 1.0  # auto: Mehrfachauswertung nur, wenn ein Bild damit so schnell bleibt
+MAX_GPU_DEVICES = 4          # auto: so viele Grafikkarten werden höchstens ausprobiert
 
 
 class OnnxDetector(Detector):
     name = "ki"
 
     def __init__(self, model_path: str | Path, backend: str = "opencv", input_size: int = 800,
-                 min_confidence: float = 0.05, two_pass: bool = True, tta: int = 1):
+                 min_confidence: float = 0.05, two_pass: bool = True, tta: int = 1,
+                 device: int | None = None, verbose: bool = True):
         self.model_path = Path(model_path)
         if not self.model_path.is_file():
             raise FileNotFoundError(f"KI-Modell nicht gefunden: {self.model_path}")
         if not 1 <= tta <= len(TTA_VARIANTS):
             raise ValueError(f"tta muss zwischen 1 und {len(TTA_VARIANTS)} liegen.")
-        self.backend = backend
         self.size = input_size
         self.min_confidence = min_confidence
         self.two_pass = two_pass
         self.tta = tta
-        if backend == "opencv":
-            self._net = cv.dnn.readNetFromONNX(str(self.model_path))
-        elif backend == "onnxruntime":
-            import onnxruntime as ort
-            self._session = ort.InferenceSession(str(self.model_path), providers=["CPUExecutionProvider"])
-            self._input_name = self._session.get_inputs()[0].name
+        self.label = backend
+        if backend == "auto":
+            backend, self._run, self.label, pass_ms = self._fastest_runner()
+            if (1 + tta) * pass_ms > 1000 * MAX_SECONDS_PER_IMAGE:
+                self.tta = 1
+            if verbose:
+                extra = f", Mehrfachauswertung {self.tta}x" if self.tta > 1 else ", ohne Mehrfachauswertung"
+                print(f"KI rechnet auf: {self.label} (ca. {pass_ms:.0f} ms pro Durchgang{extra})")
         elif backend == "torch":
-            self._torch = _load_torch_model(self.model_path)
+            try:
+                self._torch = _load_torch_model(self.model_path)
+            except (RuntimeError, FileNotFoundError) as e:
+                # Ohne Grafikkarte nicht abbrechen, sondern auf dem Prozessor weiterrechnen
+                # (ohne Mehrfachauswertung, sonst dauert ein Bild mehrere Sekunden).
+                print(f"Hinweis: {e} Das Modell läuft deshalb auf dem Prozessor (opencv, ohne "
+                      f"Mehrfachauswertung).", file=sys.stderr)
+                backend, self.tta = "opencv", 1
+                self._run, self.label = self._make_runner(backend)
         else:
-            raise ValueError(f"Unbekanntes Backend «{backend}».")
+            self._run, self.label = self._make_runner(backend, device)
+        self.backend = backend
 
     @classmethod
     def from_config(cls, config, two_pass: bool | None = None) -> OnnxDetector:
         m = config.model
         return cls(m.path, m.backend, m.input_size, two_pass=m.two_pass if two_pass is None else two_pass,
-                   tta=m.tta)
+                   tta=m.tta, device=m.device)
+
+    # ------------------------------------------------------------------
+    def _make_runner(self, backend: str, device: int | None = None):
+        """Gibt eine Funktion blob -> Ausgabe des Modells und eine Beschreibung zurück."""
+        if backend == "opencv":
+            net = cv.dnn.readNetFromONNX(str(self.model_path))
+
+            def run(blob):
+                net.setInput(blob)
+                out = net.forward()
+                return out[0] if isinstance(out, (list, tuple)) else out  # OpenCV 5: teils eine Liste
+            return run, "Prozessor (OpenCV)"
+        if backend in ("onnxruntime", "directml"):
+            import onnxruntime as ort
+            options = ort.SessionOptions()
+            options.log_severity_level = 3   # nur Fehler melden
+            if backend == "directml":
+                # Vorgaben von ONNX Runtime für DirectML
+                options.enable_mem_pattern = False
+                options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+                providers = [("DmlExecutionProvider", {"device_id": device or 0}), "CPUExecutionProvider"]
+            else:
+                providers = ["CPUExecutionProvider"]
+            session = ort.InferenceSession(str(self.model_path), options, providers=providers)
+            if backend == "directml" and session.get_providers()[0] != "DmlExecutionProvider":
+                raise RuntimeError(f"Grafikkarte {device or 0} ist mit DirectML nicht verfügbar.")
+            name = session.get_inputs()[0].name
+            label = f"Grafikkarte {device or 0} (DirectML)" if backend == "directml" else "Prozessor (ONNX Runtime)"
+            return (lambda blob: session.run(None, {name: blob})[0]), label
+        raise ValueError(f"Unbekanntes Backend «{backend}».")
+
+    def _fastest_runner(self):
+        """Probiert alle Grafikkarten (DirectML) und den Prozessor aus und nimmt das Schnellste."""
+        import time
+
+        blob = np.zeros((1, 3, self.size, self.size), np.float32)
+        candidates = [("directml", d) for d in range(MAX_GPU_DEVICES)] + [("onnxruntime", None), ("opencv", None)]
+        best = None
+        for backend, device in candidates:
+            try:
+                # ONNX Runtime meldet nicht vorhandene Grafikkarten mit print(); hier nicht nötig
+                with contextlib.redirect_stdout(io.StringIO()):
+                    run, label = self._make_runner(backend, device)
+                run(blob)                       # erster Durchgang dauert länger (Vorbereitung)
+                times = []
+                for _ in range(2):
+                    t0 = time.perf_counter()
+                    run(blob)
+                    times.append(1000 * (time.perf_counter() - t0))
+            except Exception:  # noqa: BLE001 - nicht vorhandene Grafikkarten einfach überspringen
+                if backend == "directml":
+                    continue
+                raise
+            if best is None or min(times) < best[3]:
+                best = (backend, run, label, min(times))
+        return best
 
     # ------------------------------------------------------------------
     def infer(self, square: np.ndarray) -> np.ndarray:
@@ -97,14 +174,7 @@ class OnnxDetector(Detector):
             xyxy, conf, cls = (t.cpu().numpy() for t in (res.xyxy, res.conf, res.cls))
             return np.column_stack([(xyxy[:, 0:2] + xyxy[:, 2:4]) / 2, conf, cls]).reshape(-1, 4)
         blob = cv.dnn.blobFromImage(square, 1 / 255.0, (self.size, self.size), swapRB=True, crop=False)
-        if self.backend == "opencv":
-            self._net.setInput(blob)
-            out = self._net.forward()
-            if isinstance(out, (list, tuple)):  # OpenCV 5 liefert je nach Modell eine Liste
-                out = out[0]
-        else:
-            out = self._session.run(None, {self._input_name: blob})[0]
-        rows = np.asarray(out).reshape(-1, 6)
+        rows = np.asarray(self._run(blob)).reshape(-1, 6)
         rows = rows[rows[:, 4] >= self.min_confidence]
         centers = (rows[:, 0:2] + rows[:, 2:4]) / 2
         return np.column_stack([centers, rows[:, 4], rows[:, 5]])

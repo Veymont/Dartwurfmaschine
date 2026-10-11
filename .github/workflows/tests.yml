@@ -8,14 +8,20 @@ on:
   pull_request:
 
 jobs:
-  tests:
+  kamera:
+    name: Kamera-Treffererkennung
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Kamera
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          working-directory: Kamera
       - name: Pakete installieren (genau die Versionen aus uv.lock)
         run: uv sync --locked
       - name: Tests
-        run: uv run pytest -v
+        run: uv run python -m pytest -v
       - name: Demo mit der virtuellen Kamera
         run: uv run python -m dartvision demo --wuerfe 5 --seed 1

@@ -15,7 +15,7 @@ PowerShell-Fenster öffnen, damit Windows das Programm findet.
 | Git für Windows | Versionsverwaltung, Repository herunterladen | <https://git-scm.com/download/win> |
 | uv | installiert Python und alle Pakete in festgehaltenen Versionen | `winget install --id=astral-sh.uv -e` |
 | Python 3.12 | Programmiersprache | `uv python install 3.12` |
-| Projektpakete | OpenCV, NumPy usw. | `uv sync` im Projektordner |
+| Projektpakete | OpenCV, NumPy usw. | `uv sync` im Ordner `Kamera` |
 | NVIDIA-Treiber | nur Entwicklungs-PC, für das Training auf der Grafikkarte | <https://www.nvidia.com/drivers> |
 | VS Code (freiwillig) | Code und Bilder bequem anschauen | `winget install --id=Microsoft.VisualStudioCode -e` |
 | GitHub CLI `gh` (nur Entwicklungs-PC) | damit liest Claude die Ergebnisse der Tests auf GitHub | `winget install --id=GitHub.cli -e`, danach `gh auth login --web` |
@@ -56,22 +56,25 @@ Python bei Bedarf selbst holen.)
 ```powershell
 cd $HOME
 git clone https://github.com/Veymont/Dartwurfmaschine.git
-cd Dartwurfmaschine
+cd Dartwurfmaschine\Kamera
 ```
+
+Der Kamerateil liegt im Ordner `Kamera`, die Steuerung der Maschine im Ordner
+`Steuerung`. Alle Befehle dieser Anleitung laufen im Ordner `Kamera`.
 
 Solange das Repository privat ist, fragt Git beim ersten Mal nach der
 Anmeldung bei GitHub.
 
 ### 5. Pakete installieren
 
-Im Projektordner:
+Im Ordner `Kamera`:
 
 ```powershell
 uv sync
 ```
 
 uv liest `pyproject.toml` und `uv.lock` und installiert genau die dort
-festgehaltenen Versionen in den Ordner `.venv` im Projekt. Wer `.venv`
+festgehaltenen Versionen in den Ordner `Kamera\.venv`. Wer `.venv`
 löscht, entfernt alle Pakete wieder. Ein erneutes `uv sync` stellt sie wieder
 her.
 
@@ -103,7 +106,11 @@ das Training (ca. 3 GB). **Wichtig:** Auf dem Entwicklungs-PC immer
 Trainingspakete wieder, weil es genau die Standardpakete herstellt.
 (`uv run` entfernt nichts.)
 
-Der Maschinen-PC braucht nur `uv sync`.
+Seit Modell v8 rechnet das Programm auf der Grafikkarte (`backend: torch`).
+Dafür braucht auch der PC an der Maschine `uv sync --all-groups` und eine
+NVIDIA-Grafikkarte. Fehlt beides, wechselt das Programm von selbst auf den
+Prozessor (ca. 0.8 s pro Bild) und meldet das. Ganz ohne Trainingspakete
+reicht `uv sync` zusammen mit `--config config/prozessor.yaml`.
 
 ### 8. NVIDIA-Treiber (nur Entwicklungs-PC)
 

@@ -50,6 +50,29 @@ class EvalResult:
     fields_correct: int = 0
     scores_correct: int = 0
     seconds: float = 0.0
+    # Wie an der Maschine: pro Bild nur die sicherste Spitze (siehe machine_summary)
+    machine: list[dict] = field(default_factory=list)
+
+    def machine_summary(self, rows: list[dict] | None = None) -> dict[str, float]:
+        """Kennzahlen, wenn pro Bild nur die sicherste Spitze zählt (so misst die Maschine).
+
+        Würfe: Bilder mit genau einem Dart. Leere Scheiben: Bilder ohne Dart; dort ist jede
+        gemeldete Spitze ein falscher Treffer.
+        """
+        rows = self.machine if rows is None else rows
+        darts = [r for r in rows if r["art"] == "wurf"]
+        empty = [r for r in rows if r["art"] == "leer"]
+        errors = np.array([r["fehler_mm"] for r in darts if r["fehler_mm"] is not None])
+        return {
+            "wuerfe": len(darts),
+            "gemessen": int(sum(r["fehler_mm"] is not None for r in darts)),
+            "unter_10mm": int((errors < 10).sum()),
+            "fehler_median_mm": float(np.median(errors)) if errors.size else math.nan,
+            "feld_richtig": int(sum(r["feld_richtig"] for r in darts)),
+            "feld_richtig_prozent": 100 * sum(r["feld_richtig"] for r in darts) / max(1, len(darts)),
+            "leer": len(empty),
+            "leer_falsch": int(sum(r["gemessen"] for r in empty)),
+        }
 
     def summary(self) -> dict[str, float]:
         e = np.array(self.tip_errors_mm) if self.tip_errors_mm else np.array([np.nan])
@@ -100,6 +123,19 @@ def place_in_frame(img: np.ndarray, points: list[tuple[str, float, float]], boar
     cv.warpAffine(small, np.array([[k, 0, x0], [0, k, y0]]), size, dst=frame,
                   flags=cv.INTER_LINEAR, borderMode=cv.BORDER_TRANSPARENT)
     return frame, [(n, x * s + x0, y * s + y0) for n, x, y in points]
+
+
+_META_CACHE: dict[Path, dict[str, dict]] = {}
+
+
+def _meta_for(path: Path) -> dict[str, dict]:
+    """Angaben aus aufnahmen.csv (Kameraposition, Spitzenfarbe) für den Ordner eines Bildes."""
+    from .capture import read_meta
+
+    folder = path.parent.parent if path.parent.name == "bilder" else path.parent
+    if folder not in _META_CACHE:
+        _META_CACHE[folder] = {r["bild"]: r for r in read_meta(folder)}
+    return _META_CACHE[folder]
 
 
 def load_truth(path: Path, width: int, height: int) -> list[tuple[str, float, float]] | None:
@@ -181,14 +217,28 @@ def evaluate(detector: Detector, images: list[Path], config: Config, radius_mm: 
         true_sum = sum(score_field(*t).score for t in true_tips)
         pred_sum = sum(score_field(*p).score for p in pred_tips)
         result.scores_correct += int(true_sum == pred_sum)
+
+        # Wie an der Maschine: nur die sicherste Spitze (pred_tips ist danach sortiert)
+        meta = _meta_for(path).get(path.name, {})
+        top = pred_tips[0] if pred_tips else None
+        rec = {"bild": path.name, "position": meta.get("position", ""), "spitze": meta.get("spitze", ""),
+               "art": "leer" if not true_tips else "wurf" if len(true_tips) == 1 else "mehrere",
+               "gemessen": top is not None, "fehler_mm": None, "feld_richtig": False}
+        if top is not None and len(true_tips) == 1:
+            rec["fehler_mm"] = math.dist(top, true_tips[0]) * radius_mm
+            rec["feld_richtig"] = score_field(*top).name == score_field(*true_tips[0]).name
+        result.machine.append(rec)
         rows.append([path.name, pred_h is not None, len(true_tips), len(pred_tips), len(matches),
-                     true_sum, pred_sum])
+                     true_sum, pred_sum, rec["position"], rec["spitze"],
+                     "" if rec["fehler_mm"] is None else f"{rec['fehler_mm']:.2f}",
+                     "ja" if rec["feld_richtig"] else "nein"])
 
     if csv_path is not None:
         csv_path.parent.mkdir(parents=True, exist_ok=True)
         with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
             writer = csv.writer(f, delimiter=";")
             writer.writerow(["bild", "scheibe_erkannt", "spitzen_wahr", "spitzen_gemessen",
-                             "spitzen_zugeordnet", "punkte_wahr", "punkte_gemessen"])
+                             "spitzen_zugeordnet", "punkte_wahr", "punkte_gemessen", "position", "spitze",
+                             "fehler_sicherste_spitze_mm", "feld_richtig"])
             writer.writerows(rows)
     return result
