@@ -255,6 +255,14 @@ class Station:
             if self.pending:
                 self._finish_pending()
             return "quit"
+        if self.paused and key == KEY_SPACE:         # nach Not-Stopp: zuerst nur weitermachen, nie schiessen
+            if self.pending:
+                self._finish_pending()
+            self.paused = False
+            self._home_requested = False
+            self.aim_needed = True
+            self.notice = "Weiter: Die Maschine zielt neu. Danach Leertaste zum Ausloesen."
+            return None
         if self.pending:
             if ch == "m":
                 self._remeasure()
@@ -263,12 +271,6 @@ class Station:
                 self._start_shot()
             else:
                 self.notice = "Kein Dart erkannt: Leertaste = nochmals schiessen, M = nochmals messen."
-            return None
-        if self.paused and key == KEY_SPACE:
-            self.paused = False
-            self._home_requested = False
-            self.aim_needed = True
-            self.notice = "Weiter: Die Maschine zielt neu. Danach Leertaste zum Ausloesen."
             return None
         jog = self.config.jog
         moves = {KEY_LEFT: ("Pan", -jog.pan_fine), KEY_RIGHT: ("Pan", jog.pan_fine),
@@ -301,6 +303,9 @@ class Station:
         self.notice = "NOT-STOPP. Leertaste: weitermachen (die Maschine zielt dann neu)."
 
     def _start_shot(self) -> None:
+        if self.paused:                              # zweite Sicherung: nach Not-Stopp nie direkt schiessen
+            self.notice = "Pause nach Not-Stopp: zuerst Leertaste = weitermachen."
+            return
         problem = self.machine.ready_to_fire()
         if problem:
             self.notice = f"Nicht bereit: {problem}"

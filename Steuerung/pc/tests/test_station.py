@@ -142,3 +142,15 @@ def test_field_words():
     from dartcontrol.sound import field_words
     assert [field_words(n) for n in ("T20", "D5", "S12", "SB", "DB", "MISS")] == \
         ["Triple zwanzig", "Doppel fünf", "zwölf", "Single Bull", "Bullseye", "Daneben"]
+
+
+def test_space_after_emergency_stop_never_fires_even_with_pending_shot(tmp_path):
+    from dartcontrol.camera import ShotResult
+    from dartcontrol.station import PendingShot
+
+    st = make_station(tmp_path)
+    st.pending = PendingShot(5.4, 14.5, 24, 13191, ShotResult(False, "nicht erkannt"), "BULL", (0.0, 0.0), "")
+    st._handle_key(ord("x"), 0.0)                  # Not-Stopp während «Kein Dart erkannt»
+    st._handle_key(KEY_SPACE, 0.1)
+    assert st.sequence.phase == Phase.IDLE         # kein Countdown, nur weitermachen
+    assert not st.paused and st.pending is None and st.aim_needed

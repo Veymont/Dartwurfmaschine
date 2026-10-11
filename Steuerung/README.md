@@ -28,52 +28,69 @@ Simulation. An der echten Maschine noch nicht getestet (12.10.2026).
 Steuerung/
 ├── README.md          diese Datei
 ├── UEBERGABE.md       Arbeitsstand und Entscheide (für neue Claude-Sitzungen)
+├── steuerung.cmd      Startdatei: .\steuerung.cmd maschine, auswertung, tests, ...
 ├── docs/
-│   ├── Korrekturrechnung.md   wie die Maschine aus ihren Würfen lernt (Varianten, Vor- und Nachteile)
-│   ├── Einrichtung.md         Befehle, Installationen
+│   ├── Korrekturrechnung.md   wie die Maschine aus ihren Würfen lernt (Varianten, Vor- und Nachteile, Trichterexperiment)
+│   ├── Einrichtung.md         Befehle, Tasten, was gespeichert wird, Installationen
 │   └── Quellen.md             Bibliotheken, Lizenzen, Links
+├── ergebnisse/        Grafiken und Daten für die Arbeit, jeder Ordner mit INFO.md (Herkunft)
 ├── arduino/
 │   └── Dartmaschine_Homing/   Programm für den Arduino (Motoren, Endschalter, Riegel)
 └── pc/                Programm auf dem PC (Python-Paket dartcontrol)
-    ├── steuerung.yaml         Einstellungen (COM-Port, Achsen, Kamera, Tasten)
-    ├── dartcontrol/           Verbindung, Simulator, Maschinenfenster, Kamera-Anschluss
+    ├── steuerung.yaml         Einstellungen (COM-Port, Achsen, Kamera, Zielen, Wächter, Ton)
+    ├── dartcontrol/           Verbindung, Simulator, Physik, Modell, Zielen, Fenster, Kamera-Anschluss
     └── tests/                 automatische Tests
 ```
 
-## Ablauf (Plan)
+Die wichtigsten Dateien in `pc/dartcontrol/`:
 
-1. **S1 Verbindung** (gebaut, getestet): Das PC-Programm spricht über USB mit dem
-   Arduino und liest aus seinen Meldungen, wo die Achsen stehen.
-2. **S2 Handbetrieb** (gebaut): Kamerabild, Achsen mit Tasten verstellen, Auslösen nur
-   mit Bestätigung und Countdown.
-3. **S3 Wurf messen** (gebaut): Nach dem Schuss misst die Kamera den Treffer, das
-   Programm schreibt alles in ein Protokoll.
-4. **S4 Rechnung** (gebaut): Startwerte aus der Physik, Modell aus Probewürfen, Nachstellen nach jedem Wurf, Projektion
-   ([Korrekturrechnung](docs/Korrekturrechnung.md)).
-5. An der Maschine: Trockentest, erster Schuss, Streuung messen, Probewürfe,
-   Zielen auf verschiedene Felder.
+| Datei | Aufgabe |
+|---|---|
+| `link.py`, `protocol.py` | Verbindung zum Arduino, Meldungen des Sketches lesen |
+| `machine.py` | Befehle an den Arduino im Hintergrund (Not-Stopp jederzeit) |
+| `physics.py` | Startwerte aus der Wurfparabel |
+| `model.py`, `aiming.py` | Modell (kleinste Quadrate), Referenz- und Probeschüsse, Nachstellen |
+| `sequence.py`, `station.py`, `dashboard.py` | Schussablauf, Fenster, Seitenleiste |
+| `camera.py` | einziger Anschluss an den Kamerateil (und die simulierte Kamera) |
+| `sound.py` | Pieptöne und Ansage |
+| `simulator.py` | simulierter Arduino |
+| `report.py`, `funnel.py`, `provenance.py` | Auswertung, Trichterexperiment, Herkunft der Ergebnisse |
+
+## Ablauf
+
+1. **Verbindung:** Das PC-Programm spricht über USB mit dem Arduino und liest
+   aus seinen Meldungen, wo die Achsen stehen.
+2. **Fenster:** Kamerabild mit Projektion, Auslösen nur mit Leertaste und
+   Countdown, Not-Stopp jederzeit.
+3. **Messen:** Nach dem Schuss misst die Kamera den Treffer, das Programm
+   schreibt alles in ein Protokoll.
+4. **Lernen:** Startwerte aus der Physik, Modell aus Probewürfen, Nachstellen
+   nach jedem Wurf ([Korrekturrechnung](docs/Korrekturrechnung.md)).
+5. **An der Maschine:** Trockentest, Streuungstest, Kalibrierung, Zielen auf
+   verschiedene Felder.
 
 ## Was die Kamera liefert (Schnittstelle)
 
-Der Kamerateil (Python-Paket `dartvision`, wird demnächst in den Ordner
-`Kamera/` verschoben) misst pro Wurf:
+Der Kamerateil (Python-Paket `dartvision` im Ordner `Kamera/`) misst pro Wurf:
 
 - **Treffer** in Scheibenkoordinaten: Ursprung in der Bullmitte, x nach rechts,
   y nach oben, in mm (Radius der Doppelring-Aussenkante 170 mm), dazu das Feld
-  (z. B. `T20`).
-- **Abweichung zum Ziel** in mm (`ziel_dx_mm`, `ziel_dy_mm`).
-- **Verschiebung zum ersten Wurf** der Sitzung in mm (`ref_dx_mm`, `ref_dy_mm`).
+  (z. B. `T20`) und wie sicher das Feld ist (z. B. 62 %).
+- **Warnungen**, z. B. «Feld unsicher» oder «Kamera verrutscht?».
 - **Status:** Manchmal findet die Kamera keinen Dart. Dann gibt es keine
-  Messung, und die Steuerung korrigiert nicht.
+  Messung, und die Steuerung korrigiert nicht (roter Hinweis, Retry).
 
-Genauigkeit der Kamera mit Modell v8 an einer guten Position: Median ca.
-1 mm, 91 % der Felder richtig. Details: `docs/Modelle.md` im Hauptordner.
+Genauigkeit mit Modell v8 (Testrunde 3, fünf Kamerapositionen von links):
+77 % der Felder richtig, Median 1.5 mm, an guten Positionen (nah, ca. 30°
+von links, leicht von unten) 91 %. Auf leeren Scheiben nie ein falscher
+Treffer. Weisse Spitzen werden besser erkannt, deshalb nehme ich für die
+Maschine weisse. Details: `Kamera/docs/Modelle.md`.
 
 ## Starten
 
-Siehe [docs/Einrichtung.md](docs/Einrichtung.md). Kurz, in PowerShell:
+Siehe [docs/Einrichtung.md](docs/Einrichtung.md). Kurz, in PowerShell im
+Ordner `Steuerung`:
 
 ```powershell
-cd Steuerung\pc
-uv run --with pyserial==3.5 python -m dartcontrol verbinden
+.\steuerung.cmd maschine
 ```

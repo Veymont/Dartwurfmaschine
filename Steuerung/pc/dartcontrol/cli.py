@@ -187,7 +187,9 @@ def cmd_maschine(args: argparse.Namespace) -> int:
         print("Simulation: Arduino und Würfe sind simuliert (gezeichnete Scheibe).")
     from .aiming import AimController
 
-    calibration_path = CALIBRATION_FILE.with_name("kalibrierung_simulation.json") if full_simulation \
+    # Mit simuliertem Arduino (auch --sim-arduino) passt das Gelernte nicht zur echten Maschine:
+    # eigene Datei, damit die echte Kalibrierung nie überschrieben wird.
+    calibration_path = CALIBRATION_FILE.with_name("kalibrierung_simulation.json") if args.simulation \
         else CALIBRATION_FILE
     saved = None
     if calibration_path.exists() and not args.neu_kalibrieren:
