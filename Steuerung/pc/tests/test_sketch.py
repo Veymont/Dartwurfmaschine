@@ -48,7 +48,7 @@ def test_baudrate_matches():
     ": steht bei ", " Grad (", " Schritte)", "  |  noch moeglich: minus ", "  |  nicht referenziert -> Grenzen unbekannt",
     "Pan-Schalter: ", "  |  Tilt-Schalter: ", "GEDRUECKT", " Grad (referenziert)", " Grad (NICHT referenziert)",
     "=== Dartmaschine", "Riegel AUSLOESEN", "Riegel wieder HALTEN", "NOT-STOPP",
-    ": FEHLER - Schalter nicht gefunden", ": Referenzfahrt mit x abgebrochen.",
+    ": FEHLER - Schalter nicht gefunden", ": Referenzfahrt mit x abgebrochen.", ": Abweichung beim Klick: ",
     " ist nicht referenziert -> zuerst ", ": GRENZE - faehrt nur bis zur ", "-Endschalter erreicht -> gestoppt",
     ": ACHTUNG nicht referenziert -> keine Grenzen!", "Unbekannt: ",
 ])

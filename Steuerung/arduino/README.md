@@ -21,6 +21,14 @@ Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
   auch die PC-Seite angepasst werden (`Steuerung/pc/steuerung.yaml`,
   `dartcontrol/protocol.py`). Ein automatischer Test (`tests/test_sketch.py`)
   merkt, wenn die beiden nicht mehr zusammenpassen.
+- **Änderungen:**
+  - 11.10.2026: unverändert übernommen.
+  - 11.10.2026 (für den Schrittverlust-Wächter): War eine Achse vor der
+    Referenzfahrt schon referenziert, meldet der Sketch beim Klick des
+    Endschalters, wie weit sein Zähler danebenlag, z. B.
+    `Pan: Abweichung beim Klick: 3 Schritte (0.68 Grad)`. 0 heisst: keine
+    Schritte verloren. Sonst ist nichts geändert. **Muss neu hochgeladen
+    werden.**
 - **Sicherheit:** Beim Hochladen oder Neustart ist der Servo kurz ohne Signal.
   Dann darf die Feder nicht gespannt sein. Der Minus-Pol des UBEC (Servo-
   Strom) muss mit GND des Arduino verbunden sein.

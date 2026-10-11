@@ -32,7 +32,7 @@ class FakeClock:
         return self.t
 
 
-def run_shots(tmp_path, shots: int, seed: int = 3):
+def run_shots(tmp_path, shots: int, seed: int = 3, keep_running: bool = False):
     sim = SimulatedArduino(CONFIG, time_factor=0)
     link = ArduinoLink(sim, CONFIG.axes)
     link.drain()
@@ -54,7 +54,8 @@ def run_shots(tmp_path, shots: int, seed: int = 3):
             clock.t += 0.5
             time.sleep(0.002)
     finally:
-        machine.close()
+        if not keep_running:
+            machine.close()
     return station, camera, sim
 
 
@@ -73,3 +74,35 @@ def test_machine_learns_and_hits_bull(tmp_path):
     assert (tmp_path / "modell.json").exists()
     lines = (tmp_path / "wuerfe.csv").read_text(encoding="utf-8-sig").splitlines()
     assert len(lines) == 16 and "Referenzschuss" in lines[1] and "Zielen" in lines[-1]
+
+
+def test_window_drawing_and_retry(tmp_path):
+    """Fenster zeichnen (ohne es zu öffnen) und den roten Retry-Hinweis prüfen."""
+    station, camera, sim = run_shots(tmp_path, shots=7)
+    canvas = station._draw(station.clock())
+    assert canvas.shape == (station.layout.height, station.layout.width, 3)
+    # Kamera findet den Dart nicht: roter Hinweis, Leertaste = nochmals schiessen
+    camera.miss_probability = 1.0
+    station._measure()
+    assert station.pending is not None
+    station._draw(station.clock())
+    camera.miss_probability = 0.0
+    station._handle_key(ord("m"), station.clock())      # nochmals messen klappt jetzt
+    assert station.pending is None
+    assert station.throw_number == 8
+
+
+def test_guard_detects_lost_steps(tmp_path):
+    station, camera, sim = run_shots(tmp_path, shots=6, keep_running=True)
+    machine = station.machine
+    try:
+        done_before = machine.checks_done
+        sim.lose_steps("Pan", -3)                       # Rückstoss verdreht Pan um 3 Schritte
+        machine.check_reference(("Pan",))
+        end = time.monotonic() + 5
+        while machine.checks_done == done_before and time.monotonic() < end:
+            time.sleep(0.01)
+        assert machine.last_check == {"Pan": 3}
+        assert sim.axes["Pan"].counter == sim.axes["Pan"].physical   # Zähler wieder richtig
+    finally:
+        machine.close()

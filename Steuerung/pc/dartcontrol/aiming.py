@@ -70,6 +70,7 @@ class AimController:
         self.calibration_shots: list[Shot] = []
         self.all_shots: list[tuple[Shot, bool]] = []    # (Wurf, als Ausreisser verworfen)
         self._last_outlier: tuple[float, float] | None = None   # Fehler des letzten Ausreissers
+        self._aim_errors: list[tuple[float, float]] = []        # Fehler beim Zielen (für die Streuung)
 
     # --- Ziel ---
 
@@ -142,8 +143,25 @@ class AimController:
         self._last_outlier = None
         self.model.update_offset(error, gain)
         self.all_shots.append((shot, False))
+        self._update_scatter(error)
         return Correction(f"Nachgestellt um {gain:.0%} des Fehlers ({error[0]:+.1f} / {error[1]:+.1f} mm).",
                           phase, predicted, error, gain)
+
+    def _update_scatter(self, error: tuple[float, float]) -> None:
+        """Streuung laufend aus den Würfen beim Zielen schätzen (genauer als aus 5 Kalibrierwürfen).
+
+        Die Fehler gegenüber der Vorhersage sind etwas grösser als die reine
+        Streuung, weil auch das Nachstellen selbst etwas streut (Trichter-
+        experiment): Varianz = σ² · 2 / (2 − g). Das wird herausgerechnet.
+        """
+        self._aim_errors.append(error)
+        recent = np.array(self._aim_errors[-20:])
+        if len(recent) < 5:
+            return
+        rms = math.sqrt(float((recent ** 2).sum()) / (2 * len(recent)))
+        g = self.settings.min_gain
+        self.model.scatter = rms * math.sqrt((2 - g) / 2)
+        self.model.scatter_source = f"aus den letzten {len(recent)} Würfen"
 
     def _advance_calibration(self) -> str:
         if self.phase == AimPhase.REFERENCE:

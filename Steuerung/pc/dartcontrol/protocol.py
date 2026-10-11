@@ -26,6 +26,9 @@ SWITCHES_RE = re.compile(r"^Pan-Schalter: (GEDRUECKT|frei)\s*\|\s*Tilt-Schalter:
 AXES_RE = re.compile(r"^Pan: (-?\d+\.\d+) Grad \((NICHT )?referenziert\)\s*\|\s*"
                      r"Tilt: (-?\d+\.\d+) Grad \((NICHT )?referenziert\)$")
 
+# Kontrolle bei der Referenzfahrt einer schon referenzierten Achse (seit 11.10.2026 im Sketch)
+DEVIATION_RE = re.compile(r"^(Pan|Tilt): Abweichung beim Klick: (-?\d+) Schritte")
+
 BANNER = "=== Dartmaschine"                  # erste Zeile nach einem Neustart
 LATCH_RELEASE = "Riegel AUSLOESEN"
 LATCH_HOLD_AGAIN = "Riegel wieder HALTEN"
@@ -58,6 +61,17 @@ def parse_position(line: str) -> AxisReport | None:
     if not m:
         return None
     return AxisReport(m.group(1), float(m.group(2)), int(m.group(3)), REFERENCED_TEXT in m.group(4))
+
+
+def parse_deviation(line: str) -> tuple[str, int] | None:
+    """Achse und Schritte, um die der Zähler beim Klick des Endschalters danebenlag."""
+    m = DEVIATION_RE.match(line)
+    return (m.group(1), int(m.group(2))) if m else None
+
+
+def format_deviation(spec: AxisSpec, steps: int) -> str:
+    return (f"{spec.name}: Abweichung beim Klick: {steps} Schritte "
+            f"({arduino_float(spec.to_degrees(steps))} Grad)")
 
 
 def parse_status(lines: list[str]) -> Status | None:

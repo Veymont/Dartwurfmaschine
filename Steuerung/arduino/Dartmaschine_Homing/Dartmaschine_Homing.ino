@@ -9,6 +9,9 @@
     - Grenzen gelten auch fuer ps / ts (08.10.2026)
     - Nach jeder Fahrt Meldung: wo die Achse steht und wie weit sie noch kann (08.10.2026)
     - NULLPUNKT = KLICK: 0 Grad ist dort, wo der Endschalter klickt; alle Winkel zaehlen von dort nach oben
+    - 11.10.2026 (Steuerung): War die Achse vor der Referenzfahrt schon referenziert, meldet der Sketch
+      beim Klick, wie weit sein Zaehler danebenlag ("Pan: Abweichung beim Klick: 3 Schritte (0.68 Grad)").
+      So sieht das PC-Programm, ob die Achse Schritte verloren hat (z. B. durch den Rueckstoss).
 
   Hardware: Arduino UNO R4 Minima + CNC Shield V3 + 2x TMC2209 + 2x NEMA17 (17HS4417)
             2x Endschalter KW11-3Z, Servo DS3218 (Riegel)
@@ -159,7 +162,7 @@ int fahreStrecke(AccelStepper &m, long schritte, float geschwindigkeit) {
 bool referenzfahrt(AccelStepper &m, int pin, const __FlashStringHelper *name,
                    float schritteProGrad, float schnell, float langsam,
                    float maxWegGrad, float zurueckGrad, float schalterGrad, float startGrad,
-                   float maxSpeed, float beschl) {
+                   float maxSpeed, float beschl, bool warReferenziert) {
   long maxSchritte = lround(maxWegGrad * schritteProGrad);
   long zurueck = lround(zurueckGrad * schritteProGrad);
   if (zurueck < 2) zurueck = 2;
@@ -196,7 +199,14 @@ bool referenzfahrt(AccelStepper &m, int pin, const __FlashStringHelper *name,
     return false;
   }
 
-  // 5) Hier ist der Schaltpunkt: Position auf den Schalterwinkel (0 Grad) setzen, danach auf die Startposition fahren
+  // 5) Hier ist der Schaltpunkt. War die Achse schon referenziert, zuerst melden, wie weit der Zaehler
+  //    danebenlag (0 = keine Schritte verloren). Dann Position auf den Schalterwinkel (0 Grad) setzen
+  //    und auf die Startposition fahren.
+  if (warReferenziert) {
+    long abweichung = m.currentPosition() - lround(schalterGrad * schritteProGrad);
+    Serial.print(name); Serial.print(F(": Abweichung beim Klick: ")); Serial.print(abweichung);
+    Serial.print(F(" Schritte (")); Serial.print(abweichung / schritteProGrad, 2); Serial.println(F(" Grad)"));
+  }
   m.setCurrentPosition(lround(schalterGrad * schritteProGrad));
   m.moveTo(lround(startGrad * schritteProGrad));
   Serial.print(name); Serial.print(F(": Klick gefunden = ")); Serial.print(schalterGrad);
@@ -205,19 +215,21 @@ bool referenzfahrt(AccelStepper &m, int pin, const __FlashStringHelper *name,
 }
 
 void referenzPan() {
+  bool vorher = panReferenziert;
   panReferenziert = false;
   panMelden = true;
   panReferenziert = referenzfahrt(pan, PIN_ENDSCHALTER_PAN, F("Pan"), PAN_SCHRITTE_PRO_GRAD,
                                   PAN_REF_SCHNELL, PAN_REF_LANGSAM, PAN_REF_MAXWEG, PAN_REF_ZURUECK,
-                                  PAN_SCHALTER_GRAD, PAN_START_GRAD, PAN_MAX_SPEED, PAN_BESCHL);
+                                  PAN_SCHALTER_GRAD, PAN_START_GRAD, PAN_MAX_SPEED, PAN_BESCHL, vorher);
 }
 
 void referenzTilt() {
+  bool vorher = tiltReferenziert;
   tiltReferenziert = false;
   tiltMelden = true;
   tiltReferenziert = referenzfahrt(tilt, PIN_ENDSCHALTER_TILT, F("Tilt"), TILT_SCHRITTE_PRO_GRAD,
                                    TILT_REF_SCHNELL, TILT_REF_LANGSAM, TILT_REF_MAXWEG, TILT_REF_ZURUECK,
-                                   TILT_SCHALTER_GRAD, TILT_START_GRAD, TILT_MAX_SPEED, TILT_BESCHL);
+                                   TILT_SCHALTER_GRAD, TILT_START_GRAD, TILT_MAX_SPEED, TILT_BESCHL, vorher);
 }
 
 // Wartet, bis eine Achse ihre Fahrt beendet hat (z. B. die Fahrt auf die Startposition nach der Referenz)

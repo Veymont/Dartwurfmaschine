@@ -78,3 +78,10 @@ def test_check_report_detects_wrong_steps_per_degree():
 
 def test_arduino_lround():
     assert [arduino_lround(v) for v in (2.5, -2.5, 2.4999, -0.4)] == [3, -3, 2, 0]
+
+
+def test_parse_deviation():
+    line = "Pan: Abweichung beim Klick: -3 Schritte (-0.68 Grad)"
+    assert protocol.parse_deviation(line) == ("Pan", -3)
+    assert protocol.parse_deviation(protocol.format_deviation(CONFIG.tilt, 12)) == ("Tilt", 12)
+    assert protocol.parse_deviation("Pan: Klick gefunden = 0.00 Grad") is None

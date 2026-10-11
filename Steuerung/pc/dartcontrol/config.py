@@ -90,6 +90,14 @@ class AimSettings:
 
 
 @dataclass(frozen=True)
+class GuardSettings:
+    """Schrittverlust-Wächter (Abschnitt guard)."""
+    every_throws: int = 10
+    axes: tuple = ("Pan",)
+    after_outlier: bool = True
+
+
+@dataclass(frozen=True)
 class ControlConfig:
     port: str | None          # None = automatisch suchen
     baudrate: int
@@ -99,6 +107,8 @@ class ControlConfig:
     countdown_seconds: float = 3.0
     jog: JogSettings = JogSettings(0.225, 0.1, 1.0, 1.0)
     aiming: AimSettings = AimSettings()
+    guard: GuardSettings = GuardSettings()
+    fullscreen: bool = False
 
     @property
     def axes(self) -> dict[str, AxisSpec]:
@@ -151,6 +161,12 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
         jog=JogSettings(float(jog["pan_fine"]), float(jog["tilt_fine"]),
                         float(jog["pan_coarse"]), float(jog["tilt_coarse"])),
         aiming=_aiming(raw["machine"], raw["aiming"]),
+        guard=GuardSettings(
+            every_throws=int(raw["guard"]["every_throws"]),
+            axes=tuple(str(a).capitalize() for a in raw["guard"]["axes"] or []),
+            after_outlier=bool(raw["guard"]["after_outlier"]),
+        ),
+        fullscreen=bool(raw["window"]["fullscreen"]),
     )
 
 

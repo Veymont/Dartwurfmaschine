@@ -78,6 +78,18 @@ aiming:
   outlier_sigma: 4
   outlier_min_mm: 40
 
+# Schrittverlust-Wächter: Achsen ab und zu an den Endschalter fahren und
+# messen, ob der Zähler noch stimmt. Die Referenzfahrt setzt den Zähler dabei
+# auch gleich wieder richtig. Braucht den Sketch vom 11.10.2026 oder neuer.
+guard:
+  every_throws: 10      # nach so vielen Würfen beim Zielen kontrollieren (0 = nie)
+  axes: [Pan]           # Pan sitzt direkt auf dem Motor und kann durch den Rückstoss verrutschen
+  after_outlier: true   # nach einem Ausreisser sofort Pan und Tilt kontrollieren
+
+# Fenster
+window:
+  fullscreen: false     # true = ganzer Bildschirm ohne Rahmen (Taste F schaltet um)
+
 # Handbetrieb (nur Notbehelf): Schrittweite der Tasten in Grad
 jog:
   pan_fine: 0.225       # Pfeiltasten links/rechts: 1 Mikroschritt

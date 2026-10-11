@@ -49,6 +49,7 @@ class Reply:
     lines: list[str]
     positions: dict[str, AxisReport] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    deviations: dict[str, int] = field(default_factory=dict)   # Schrittverlust laut Referenzfahrt
 
 
 class SerialLog:
@@ -147,8 +148,11 @@ class ArduinoLink:
         reply = Reply(lines)
         for line in lines:
             report = protocol.parse_position(line)
+            deviation = protocol.parse_deviation(line)
             if report is not None:
                 reply.positions[report.axis] = report
+            elif deviation is not None:
+                reply.deviations[deviation[0]] = deviation[1]
             elif protocol.is_warning(line):
                 reply.warnings.append(line)
         for report in reply.positions.values():
@@ -187,6 +191,31 @@ class ArduinoLink:
         missing = [axis for axis, r in reply.positions.items() if not r.referenced]
         if missing:
             raise ArduinoError(f"Nach der Referenzfahrt nicht referenziert: {', '.join(missing)}", lines)
+        return reply
+
+    def home_axis(self, axis: str, timeout: float = 90.0) -> Reply:
+        """Befehle hp/ht: Referenzfahrt nur einer Achse, danach auf ihre Startposition.
+
+        War die Achse schon referenziert, meldet der Sketch dabei, wie viele
+        Schritte sein Zähler danebenlag (reply.deviations). So lässt sich
+        prüfen, ob die Achse Schritte verloren hat.
+        """
+        self.drain()
+        self.send({"Pan": "hp", "Tilt": "ht"}[axis])
+
+        def done(lines: list[str]) -> bool:
+            if any(protocol.is_error(line) for line in lines):
+                return True
+            return axis in {r.axis for r in map(protocol.parse_position, lines) if r}
+
+        lines = self.collect(done, timeout, f"Referenzfahrt {axis}")
+        errors = [line for line in lines if protocol.is_error(line)]
+        if errors:
+            lines += self.drain(0.5)
+            raise ArduinoError(f"Referenzfahrt {axis} fehlgeschlagen: {errors[0]}", lines)
+        reply = self._reply(lines)
+        if not reply.positions[axis].referenced:
+            raise ArduinoError(f"{axis} nach der Referenzfahrt nicht referenziert.", lines)
         return reply
 
     def move_to(self, pan: float | None = None, tilt: float | None = None,

@@ -46,6 +46,8 @@ class Machine:
         self.last_fire_time: float | None = None
         self.fire_problem: str | None = None   # warum der letzte Auslöse-Auftrag nicht ausgeführt wurde
         self.restarts = 0               # wie oft der Arduino während der Sitzung neu gestartet hat
+        self.checks_done = 0            # wie viele Kontrollfahrten (Schrittverlust-Wächter) fertig sind
+        self.last_check: dict[str, int | None] = {}   # Schritte daneben pro Achse (None = keine Angabe)
         self._seen_link_restarts = link.restart_count
         self._jobs: queue.Queue = queue.Queue()
         self._lock = threading.Lock()
@@ -67,6 +69,10 @@ class Machine:
 
     def refresh(self) -> None:
         self._jobs.put(("status",))
+
+    def check_reference(self, axes) -> None:
+        """Schrittverlust-Wächter: Achsen kurz an den Endschalter fahren und die Abweichung lesen."""
+        self._jobs.put(("check", tuple(axes)))
 
     def fire(self) -> None:
         """Auslösen. Nur aufrufen, nachdem der Mensch es bestätigt hat (Countdown im Fenster)."""
@@ -213,6 +219,20 @@ class Machine:
                 for state in self.axes.values():
                     state.target = None
             self.message = "Referenzfahrt fertig."
+        elif kind == "check":
+            results: dict[str, int | None] = {}
+            for axis in job[1]:
+                self.message = f"Kontrolle: Referenzfahrt {axis} ..."
+                reply = self.link.home_axis(axis)
+                self._update_positions(reply.positions)
+                results[axis] = reply.deviations.get(axis)
+                with self._lock:
+                    self.axes[axis].target = None
+            self.last_check = results
+            self.checks_done += 1
+            parts = [f"{a} {d:+d} Schritte" if d is not None else f"{a} ohne Angabe (Sketch zu alt?)"
+                     for a, d in results.items()]
+            self.message = "Kontrolle fertig: " + ", ".join(parts)
         elif kind == "move":
             targets = job[1]
             reply = self.link.move_to(pan=targets.get("Pan"), tilt=targets.get("Tilt"))

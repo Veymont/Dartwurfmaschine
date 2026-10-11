@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass
 
 from .config import AxisSpec, ControlConfig, arduino_lround, load_config
-from .protocol import arduino_float, format_position, format_status
+from .protocol import arduino_float, format_deviation, format_position, format_status
 
 # Werte aus dem Sketch, nur für die Zeiten und die Referenzfahrt der Simulation
 MAX_SPEED = {"Pan": 400.0, "Tilt": 1400.0}          # Mikroschritte pro Sekunde
@@ -192,6 +192,8 @@ class SimulatedArduino:
         """Referenzfahrt einer Achse ab Zeit t (blockiert den Arduino). Gibt Endzeit und Erfolg."""
         spd = axis.spec.steps_per_degree
         name = axis.name
+        was_referenced = axis.referenced
+        deviation = axis.counter - axis.physical    # so weit liegt der Zähler beim Klick daneben
         axis.referenced = False
         self._emit(t, f"{name}: Referenzfahrt startet ...")
         max_steps = arduino_lround(REF_MAX_DEGREES[name] * spd)
@@ -207,6 +209,8 @@ class SimulatedArduino:
                           f"Richtung pruefen!")
             return t, False
         t += self._scaled(axis.physical / REF_FAST[name] + 2 * (back + 1) / REF_SLOW[name] + 0.06)
+        if was_referenced:
+            self._emit(t, format_deviation(axis.spec, deviation))
         axis.physical = 0
         axis.counter = 0                       # NULLPUNKT = KLICK
         axis.referenced = True

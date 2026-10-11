@@ -406,9 +406,39 @@ Montag, mit Maschine:
   Verbesserungen erst nach Zusammenführen); Streuung nur aus den 5
   Kalibrierwürfen geschätzt; Sketch könnte maschinenlesbaren Status,
   Meldung verlorener Schritte und Schutz gegen `r` während Fahrt bekommen.
-- **Nächste Schritte:** Nutzer testet `maschine --simulation` und wählt aus
-  der Feature-Liste (Chat 11.10.2026). Montag 12.10.: echte Maschine
-  (Trockentest ohne Feder, dann erste Schüsse).
+- **Feature-Liste (11.10.2026) und Antworten des Nutzers:**
+  1 Streuungstest (Frage: nach Umstellen neu? → erklärt, offen),
+  2 Dart anklicken → stattdessen **grosser roter Hinweis + Retry** (gebaut),
+  3 Auswertungsgrafiken (nicht verstanden → erklärt, offen),
+  4 Trichterexperiment-Grafik (offen), 5 **Spielmodus mit echten
+  Dart-Regeln** (z. B. 501 mit Checkout-Logik, bei falschem Feld neu planen,
+  Zufalls-Startpunktzahl) nur als «extra extra», 6 Kalibrierung merken
+  («wie umsetzen?» → erklärt, offen), 7 **Schrittverlust-Wächter** (gebaut),
+  8 Ton und Ansage («wie?» → erklärt, offen), 9 **Flugbahn** (gebaut),
+  10 **Statistik live** (gebaut). Dazu Wunsch: **Fenster bildschirmfüllend**
+  (gebaut).
+- **Gebaut (11.10.2026 abends):**
+  - `dashboard.py`: Bildschirmgrösse (DPI-bewusst, Arbeitsfläche ohne
+    Taskleiste, Taste F = Vollbild), Aufteilung Kamerabild links /
+    Seitenleiste rechts (Phase, Achsen, Vorhersage, letzter Wurf,
+    Statistik, Flugbahn, Meldungen), Hinweis-Kasten (`banner`),
+    `ThrowStats`, `draw_trajectory` (Geschwindigkeit aus der Vorhersage
+    zurückgerechnet).
+  - `station.py`: `PendingShot` (Kein Dart erkannt → roter Hinweis,
+    Leertaste = Retry, M = nochmals messen), Wächter nach N Würfen
+    (`guard.every_throws`, Achsen `guard.axes`) und nach Ausreissern (Pan +
+    Tilt), `kontrollen.csv`. Bull: SB und DB zählen als Zielfeld.
+  - **Sketch geändert** (`Abweichung beim Klick`, nur wenn vorher
+    referenziert). `link.home_axis`, `Reply.deviations`, Simulator spielt es
+    nach. **Der Nutzer muss den Sketch neu hochladen.**
+  - Streuung wird beim Zielen laufend aus den letzten 20 Würfen geschätzt
+    (Trichter-Faktor herausgerechnet).
+  - 123 Tests grün.
+- **Nutzer pusht eine neue Version des Kamerateils** (Chat 11.10.2026, «warte
+  kurz»). Danach prüfen, ob `camera.py` (Import von dartvision, Pfade
+  `config/prozessor.yaml`, Modelle) noch passt, und mit main abgleichen.
+- **Nächste Schritte:** Antworten zu 1, 3, 4, 6, 8 abwarten. Montag 12.10.:
+  Sketch hochladen, Trockentest, erste Schüsse.
   Danach: Streuung messen, min_gain überprüfen, Vergleich der
   Korrekturregeln als Grafik für die Arbeit (Simulation, noch nicht
   gebaut).

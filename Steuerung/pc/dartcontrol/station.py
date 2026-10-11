@@ -6,84 +6,77 @@ Die Maschine macht alles selbst (Wunsch vom 11.10.2026):
 - Sie zielt selbst: Referenzschuss aufs Bull, Probeschüsse, danach aufs
   Ziel (Bull oder ein Punkt, den ich ins Kamerabild klicke).
 - Nach jedem Wurf misst sie, lernt und fährt sofort auf die neue Position.
+- Ab und zu kontrolliert sie am Endschalter, ob Pan Schritte verloren hat
+  (Schrittverlust-Wächter).
 
 Ich lade, spanne, drücke die Leertaste (Countdown, jede Taste bricht ab) und
 ziehe den Dart wieder.
 
-Im Bild zeigt die **Projektion**, wo der Dart im Mittel landen wird (Punkt)
-und in welchem Bereich die meisten Würfe landen (Kreis, 2 σ).
+Findet die Kamera den Dart nicht, erscheint ein grosser roter Hinweis:
+Leertaste = nochmals schiessen (gleiche Einstellung), M = nochmals messen.
+
+Das Fenster füllt den Bildschirm: links das Kamerabild mit der Projektion
+(wo der Dart im Mittel landen wird, Kreis = Bereich für ca. 86 % der Würfe),
+rechts Status, Statistik und Flugbahn (dashboard.py).
 
 Tasten:
   Leertaste             Auslösen: Countdown, jede Taste bricht ab
   Mausklick ins Bild    neues Ziel
+  M                     nochmals messen (nach «Kein Dart erkannt»)
   X oder Esc            Not-Stopp
+  F                     Vollbild ein/aus
   Q                     beenden
   Notbehelf: Pfeile / A D W S Achsen von Hand, H Referenzfahrt
-
-OpenCV kann in Bilder nur ASCII-Text schreiben, deshalb steht im Fenster
-«ae» statt «ä» usw.
 """
 
 from __future__ import annotations
 
+import csv
 import json
+import math
 import time
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import cv2 as cv
 import numpy as np
 
+from . import dashboard as db
 from .aiming import AimController, AimPhase
 from .camera import ShotResult
 from .config import ControlConfig
+from .dashboard import ascii_text  # noqa: F401  (für Tests und andere Module)
 from .machine import Machine
 from .sequence import Phase, ShotSequence
 from .throwlog import ThrowLog, ThrowRow
 
 WINDOW = "Dartwurfmaschine - Steuerung"
-VIEW_W, VIEW_H = 1280, 720
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 2424832, 2490368, 2555904, 2621440   # cv.waitKeyEx unter Windows
 KEY_ESC, KEY_SPACE = 27, 32
-HELP = ("Leertaste: Ausloesen   Klick ins Bild: Ziel   X/Esc: NOT-STOPP   Q: Ende   "
-        "(Notbehelf: Pfeile, A/D/W/S, H)")
+HELP = ("Leertaste: Ausloesen   Klick ins Bild: Ziel   M: nochmals messen   X/Esc: NOT-STOPP   "
+        "F: Vollbild   Q: Ende   (Notbehelf: Pfeile, A/D/W/S, H)")
 BOARD_REFRESH_SECONDS = 20.0     # Lage der Scheibe im Bild so oft neu bestimmen (im Hintergrund)
-_ASCII = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue",
-                        "«": '"', "»": '"', "–": "-", "→": "->", "×": "x", "σ": "s", "±": "+/-"})
-
-WHITE, YELLOW, RED, GREEN = (255, 255, 255), (0, 220, 255), (60, 60, 255), (90, 220, 90)
-CYAN, MAGENTA, GRAY = (255, 220, 0), (255, 0, 255), (190, 190, 190)
+BULL_HEIGHT_M = 1.73             # Höhe der Bullmitte über dem Boden, nur für die Zeichnung der Flugbahn
 
 
-def ascii_text(text: str) -> str:
-    return text.translate(_ASCII).encode("ascii", errors="replace").decode("ascii")
-
-
-def fit_scale(image: np.ndarray) -> float:
-    h, w = image.shape[:2]
-    return min(VIEW_W / w, VIEW_H / h, 1.0)
-
-
-def text_lines(img: np.ndarray, lines: list[tuple[str, tuple[int, int, int]]], origin=(10, 10),
-               scale: float = 0.6) -> None:
-    """Textzeilen mit halbdurchsichtigem dunklem Hintergrund."""
-    lines = [(ascii_text(t), c) for t, c in lines if t]
-    if not lines:
-        return
-    line_h = int(30 * scale / 0.6)
-    width = max(cv.getTextSize(t, cv.FONT_HERSHEY_SIMPLEX, scale, 1)[0][0] for t, _ in lines) + 16
-    x, y = max(0, origin[0]), max(0, origin[1])
-    h = line_h * len(lines) + 8
-    roi = img[y:y + h, x:x + width]
-    roi[:] = (roi * 0.35).astype(img.dtype)
-    for i, (t, color) in enumerate(lines):
-        cv.putText(img, t, (x + 8, y + line_h * (i + 1) - 4), cv.FONT_HERSHEY_SIMPLEX, scale, color, 1,
-                   cv.LINE_AA)
+@dataclass
+class PendingShot:
+    """Schuss, bei dem die Kamera den Dart nicht gefunden hat (wartet auf Retry oder neue Messung)."""
+    pan: float
+    tilt: float
+    pan_steps: int
+    tilt_steps: int
+    result: ShotResult
+    target_name: str
+    target_mm: tuple[float, float]
+    warning: str
 
 
 class Station:
     def __init__(self, machine: Machine, camera, config: ControlConfig, log: ThrowLog,
                  session_dir: Path, aim: AimController | None = None, auto: bool = True,
-                 show: bool = True, clock=time.monotonic):
+                 show: bool = True, clock=time.monotonic, layout: db.Layout | None = None):
         self.machine = machine
         self.camera = camera
         self.config = config
@@ -93,25 +86,39 @@ class Station:
         self.auto = auto                       # selbst referenzieren und zielen
         self.show = show                       # False: kein Fenster (automatische Tests)
         self.clock = clock
+        self.layout = layout or db.Layout(1920, 1040)
+        self.fullscreen = config.fullscreen
         self.sequence = ShotSequence(config.countdown_seconds, config.camera.settle_seconds)
+        self.stats = db.ThrowStats()
         self.notice = ""
-        self.result_lines: list[tuple[str, tuple[int, int, int]]] = []
+        self.last_shot: list[tuple[str, tuple[int, int, int]]] = []
         self.throw_number = 0
         self.hits: list[tuple[float, float]] = []
         self.aim_needed = True                 # nach Start, Referenzfahrt, Messung, neuem Ziel
         self.paused = False                    # nach Not-Stopp: nichts mehr selbst fahren, bis Leertaste
+        self.pending: PendingShot | None = None
         self._home_requested = False
-        self._seen_restarts = machine.restarts if hasattr(machine, "restarts") else 0
+        self._seen_restarts = getattr(machine, "restarts", 0)
+        self._seen_checks = getattr(machine, "checks_done", 0)
+        self._aimed_since_check = 0
         self._shot_warning = ""
-        self._image = np.full((VIEW_H, VIEW_W, 3), 60, np.uint8)
-        self._scale = 1.0
-        self._last_board_refresh = 0.0
+        self._image = np.full((1080, 1920, 3), 60, np.uint8)
+        self._view = (1.0, 0, 0)               # Massstab und Verschiebung des Kamerabilds im Fenster
+        self._last_board_refresh = -BOARD_REFRESH_SECONDS
 
     # --- Hauptschleife ---
 
-    def run(self) -> None:
-        cv.namedWindow(WINDOW, cv.WINDOW_AUTOSIZE)
+    def _open_window(self) -> None:
+        self.layout = db.Layout(*db.screen_size(self.fullscreen))
+        cv.namedWindow(WINDOW, cv.WINDOW_NORMAL)
+        cv.resizeWindow(WINDOW, self.layout.width, self.layout.height)
+        cv.moveWindow(WINDOW, 0, 0)
+        cv.setWindowProperty(WINDOW, cv.WND_PROP_FULLSCREEN,
+                             cv.WINDOW_FULLSCREEN if self.fullscreen else cv.WINDOW_NORMAL)
         cv.setMouseCallback(WINDOW, self._on_mouse)
+
+    def run(self) -> None:
+        self._open_window()
         try:
             while True:
                 self._read_frame()
@@ -130,7 +137,7 @@ class Station:
                 pass
 
     def step(self, now: float) -> None:
-        """Alles, was ohne Taste passiert: Schussablauf, Referenzfahrt, Zielen."""
+        """Alles, was ohne Taste passiert: Schussablauf, Referenzfahrt, Kontrolle, Zielen."""
         m = self.machine
         fire_error = (m.error or m.fire_problem) if self.sequence.phase == Phase.FIRING else None
         action = self.sequence.tick(now, m.fired, fire_error)
@@ -142,7 +149,11 @@ class Station:
             self._seen_restarts = m.restarts
             self._home_requested = False
             self.aim_needed = True
-        if not self.auto or self.paused or self.sequence.phase != Phase.IDLE:
+        if m.checks_done != self._seen_checks:  # Kontrolle fertig: protokollieren, neu zielen
+            self._seen_checks = m.checks_done
+            self._log_check()
+            self.aim_needed = True
+        if not self.auto or self.paused or self.pending or self.sequence.phase != Phase.IDLE:
             return
         known = all(s.degrees is not None for s in m.axes.values())
         if known and not m.referenced and not self._home_requested and m.idle:
@@ -170,7 +181,8 @@ class Station:
 
     def _on_mouse(self, event: int, x: int, y: int, flags: int, param) -> None:
         if event == cv.EVENT_LBUTTONDOWN:
-            self.click(x / self._scale, y / self._scale)
+            f, ox, oy = self._view
+            self.click((x - ox) / f, (y - oy) / f)
 
     def click(self, x_px: float, y_px: float) -> None:
         """Mausklick ins Kamerabild (Pixel des Originalbilds): neues Ziel."""
@@ -205,8 +217,24 @@ class Station:
         if self.sequence.phase != Phase.IDLE:        # auch Q wartet, sonst geht die Messung verloren
             self.notice = "Bitte warten, Schuss laeuft."
             return None
+        if ch == "f" and self.show:
+            self.fullscreen = not self.fullscreen
+            cv.destroyWindow(WINDOW)
+            self._open_window()
+            return None
         if ch == "q":
+            if self.pending:
+                self._finish_pending()
             return "quit"
+        if self.pending:
+            if ch == "m":
+                self._remeasure()
+            elif key == KEY_SPACE:                   # Retry: Fehlwurf festhalten, gleich nochmals schiessen
+                self._finish_pending()
+                self._start_shot()
+            else:
+                self.notice = "Kein Dart erkannt: Leertaste = nochmals schiessen, M = nochmals messen."
+            return None
         if self.paused and key == KEY_SPACE:
             self.paused = False
             self._home_requested = False
@@ -255,7 +283,6 @@ class Station:
     # --- Messen und Lernen nach dem Schuss ---
 
     def _measure(self) -> None:
-        self.throw_number += 1
         pan, tilt = self.machine.axes["Pan"], self.machine.axes["Tilt"]
         if self.camera is not None:
             self._show_wait("Messe den Treffer ...")
@@ -263,8 +290,38 @@ class Station:
         else:
             result = ShotResult(False, "Ohne Kamera, keine Messung.")
         target_name, target_mm = self.aim.target
+        shot = PendingShot(pan.degrees, tilt.degrees, pan.steps, tilt.steps, result, target_name, target_mm,
+                           self._shot_warning)
+        self.sequence.message = ""
+        if not result.ok and self.camera is not None:
+            self.pending = shot                  # roter Hinweis: Retry oder nochmals messen
+            self.last_shot = [(f"Kein Dart erkannt: {result.message}", db.RED)]
+            print(f"Kein Dart erkannt: {result.message}")
+            return
+        self._finalize(shot)
+
+    def _remeasure(self) -> None:
+        self._show_wait("Messe nochmals ...")
+        result = self.camera.measure_shot()
+        if result.ok:
+            shot, self.pending = self.pending, None
+            shot.result = result
+            self._finalize(shot)
+        else:
+            self.pending.result = result
+            self.notice = "Wieder nichts erkannt. Leertaste = nochmals schiessen."
+
+    def _finish_pending(self) -> None:
+        shot, self.pending = self.pending, None
+        self._finalize(shot)
+
+    def _finalize(self, shot: PendingShot) -> None:
+        """Wurf auswerten: lernen, protokollieren, Statistik, Wächter, neu zielen."""
+        self.throw_number += 1
+        result = shot.result
+        aiming = self.aim.phase == AimPhase.AIM
         hit = (result.x_mm, result.y_mm) if result.ok else None
-        correction = self.aim.record(pan.degrees, tilt.degrees, hit)
+        correction = self.aim.record(shot.pan, shot.tilt, hit)
         if hit is not None:
             self.hits.append(hit)
         image = ""
@@ -273,25 +330,62 @@ class Station:
                 image = str(result.control_image.relative_to(self.session_dir))
             except ValueError:
                 image = str(result.control_image)
-        row = ThrowRow(self.throw_number, pan.degrees, pan.steps, tilt.degrees, tilt.steps, result.ok,
-                       result.message, result.field, result.x_mm, result.y_mm, target_name, target_mm,
-                       self._shot_warning, "; ".join(result.warnings), image, correction.phase,
+        row = ThrowRow(self.throw_number, shot.pan, shot.pan_steps, shot.tilt, shot.tilt_steps, result.ok,
+                       result.message, result.field, result.x_mm, result.y_mm, shot.target_name,
+                       shot.target_mm, shot.warning, "; ".join(result.warnings), image, correction.phase,
                        correction.predicted, correction.gain, correction.outlier, correction.text)
         self.log.add(row)
         self._save_model()
-        self.sequence.message = ""
+        distance = math.hypot(*row.deviation_mm) if row.deviation_mm else None
+        in_field = False
+        if result.ok and self.camera is not None:
+            target_field = self.camera.field_name(*shot.target_mm)
+            bull = ("DB", "SB")                  # beim Bull zählen das innere und das äussere Bull
+            in_field = result.field == target_field or (target_field in bull and result.field in bull)
+        self.stats.add(result.ok, aiming and not correction.outlier, in_field, distance)
         if result.ok:
             dev = row.deviation_mm
-            lines = [(f"Wurf {row.number}: {result.field}  x = {result.x_mm:+.1f} mm  y = {result.y_mm:+.1f} mm"
-                      f"   (Ziel {target_name}: dx {dev[0]:+.1f}  dy {dev[1]:+.1f})", GREEN)]
+            lines = [(f"Wurf {row.number}: {result.field}", db.GREEN),
+                     (f"x {result.x_mm:+.0f} mm  y {result.y_mm:+.0f} mm", db.WHITE),
+                     (f"Ziel {shot.target_name}: daneben {dev[0]:+.0f} / {dev[1]:+.0f} mm", db.WHITE)]
         else:
-            lines = [(f"Wurf {row.number}: {result.message}", YELLOW)]
-        lines.append((correction.text, YELLOW if correction.outlier else WHITE))
-        lines += [(w, YELLOW) for w in result.warnings]
-        self.result_lines = lines
+            lines = [(f"Wurf {row.number}: {result.message}", db.YELLOW)]
+        lines.append((correction.text, db.YELLOW if correction.outlier else db.GRAY))
+        lines += [(w, db.YELLOW) for w in result.warnings]
+        self.last_shot = lines
         for text, _ in lines:
             print(text)
+        self._guard_after_shot(aiming, correction.outlier)
         self.aim_needed = True                 # sofort auf die neue Position (Entscheid 11.10.2026)
+
+    def _guard_after_shot(self, aiming: bool, outlier: bool) -> None:
+        """Schrittverlust-Wächter: nach N Würfen beim Zielen oder nach einem Ausreisser kontrollieren."""
+        guard = self.config.guard
+        if outlier and guard.after_outlier:
+            self._aimed_since_check = 0
+            self.machine.check_reference(("Pan", "Tilt"))
+            self.notice = "Ausreisser: Die Maschine kontrolliert Pan und Tilt am Endschalter."
+            return
+        if not aiming or guard.every_throws <= 0 or not guard.axes:
+            return
+        self._aimed_since_check += 1
+        if self._aimed_since_check >= guard.every_throws:
+            self._aimed_since_check = 0
+            self.machine.check_reference(guard.axes)
+            self.notice = f"Kontrolle nach {guard.every_throws} Wuerfen: {', '.join(guard.axes)} am Endschalter."
+
+    def _log_check(self) -> None:
+        path = self.session_dir / "kontrollen.csv"
+        new = not path.exists()
+        with path.open("a", newline="", encoding="utf-8-sig" if new else "utf-8") as f:
+            w = csv.writer(f, delimiter=";")
+            if new:
+                w.writerow(["zeit", "nach_wurf", "achse", "abweichung_schritte", "abweichung_grad"])
+            for axis, steps in self.machine.last_check.items():
+                deg = "" if steps is None else f"{self.config.axes[axis].to_degrees(steps):.3f}"
+                w.writerow([datetime.now().isoformat(timespec="seconds"), self.throw_number, axis,
+                            "" if steps is None else steps, deg])
+        print(self.machine.message)
 
     def _save_model(self) -> None:
         data = self.aim.model.to_dict()
@@ -318,88 +412,144 @@ class Station:
             values.append(spec.to_degrees(spec.reachable_steps(value)))
         return values[0], values[1]
 
-    def _draw_projection(self, view: np.ndarray) -> list[tuple[str, tuple[int, int, int]]]:
-        """Ziel, erwarteter Treffer mit Streukreis und bisherige Treffer ins Bild zeichnen."""
-        lines = []
+    def _draw_projection(self, canvas: np.ndarray) -> None:
+        """Ziel, erwarteter Treffer mit Streukreis und bisherige Treffer ins Kamerabild zeichnen."""
         angles = self._planned_angles()
-        if angles is None or not self.machine.referenced:
-            return lines
+        if angles is None or not self.machine.referenced or self.camera is None:
+            return
         predicted = self.aim.model.predict(*angles)
         radius = 2 * self.aim.model.prediction_uncertainty
-        target_name, target = self.aim.target
-        lines.append((f"Erwartet: x {predicted[0]:+.0f} mm  y {predicted[1]:+.0f} mm  "
-                      f"(ca. 86 % landen im Kreis, Radius {radius:.0f} mm)", MAGENTA))
-        if self.camera is None:
-            return lines
-        f = self._scale
+        target = self.aim.target[1]
         a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
         circle = predicted + radius * np.column_stack([np.cos(a), np.sin(a)])
         pts = self.camera.image_points(np.vstack([[target], [predicted], circle, self.hits or np.empty((0, 2))]))
         if pts is None:
-            lines.append(("Scheibe im Bild noch nicht erkannt (Projektion folgt)", YELLOW))
-            return lines
-        pts = pts * f
+            return
+        f, ox, oy = self._view
+        pts = pts * f + [ox, oy]
+        u = self.layout.unit
         tx, ty = pts[0]
-        for dx, dy in ((1, 0), (0, 1)):
-            cv.line(view, (round(tx - 14 * dx), round(ty - 14 * dy)), (round(tx + 14 * dx), round(ty + 14 * dy)),
-                    CYAN, 2, cv.LINE_AA)
-        cv.circle(view, (round(tx), round(ty)), 6, CYAN, 1, cv.LINE_AA)
-        cv.polylines(view, [np.round(pts[2:50]).astype(np.int32)], True, MAGENTA, 2, cv.LINE_AA)
-        cv.circle(view, tuple(np.round(pts[1]).astype(int)), 5, MAGENTA, -1, cv.LINE_AA)
+        arm = 16 * u
+        cv.line(canvas, (round(tx - arm), round(ty)), (round(tx + arm), round(ty)), db.CYAN, 2, cv.LINE_AA)
+        cv.line(canvas, (round(tx), round(ty - arm)), (round(tx), round(ty + arm)), db.CYAN, 2, cv.LINE_AA)
+        cv.polylines(canvas, [np.round(pts[2:50]).astype(np.int32)], True, db.MAGENTA, 2, cv.LINE_AA)
+        cv.circle(canvas, tuple(np.round(pts[1]).astype(int)), max(4, int(6 * u)), db.MAGENTA, -1, cv.LINE_AA)
         for i, (x, y) in enumerate(pts[50:]):
             last = i == len(self.hits) - 1
-            cv.circle(view, (round(x), round(y)), 5 if last else 3, GREEN if last else GRAY, -1, cv.LINE_AA)
-        return lines
+            cv.circle(canvas, (round(x), round(y)), int((6 if last else 4) * u), db.GREEN if last else db.GRAY,
+                      -1, cv.LINE_AA)
 
-    def _status_lines(self) -> list[tuple[str, tuple[int, int, int]]]:
+    def _panel(self, canvas: np.ndarray) -> None:
+        L = self.layout
+        u = L.unit
+        x0 = L.width - L.panel_width
+        canvas[:, x0:] = db.PANEL_BG
+        x, y = x0 + int(18 * u), int(42 * u)
+        width = L.panel_width - int(36 * u)
+        s_head, s_text = 0.62 * u, 0.52 * u
+        line_h = int(26 * u)
+
+        def head(text: str) -> None:
+            nonlocal y
+            y += int(14 * u)
+            db.put(canvas, text, (x, y), s_head, db.CYAN, 1)
+            y += line_h
+
+        def text(t: str, color=db.WHITE) -> None:
+            nonlocal y
+            for part in db.wrap(t, width, s_text):
+                db.put(canvas, part, (x, y), s_text, color)
+                y += line_h
+
+        db.put(canvas, self.aim.phase_text(), (x, y), 0.8 * u, db.CYAN, 2)
+        y += int(36 * u)
+        text(f"Ziel: {self.aim.target[0]}", db.WHITE)
         m = self.machine
-        lines = [(self.aim.phase_text(), CYAN), (f"Ziel: {self.aim.target[0]}", CYAN)]
-        for axis in ("Pan", "Tilt"):
-            s = m.axes[axis]
-            if s.degrees is None:
-                lines.append((f"{axis}: unbekannt", WHITE))
-                continue
-            text = f"{axis}: {s.degrees:6.2f} Grad ({s.steps} Schritte)"
-            if s.target is not None and self.config.axes[axis].reachable_steps(s.target) != s.steps:
-                text += f"   faehrt auf {s.target:.2f}"
-            lines.append((text, WHITE))
         if self.paused:
-            lines.append(("PAUSE nach Not-Stopp: Leertaste = weitermachen", RED))
-        if not m.referenced:
-            lines.append(("NICHT referenziert", YELLOW))
-        lines.append(("Maschine: steht" if m.idle else "Maschine: faehrt ...", WHITE))
-        if self.camera is None:
-            lines.append(("Ohne Kamera", YELLOW))
-        lines.append((m.error or m.message, RED if m.error else WHITE))
-        lines.append((self.notice, YELLOW))
-        lines.append((self.sequence.message, WHITE))
-        return lines
+            text("PAUSE nach Not-Stopp: Leertaste = weitermachen", db.RED)
+        head("Maschine")
+        for axis in ("Pan", "Tilt"):
+            st = m.axes[axis]
+            if st.degrees is None:
+                text(f"{axis}: unbekannt", db.GRAY)
+                continue
+            extra = ""
+            if st.target is not None and self.config.axes[axis].reachable_steps(st.target) != st.steps:
+                extra = f"  -> {st.target:.2f}"
+            text(f"{axis}: {st.degrees:6.2f} Grad ({st.steps} Schritte){extra}")
+        text(("steht" if m.idle else "faehrt ...") + ("" if m.referenced else ", NICHT referenziert"),
+             db.WHITE if m.referenced else db.YELLOW)
+        angles = self._planned_angles()
+        if angles is not None and m.referenced:
+            p = self.aim.model.predict(*angles)
+            text(f"Erwartet: x {p[0]:+.0f} mm, y {p[1]:+.0f} mm "
+                 f"(Kreis {2 * self.aim.model.prediction_uncertainty:.0f} mm)", db.MAGENTA)
+        if self.last_shot:
+            head("Letzter Wurf")
+            for t, c in self.last_shot:
+                text(t, c)
+        head("Statistik")
+        for t in self.stats.lines(self.aim.model.sigma, self.aim.model.scatter_source):
+            text(t, db.WHITE)
+        if m.last_check:
+            parts = [f"{a} {d:+d}" if d is not None else f"{a} ?" for a, d in m.last_check.items()]
+            text("Letzte Kontrolle (Schritte daneben): " + ", ".join(parts), db.GRAY)
+        head("Flugbahn (von der Seite)")
+        box_h = int(170 * u)
+        if angles is not None and y + box_h + 4 * line_h < L.height - L.footer_height:
+            s = self.config.aiming
+            p = self.aim.model.predict(*angles) if m.referenced else None
+            lines = db.draw_trajectory(canvas, (x, y, width, box_h), s.distance_m,
+                                       BULL_HEIGHT_M - s.bull_height_m, BULL_HEIGHT_M,
+                                       angles[1] - s.tilt_level_degrees, None if p is None else float(p[1]),
+                                       s.speed_m_s, u)
+            y += box_h + int(24 * u)
+            for t in lines:
+                text(t, db.GRAY)
+        messages = [(m.error or m.message, db.RED if m.error else db.GRAY), (self.notice, db.YELLOW),
+                    (self.sequence.message, db.WHITE)]
+        y = max(y + int(10 * u), L.height - L.footer_height - int(110 * u))
+        for t, c in messages:
+            if t and y < L.height - L.footer_height - 6:
+                text(t, c)
 
     def _draw(self, now: float) -> np.ndarray:
-        self._scale = fit_scale(self._image)
-        view = self._image if self._scale == 1.0 else cv.resize(
-            self._image, None, fx=self._scale, fy=self._scale, interpolation=cv.INTER_AREA)
-        view = view.copy()
-        projection = self._draw_projection(view)
-        text_lines(view, self._status_lines() + projection + self.result_lines)
-        h, w = view.shape[:2]
-        text_lines(view, [(HELP, WHITE)], origin=(10, h - 40), scale=0.5)
+        L = self.layout
+        u = L.unit
+        canvas = np.empty((L.height, L.width, 3), np.uint8)
+        canvas[:] = db.BACKGROUND
+        f, ox, oy = L.fit_camera(self._image)
+        self._view = (f, ox, oy)
+        h, w = self._image.shape[:2]
+        canvas[oy:oy + round(h * f), ox:ox + round(w * f)] = cv.resize(
+            self._image, (round(w * f), round(h * f)), interpolation=cv.INTER_AREA)
+        self._draw_projection(canvas)
+        self._panel(canvas)
+        db.put(canvas, HELP, (int(14 * u), L.height - int(15 * u)), 0.5 * u, db.GRAY)
+        box = L.camera_box
         if self.sequence.phase == Phase.COUNTDOWN:
             n = str(self.sequence.remaining(now))
-            size = cv.getTextSize(n, cv.FONT_HERSHEY_SIMPLEX, 8, 16)[0]
-            cv.putText(view, n, ((w - size[0]) // 2, (h + size[1]) // 2), cv.FONT_HERSHEY_SIMPLEX, 8,
-                       RED, 16, cv.LINE_AA)
-            extra = [("Jede Taste bricht ab", WHITE)]
+            size = cv.getTextSize(n, db.FONT, 9 * u, int(18 * u))[0]
+            cx, cy = box[0] + box[2] // 2, box[1] + box[3] // 2
+            cv.putText(canvas, n, (cx - size[0] // 2, cy + size[1] // 2), db.FONT, 9 * u, db.RED, int(18 * u),
+                       cv.LINE_AA)
+            sub = ["Jede Taste bricht ab"]
             if self.sequence.warning:
-                extra.insert(0, (self.sequence.warning, YELLOW))
-            text_lines(view, extra, origin=(w // 2 - 260, h // 2 + size[1] // 2 + 30), scale=0.8)
-        return view
+                sub.insert(0, self.sequence.warning)
+            db.banner(canvas, (box[0], cy + size[1], box[2], int(150 * u)), "", sub, db.YELLOW, u)
+        elif self.pending:
+            db.banner(canvas, box, "KEIN DART ERKANNT",
+                      ["Die Kamera hat den Dart nicht gefunden (auch nicht nach 3 Bildern).",
+                       "Leertaste: nochmals schiessen (gleiche Einstellung)",
+                       "M: nochmals messen        X: Not-Stopp"], db.RED, u)
+        elif self.paused:
+            db.banner(canvas, box, "NOT-STOPP", ["Leertaste: weitermachen (die Maschine zielt neu)"], db.RED, u)
+        return canvas
 
     def _show_wait(self, text: str) -> None:
         if not self.show:
             return
-        view = self._draw(self.clock())
-        h, w = view.shape[:2]
-        text_lines(view, [(text, YELLOW)], origin=(w // 2 - 250, h // 2), scale=0.8)
-        cv.imshow(WINDOW, view)
+        canvas = self._draw(self.clock())
+        db.banner(canvas, self.layout.camera_box, text, [], db.YELLOW, self.layout.unit)
+        cv.imshow(WINDOW, canvas)
         cv.waitKey(1)

@@ -216,8 +216,8 @@ class SimulatedCamera(_BoardView):
     verlorener Schritte).
     """
 
-    WIDTH, HEIGHT = 1280, 720          # Querformat wie die Webcam, Scheibe rechts neben dem Textfeld
-    SIZE, EXTENT, LEFT = 720, 1.3, 520
+    WIDTH, HEIGHT = 1280, 720          # Querformat wie die Webcam
+    SIZE, EXTENT, LEFT = 720, 1.3, 280   # Scheibe in der Mitte
 
     def __init__(self, simulator, aiming: AimSettings, session_dir: Path | None = None,
                  scatter_mm: float = 12.0, miss_probability: float = 0.1, seed: int | None = None):

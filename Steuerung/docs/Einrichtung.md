@@ -60,15 +60,35 @@ Es öffnet ein Fenster mit dem Kamerabild. **Die Maschine macht alles selbst:**
      fährt sofort auf die neue Position.
 4. Ich ziehe den Dart und lade den nächsten.
 
-Im Bild zeigt die **Projektion**: Fadenkreuz = Ziel, Punkt = wo der Dart im
+Das Fenster füllt den Bildschirm (Grösse wird beim Start gemessen). Links das
+Kamerabild mit der **Projektion**: Fadenkreuz = Ziel, Punkt = wo der Dart im
 Mittel landen wird, Kreis = Bereich, in dem etwa 86 % der Würfe landen.
-Graue Punkte sind frühere Treffer, der grüne der letzte.
+Graue Punkte sind frühere Treffer, der grüne der letzte. Rechts:
+
+- Phase, Ziel, Stellung der Achsen, erwarteter Treffer
+- letzter Wurf und was die Maschine daraus gelernt hat
+- **Statistik**: Würfe, Treffer im Zielfeld (beim Bull zählen inneres und
+  äusseres Bull), mittlerer Abstand der letzten 10, beste Serie, Streuung
+- **Flugbahn** von der Seite: Abschusswinkel, Geschwindigkeit (aus dem
+  Modell zurückgerechnet), Flugzeit
+
+**Kein Dart erkannt:** Findet die Kamera den Dart auch nach drei Bildern
+nicht, erscheint ein grosser roter Hinweis. Leertaste = nochmals schiessen
+mit der gleichen Einstellung, M = nochmals messen.
+
+**Schrittverlust-Wächter:** Alle 10 Würfe fährt Pan kurz an den
+Endschalter und misst, um wie viele Schritte der Zähler danebenlag. Nach einem
+Ausreisser werden Pan und Tilt sofort so kontrolliert. Die Ergebnisse stehen
+in der Seitenleiste und in `kontrollen.csv`. Das braucht den Sketch vom
+11.10.2026 (siehe `Steuerung/arduino/README.md`).
 
 | Taste | Wirkung |
 |---|---|
 | Leertaste | Auslösen: Countdown 3 s, jede Taste bricht ab |
 | Mausklick ins Bild | neues Ziel (gilt nach den Probeschüssen) |
-| X oder Esc | Not-Stopp |
+| M | nochmals messen (nach «Kein Dart erkannt») |
+| X oder Esc | Not-Stopp (danach Leertaste = weitermachen) |
+| F | Vollbild ein/aus |
 | Q | beenden |
 | Notbehelf: Pfeile, A/D/W/S | Achsen von Hand (Pfeile fein, Buchstaben 1°) |
 | Notbehelf: H | Referenzfahrt von Hand |
@@ -78,6 +98,7 @@ Pro Sitzung entsteht in `Steuerung\sitzungen\<Datum>_maschine\`:
 - `wuerfe.csv`: ein Wurf pro Zeile mit Pan/Tilt (Grad und Schritte),
   Treffer, Ziel, Abweichung, Phase, Vorhersage und Korrektur
 - `modell.json`: das gelernte Modell (A, b, Streuung) und die Physik-Werte
+- `kontrollen.csv`: Ergebnisse des Schrittverlust-Wächters
 - `kamera\`: CSV-Datei des Kamerateils, Kontrollbilder (`bilder\`) und
   Originalbilder (`roh\`)
 - `seriell.log`: alles, was zwischen PC und Arduino hin und her ging
