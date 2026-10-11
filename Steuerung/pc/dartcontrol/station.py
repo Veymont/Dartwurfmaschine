@@ -109,6 +109,9 @@ class Station:
         self._seen_checks = getattr(machine, "checks_done", 0)
         self._aimed_since_check = 0
         self._shot_warning = ""
+        # Treffer der Darts, die noch in der Scheibe stecken (seit die Kamera sie zuletzt leer sah).
+        # Normalerweise ziehe ich nach jedem Wurf; vergesse ich es, misst die KI so nicht den alten Dart.
+        self.darts_in_board: list[tuple[float, float]] = []
         self._image = np.full((1080, 1920, 3), 60, np.uint8)
         self._view = (1.0, 0, 0)               # Massstab und Verschiebung des Kamerabilds im Fenster
         self._last_board_refresh = -BOARD_REFRESH_SECONDS
@@ -316,6 +319,8 @@ class Station:
         if self.camera is not None and self.config.camera.check_empty_board:
             self._show_wait("Prüfe, ob noch ein Dart in der Scheibe steckt …")
             has_dart = self.camera.dart_in_board()
+            if has_dart is False:
+                self.darts_in_board = []
             if has_dart:
                 warning = "Achtung: Die Kamera sieht noch einen Dart in der Scheibe."
             elif has_dart is None:
@@ -330,7 +335,7 @@ class Station:
         pan, tilt = self.machine.axes["Pan"], self.machine.axes["Tilt"]
         if self.camera is not None:
             self._show_wait("Messe den Treffer …")
-            result = self.camera.measure_shot()
+            result = self.camera.measure_shot(known_tips_mm=self.darts_in_board)
         else:
             result = ShotResult(False, "Ohne Kamera, keine Messung.")
         target_name, target_mm = self.aim.target
@@ -349,7 +354,7 @@ class Station:
 
     def _remeasure(self) -> None:
         self._show_wait("Messe nochmals …")
-        result = self.camera.measure_shot()
+        result = self.camera.measure_shot(known_tips_mm=self.darts_in_board)
         if result.ok:
             shot, self.pending = self.pending, None
             shot.result = result
@@ -372,6 +377,7 @@ class Station:
         correction = self.aim.record(shot.pan, shot.tilt, hit)
         if hit is not None:
             self.hits.append(hit)
+            self.darts_in_board.append(hit)
         image = ""
         if result.control_image is not None:
             try:

@@ -19,6 +19,7 @@ umrechnen (Ziel wählen).
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass, field as dc_field
 from pathlib import Path
 
@@ -66,6 +67,18 @@ class Diagnosis:
 
 
 DIAG_SIZE, DIAG_EXTENT = 480, 1.3
+BLUR_WAIT_SECONDS = 0.3        # so lange vor einer neuen Messung warten, wenn das Bild unscharf ist
+SHARPNESS_MIN = 150            # wie im Kamerateil: darunter gilt das Bild als unscharf
+
+
+def _blurry(m) -> bool:
+    sharpness = getattr(m, "sharpness", None)
+    return sharpness is not None and sharpness < SHARPNESS_MIN
+
+
+def _quality(m) -> int:
+    """Rangfolge der Messversuche: gemessen und scharf > gemessen > nichts."""
+    return (2 if m.ok else 0) + (1 if m.ok and not _blurry(m) else 0)
 
 
 def _diagnosis_from(image: np.ndarray, m, config, camera_shift_mm: float | None = None) -> Diagnosis:
@@ -204,12 +217,13 @@ class Camera(_BoardView):
             self.last_frame = frame
         return None if frame is None else frame.image
 
-    def _measure(self, frame):
+    def _measure(self, frame, known_tips_mm=None):
         from dartvision.measure import measure
 
         self.load_model()
+        known = [(x / self.radius_mm, y / self.radius_mm) for x, y in known_tips_mm or []]
         with self._lock:
-            m = measure(frame, self._detector, self.config)
+            m = measure(frame, self._detector, self.config, known_tips=known or None)
         if m.homography is not None:
             self.board_to_image = m.homography.board_to_image
         if not self._shot_diagnosis:                 # vor dem ersten Wurf: zeigen, was die Kamera sieht
@@ -240,12 +254,16 @@ class Camera(_BoardView):
             return True
         return None if m.homography is None else False
 
-    def measure_shot(self, retries: int = 2) -> ShotResult:
+    def measure_shot(self, retries: int = 2, known_tips_mm=None) -> ShotResult:
         """Misst den Treffer und speichert Kontroll- und Originalbild.
 
-        Findet die KI keine Spitze, misst sie bis zu `retries` Mal mit einem
-        frischen Bild nach (die Spitze ist manchmal nur in einzelnen Bildern
-        schlecht zu sehen, z. B. wegen Spiegelungen oder Rauschen).
+        Findet die KI keine Spitze oder ist das Bild unscharf (die Kamera
+        wackelt noch vom Schuss), wartet sie kurz und misst bis zu `retries`
+        Mal mit einem frischen Bild nach. Von mehreren Versuchen gilt der
+        beste (gemessen und scharf vor gemessen und unscharf).
+
+        known_tips_mm: Treffer von Darts, die noch in der Scheibe stecken
+        (mm). Deren Spitzen übergeht die KI, damit kein alter Dart gemessen wird.
         """
         from dartvision.images import write_image
         from dartvision.overlay import control_image
@@ -253,17 +271,21 @@ class Camera(_BoardView):
         frame = self.last_frame
         if frame is None:
             return ShotResult(False, "Kein Kamerabild.")
-        m = self._measure(frame)
-        attempts = 1
-        while not m.ok and attempts <= retries:
+        m = self._measure(frame, known_tips_mm)
+        best, attempts = (m, frame), 1
+        while (not m.ok or _blurry(m)) and attempts <= retries:
+            time.sleep(BLUR_WAIT_SECONDS)      # Vibration abklingen lassen
             fresh = None
             for _ in range(3):                 # alte Bilder aus dem Puffer der Webcam überspringen
                 fresh = self.source.read() or fresh
             if fresh is None:
                 break
             frame = self.last_frame = fresh
-            m = self._measure(frame)
+            m = self._measure(frame, known_tips_mm)
             attempts += 1
+            if _quality(m) > _quality(best[0]):
+                best = (m, frame)
+        m, frame = best
         rec = None
         if self.session is not None:
             history = [t.position for t in self.session.throws if t.ok]
@@ -405,7 +427,7 @@ class SimulatedCamera(_BoardView):
     def device_text(self) -> str:
         return "Simulation (keine KI)"
 
-    def measure_shot(self) -> ShotResult:
+    def measure_shot(self, known_tips_mm=None) -> ShotResult:
         from dartvision.images import write_image
 
         if self.rng.random() < self.miss_probability:

@@ -110,3 +110,19 @@ def test_report_from_simulated_session(tmp_path):
         assert (tmp_path / "auswertung" / name).exists()
     assert any("Pan seitlich" in line for line in lines)
     assert "SIMULATION, keine echten Würfe" in (tmp_path / "auswertung" / "INFO.md").read_text(encoding="utf-8")
+
+
+def test_darts_still_in_board_are_passed_to_the_camera(tmp_path):
+    """Leere Scheibe vor dem Wurf: Liste neu. Steckt noch ein Dart: seine Position geht an die KI."""
+    station, camera, sim = run_shots(tmp_path, shots=3, keep_running=True)
+    try:
+        assert len(station.darts_in_board) == 1           # vor jedem Wurf war die Scheibe leer
+        seen = []
+        original = camera.measure_shot
+        camera.measure_shot = lambda known_tips_mm=None: seen.append(list(known_tips_mm)) or original()
+        camera.dart_in_board = lambda: True                  # ich habe vergessen zu ziehen
+        run_automatic(station, station.clock, 4)
+        assert seen == [[station.hits[-2]]]
+        assert station.darts_in_board == station.hits[-2:]
+    finally:
+        station.machine.close()
