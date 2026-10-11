@@ -20,6 +20,7 @@ COLUMNS = [
     "status", "feld", "x_mm", "y_mm", "ziel", "ziel_x_mm", "ziel_y_mm",
     "abweichung_x_mm", "abweichung_y_mm", "warnung_vor_wurf", "hinweise", "kontrollbild",
     "phase", "vorhersage_x_mm", "vorhersage_y_mm", "korrektur_anteil", "ausreisser", "korrektur",
+    "feld_sicherheit_prozent", "kamera_verschiebung_mm",
 ]
 
 
@@ -45,6 +46,8 @@ class ThrowRow:
     gain: float | None = None
     outlier: bool = False
     correction: str = ""
+    field_confidence: float | None = None     # Wahrscheinlichkeit des Feldes laut Kamerateil (0 bis 1)
+    camera_shift_mm: float | None = None      # Kamera verrutscht? (Raster seit dem ersten Wurf)
 
     @property
     def deviation_mm(self) -> tuple[float, float] | None:
@@ -80,6 +83,8 @@ class ThrowLog:
             row.phase, _fmt(row.predicted_mm[0] if row.predicted_mm else None, 1),
             _fmt(row.predicted_mm[1] if row.predicted_mm else None, 1), _fmt(row.gain, 3),
             "ja" if row.outlier else "", row.correction,
+            _fmt(None if row.field_confidence is None else 100 * row.field_confidence, 0),
+            _fmt(row.camera_shift_mm, 2),
         ]
         with self.path.open("a", newline="", encoding="utf-8") as f:   # BOM nur am Dateianfang
             csv.writer(f, delimiter=";").writerow(values)

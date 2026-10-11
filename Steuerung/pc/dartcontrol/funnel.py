@@ -63,6 +63,59 @@ def simulate(rule: Rule, throws: int = 30, sessions: int = 4000, sigma_mm: float
     return distances
 
 
+def write_info(out: Path, summary: dict[str, tuple[float, float]], throws: int, sigma_mm: float,
+               start_offset_mm: float, drift_mm_per_throw: float) -> None:
+    """Werte als CSV und INFO.md mit Herkunft (Simulation, Parameter, Programmversion)."""
+    import csv
+    import sys
+    from datetime import datetime
+
+    from .provenance import git_version
+
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "werte.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["regel", "mittlerer_abstand_ab_wurf_11_mm_maschine_gleich",
+                    f"mittlerer_abstand_ab_wurf_11_mm_wandert_{drift_mm_per_throw:g}_mm_pro_wurf"])
+        for name, (still, moving) in summary.items():
+            w.writerow([name, f"{still:.1f}", f"{moving:.1f}"])
+    prog = git_version()
+    rows = "\n".join(f"| {name} | {still:.1f} mm | {moving:.1f} mm |" for name, (still, moving) in summary.items())
+    text = f"""# Trichterexperiment: Korrekturregeln im Vergleich
+
+> **SIMULATION, keine echten Würfe.** Die Zahlen stammen aus einer
+> Computersimulation (Monte-Carlo) mit angenommenen Werten, nicht von der
+> Maschine. Sie zeigen, wie sich die Regeln fürs Nachstellen grundsätzlich
+> verhalten. Erklärung: `Steuerung/docs/Korrekturrechnung.md`, Abschnitt 6.
+
+- **Erzeugt:** {datetime.now().isoformat(timespec="minutes")}
+- **Programmversion:** Commit `{prog.get('commit')}` (Branch `{prog.get('branch')}`), Datei
+  `Steuerung/pc/dartcontrol/funnel.py`
+- **Befehl:** `python -m dartcontrol {' '.join(sys.argv[1:])}`
+- **Annahmen:** Streuung σ = {sigma_mm:g} mm pro Richtung (Normalverteilung), erster Wurf
+  {start_offset_mm:g} mm neben dem Ziel (zufällige Richtung), {throws} Würfe pro Sitzung,
+  4000 simulierte Sitzungen pro Regel, Zufallszahl (Seed) 1. Rechte Grafik: Die Maschine
+  wandert zusätzlich {drift_mm_per_throw:g} mm pro Wurf in eine zufällige, feste Richtung.
+- **Gemessen:** mittlerer Abstand zum Ziel, gemittelt über alle Sitzungen
+
+## Ergebnis (Würfe 11 bis {throws})
+
+| Regel | Maschine bleibt gleich | Maschine wandert |
+|---|---|---|
+{rows}
+
+Grenze bei reiner Streuung: σ · √(π/2) = {sigma_mm * np.sqrt(np.pi / 2):.1f} mm.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `trichterexperiment.png` | Grafik: mittlerer Abstand pro Wurf für jede Regel |
+| `werte.csv` | die Zahlen der Tabelle |
+"""
+    (out / "INFO.md").write_text(text, encoding="utf-8")
+
+
 def plot(path: Path, throws: int = 30, sigma_mm: float = 12.0, start_offset_mm: float = 60.0,
          drift_mm_per_throw: float = 1.0) -> dict[str, tuple[float, float]]:
     """Zeichnet die Grafik (ohne und mit Wandern) und gibt Kennzahlen zurück.

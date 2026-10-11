@@ -478,3 +478,28 @@ Montag, mit Maschine:
 > Meldungen automatisch aus. Deshalb bitte nur nach Absprache ändern:
 > Befehle, Baudrate, Zeilenende und die Texte der Meldungen. Mechanik-Werte
 > darfst du anpassen, aber gib mir danach die ganze geänderte Datei.
+
+## 8. Stand 11.10.2026 abends (Abbruch wegen Nutzungslimit)
+
+- **Mit main abgeglichen** (Kamerateil jetzt in `Kamera/`, Modelle in
+  `Kamera/modelle`, v8 Standard, Backend auto/DirectML, Feinanpassung aus).
+  Host-Abgleich scheiterte («Committer identity unknown»), deshalb lokal
+  `git merge origin/main`, ohne Konflikte.
+- Start jetzt mit `Steuerung\steuerung.cmd <befehl>` (nutzt
+  `uv run --project ..\Kamera --with pyserial==3.5 --with matplotlib==3.11.2`).
+  `lokal.yaml` zeigt auf `C:/Users/mr_st/Dartwurfmaschine/Kamera/modelle`
+  (Worktree hat keine Modelle). `camera.config: null` (Kamera-Standard).
+- `camera.py`: Warnungen erst nach `session.add()` (Kamera verrutscht),
+  `field_confidence`, `camera_shift_mm` (auch in `wuerfe.csv`), Taste C =
+  Kamera umgestellt (`raster_watch.reset()`), Anzeige «KI rechnet auf».
+- Ergebnisse für die Arbeit in `Steuerung/ergebnisse/` (im Repository) mit
+  `INFO.md` (echt oder SIMULATION, Einstellungen, Commit, Befehl):
+  `auswertung` und `trichter` schreiben dorthin, neuer Befehl `simulation`
+  (ganze Sitzung automatisch, mit Bildschirmfoto). `provenance.py` schreibt
+  `sitzung.json` pro Sitzung. `aussortiert/` ist gitignored.
+- **Noch offen:** Beispiel-Simulation neu erzeugen und committen
+  (`.\steuerung.cmd simulation`), `ergebnisse/README.md`, Dokumentation der
+  Befehle auf `steuerung.cmd` umstellen, letzte Code-Durchsicht, Antwort an
+  den Kamera-Chat (correction.py/arduino.py im Kamerateil werden nicht
+  gebraucht; Bitte um CI-Job für `Steuerung/pc`), Testbefehle und
+  Sketch-Anleitung für Montag an den Nutzer.

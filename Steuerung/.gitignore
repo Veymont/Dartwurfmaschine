@@ -2,3 +2,5 @@
 pc/lokal.yaml
 # Zuletzt gelernte Kalibrierung der Maschine (gilt nur für diese Maschine)
 pc/kalibrierung*.json
+# Aussortiertes (nicht endgültig gelöscht, aber nicht im Repository)
+aussortiert/

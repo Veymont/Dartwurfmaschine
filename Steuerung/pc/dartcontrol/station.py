@@ -25,6 +25,8 @@ Tasten:
   M                     nochmals messen (nach «Kein Dart erkannt»)
   X oder Esc            Not-Stopp
   V                     Ton und Ansage aus/ein (oder Klick auf das Lautsprecher-Symbol)
+  C                     Kamera bewusst umgestellt (Raster-Wächter des Kamerateils neu starten)
+  K                     neu kalibrieren (Referenzschuss + Probeschüsse)
   F                     Vollbild ein/aus
   Q                     beenden
   Notbehelf: Pfeile / A D W S Achsen von Hand, H Referenzfahrt
@@ -56,8 +58,8 @@ from .throwlog import ThrowLog, ThrowRow
 WINDOW = "Dartwurfmaschine - Steuerung"
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 2424832, 2490368, 2555904, 2621440   # cv.waitKeyEx unter Windows
 KEY_ESC, KEY_SPACE = 27, 32
-HELP = ("Leertaste: Ausloesen   Klick ins Bild: Ziel   M: nochmals messen   X/Esc: NOT-STOPP   "
-        "V: Ton   F: Vollbild   Q: Ende   (Notbehelf: Pfeile, A/D/W/S, H)")
+HELP = ("Leertaste: Ausloesen  Klick: Ziel  M: nochmals messen  X/Esc: NOT-STOPP  V: Ton  "
+        "C: Kamera umgestellt  K: neu kalibrieren  F: Vollbild  Q: Ende")
 BOARD_REFRESH_SECONDS = 20.0     # Lage der Scheibe im Bild so oft neu bestimmen (im Hintergrund)
 BULL_HEIGHT_M = 1.73             # Höhe der Bullmitte über dem Boden, nur für die Zeichnung der Flugbahn
 
@@ -281,6 +283,9 @@ class Station:
             self.paused = False
             self._home_requested = True
             self.aim_needed = True
+        elif ch == "c" and self.camera is not None:
+            self.camera.camera_moved()
+            self.notice = "Kamera umgestellt: Raster-Waechter neu gestartet, Scheibe wird neu gesucht."
         elif ch == "k":
             self.aim.recalibrate()
             self.aim_needed = True
@@ -366,7 +371,8 @@ class Station:
         row = ThrowRow(self.throw_number, shot.pan, shot.pan_steps, shot.tilt, shot.tilt_steps, result.ok,
                        result.message, result.field, result.x_mm, result.y_mm, shot.target_name,
                        shot.target_mm, shot.warning, "; ".join(result.warnings), image, correction.phase,
-                       correction.predicted, correction.gain, correction.outlier, correction.text)
+                       correction.predicted, correction.gain, correction.outlier, correction.text,
+                       result.field_confidence, result.camera_shift_mm)
         self.log.add(row)
         self._save_model()
         if correction.scatter_result is not None:
@@ -384,7 +390,8 @@ class Station:
         self.stats.add(result.ok, aiming and not correction.outlier, in_field, distance)
         if result.ok:
             dev = row.deviation_mm
-            lines = [(f"Wurf {row.number}: {result.field}", db.GREEN),
+            sure = "" if result.field_confidence is None else f"  ({result.field_confidence:.0%} sicher)"
+            lines = [(f"Wurf {row.number}: {result.field}{sure}", db.GREEN),
                      (f"x {result.x_mm:+.0f} mm  y {result.y_mm:+.0f} mm", db.WHITE),
                      (f"Ziel {shot.target_name}: daneben {dev[0]:+.0f} / {dev[1]:+.0f} mm", db.WHITE)]
         else:
@@ -520,6 +527,8 @@ class Station:
             text(f"{axis}: {st.degrees:6.2f} Grad ({st.steps} Schritte){extra}")
         text(("steht" if m.idle else "faehrt ...") + ("" if m.referenced else ", NICHT referenziert"),
              db.WHITE if m.referenced else db.YELLOW)
+        if self.camera is not None and self.camera.device_text():
+            text(f"KI rechnet auf: {self.camera.device_text()}", db.GRAY)
         angles = self._planned_angles()
         if angles is not None and m.referenced:
             p = self.aim.model.predict(*angles)

@@ -253,7 +253,9 @@ Würfen pro Regel. Der erste Wurf liegt 60 mm daneben, jeder Wurf streut mit
 wandert die Maschine zusätzlich um 1.5 mm pro Wurf, z. B. weil die Feder
 ermüdet.
 
-![Trichterexperiment](bilder/trichterexperiment.png)
+![Trichterexperiment](../ergebnisse/trichterexperiment/trichterexperiment.png)
+
+(Herkunft und Parameter: [ergebnisse/trichterexperiment/INFO.md](../ergebnisse/trichterexperiment/INFO.md))
 
 Mittlerer Abstand zum Ziel ab Wurf 11:
 

@@ -12,6 +12,7 @@ import pytest
 pytest.importorskip("dartvision")
 
 from dartcontrol.aiming import AimPhase                       # noqa: E402
+from dartcontrol.autorun import StepClock, run_automatic      # noqa: E402
 from dartcontrol.camera import SimulatedCamera                # noqa: E402
 from dartcontrol.config import load_config                    # noqa: E402
 from dartcontrol.link import ArduinoLink                      # noqa: E402
@@ -24,12 +25,7 @@ from dartcontrol.throwlog import ThrowLog                     # noqa: E402
 CONFIG = load_config(use_local=False)
 
 
-class FakeClock:
-    def __init__(self):
-        self.t = 0.0
-
-    def __call__(self):
-        return self.t
+FakeClock = StepClock
 
 
 def run_shots(tmp_path, shots: int, seed: int = 3, keep_running: bool = False):
@@ -39,20 +35,11 @@ def run_shots(tmp_path, shots: int, seed: int = 3, keep_running: bool = False):
     camera = SimulatedCamera(sim, CONFIG.aiming, tmp_path, scatter_mm=6.0, miss_probability=0.0, seed=seed)
     machine = Machine(link, CONFIG)
     machine.start()
-    clock = FakeClock()
+    clock = StepClock()
     station = Station(machine, camera, CONFIG, ThrowLog(tmp_path / "wuerfe.csv"), tmp_path,
                       show=False, clock=clock)
     try:
-        for _ in range(20000):
-            if station.throw_number >= shots:
-                break
-            station.step(clock())
-            ready = (station.sequence.phase == Phase.IDLE and machine.referenced and machine.idle
-                     and not station.aim_needed)
-            if ready:
-                station._handle_key(KEY_SPACE, clock())
-            clock.t += 0.5
-            time.sleep(0.002)
+        run_automatic(station, clock, shots)
     finally:
         if not keep_running:
             machine.close()
@@ -112,8 +99,14 @@ def test_report_from_simulated_session(tmp_path):
     pytest.importorskip("matplotlib")
     from dartcontrol.report import make_report
 
-    run_shots(tmp_path, shots=12)
-    lines = make_report(tmp_path)
-    for name in ("lernkurve.png", "trefferbild.png", "modell.png", "zusammenfassung.txt"):
+    from dartcontrol.provenance import write_session_info
+
+    station, camera, _ = run_shots(tmp_path, shots=12)
+    info = write_session_info(tmp_path, "simulation", CONFIG, camera)
+    assert info["simulierte_maschine"]["streuung_mm"] == 6.0
+    lines = make_report(tmp_path, tmp_path / "auswertung")
+    for name in ("lernkurve.png", "trefferbild.png", "modell.png", "zusammenfassung.txt", "INFO.md", "wuerfe.csv",
+                 "sitzung.json"):
         assert (tmp_path / "auswertung" / name).exists()
     assert any("Pan seitlich" in line for line in lines)
+    assert "SIMULATION, keine echten Würfe" in (tmp_path / "auswertung" / "INFO.md").read_text(encoding="utf-8")

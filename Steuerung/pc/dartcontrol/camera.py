@@ -42,6 +42,16 @@ class ShotResult:
     warnings: list[str] = dc_field(default_factory=list)
     control_image: Path | None = None
     raw_image: Path | None = None
+    field_confidence: float | None = None          # Wahrscheinlichkeit, dass das Feld stimmt (0 bis 1)
+    field_probabilities: list = dc_field(default_factory=list)   # z. B. [("T20", 0.62), ("S20", 0.38)]
+    camera_shift_mm: float | None = None           # Verschiebung des Rasters seit dem ersten Wurf
+
+
+def save_image(path: Path, image: np.ndarray) -> None:
+    """Bild speichern (über den Kamerateil, der auch Umlaute im Pfad verträgt)."""
+    from dartvision.images import write_image
+
+    write_image(path, image)
 
 
 class _BoardView:
@@ -182,6 +192,12 @@ class Camera(_BoardView):
             frame = self.last_frame = fresh
             m = self._measure(frame)
             attempts += 1
+        rec = None
+        if self.session is not None:
+            history = [t.position for t in self.session.throws if t.ok]
+            # Session.add prüft auch, ob die Kamera verrutscht ist, und hängt die Warnung an m.warnings.
+            # Deshalb die Warnungen erst danach übernehmen.
+            rec = self.session.add(m, frame.timestamp)
         result = ShotResult(m.ok, m.message, warnings=list(m.warnings))
         if attempts > 1:
             result.warnings.append(f"Messung nach {attempts} Bildern" + ("" if m.ok else ", ohne Erfolg"))
@@ -189,9 +205,10 @@ class Camera(_BoardView):
             result.x_mm = m.tip_board[0] * self.radius_mm
             result.y_mm = m.tip_board[1] * self.radius_mm
             result.field = m.field.name
-        if self.session is not None:
-            history = [t.position for t in self.session.throws if t.ok]
-            rec = self.session.add(m, frame.timestamp)
+            result.field_confidence = getattr(m, "field_confidence", None)
+            result.field_probabilities = list(getattr(m, "field_probabilities", []))
+        if rec is not None:
+            result.camera_shift_mm = getattr(rec, "camera_shift_mm", None)
             reference = self.session.reference.position if self.session.reference else None
             image = control_image(frame.image, rec, self.config, reference, history)
             result.control_image = self.session.directory / rec.image
@@ -199,6 +216,16 @@ class Camera(_BoardView):
             write_image(result.control_image, image)
             write_image(result.raw_image, frame.image)
         return result
+
+    def camera_moved(self) -> None:
+        """Nach bewusstem Umstellen der Kamera: Raster-Wächter neu starten, Scheibe neu suchen."""
+        if self.session is not None and hasattr(self.session, "raster_watch"):
+            self.session.raster_watch.reset()
+        self.refresh_board_async()
+
+    def device_text(self) -> str:
+        """Worauf die KI rechnet (vom Kamerateil gemeldet), für die Anzeige."""
+        return getattr(self._detector, "label", "") or ""
 
     def close(self) -> None:
         self.source.close()
@@ -245,6 +272,7 @@ class SimulatedCamera(_BoardView):
         self.tilt_curvature = 0.6           # mm pro Grad², Hebel nicht ganz linear
         self.scatter = scatter_mm
         self.miss_probability = miss_probability
+        self.seed = seed
         self.rng = np.random.default_rng(seed)
         self.darts: list[tuple[float, float]] = []
         self.session_dir = session_dir
@@ -277,6 +305,12 @@ class SimulatedCamera(_BoardView):
 
     def dart_in_board(self) -> bool:
         return False                         # in der Simulation ist der Dart immer gezogen
+
+    def camera_moved(self) -> None:
+        pass
+
+    def device_text(self) -> str:
+        return "Simulation (keine KI)"
 
     def measure_shot(self) -> ShotResult:
         from dartvision.images import write_image

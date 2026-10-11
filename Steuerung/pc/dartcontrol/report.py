@@ -65,15 +65,21 @@ def _board(ax) -> None:
     ax.set_ylabel("y (mm)")
 
 
-def make_report(session: Path) -> list[str]:
-    """Erstellt die Grafiken und gibt die Zusammenfassung als Textzeilen zurück."""
+def make_report(session: Path, out: Path | None = None, with_images: bool = False) -> list[str]:
+    """Erstellt Grafiken, Kennzahlen und INFO.md im Ergebnisordner und gibt die Zusammenfassung zurück.
+
+    out: Ergebnisordner, Standard Steuerung/ergebnisse/<Sitzungsname> (kommt ins Repository).
+    with_images: auch die Kontrollbilder der Kamera mitkopieren (grösser).
+    """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    out = session / "auswertung"
-    out.mkdir(exist_ok=True)
+    if out is None:
+        from .config import CONTROL_ROOT
+        out = CONTROL_ROOT / "ergebnisse" / session.name
+    out.mkdir(parents=True, exist_ok=True)
     rows = read_throws(session)
     model = json.loads((session / "modell.json").read_text(encoding="utf-8")) if (session / "modell.json").exists() \
         else {}
@@ -192,7 +198,78 @@ def make_report(session: Path) -> list[str]:
                          f"{worst['abweichung_schritte']} Schritte ({worst['achse']})")
 
     (out / "zusammenfassung.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    import shutil
+
+    for name in ("wuerfe.csv", "modell.json", "streuung.json", "kontrollen.csv", "sitzung.json", "fenster.png"):
+        if (session / name).exists() and session != out:
+            shutil.copy2(session / name, out / name)
+    if with_images and (session / "kamera" / "bilder").exists():
+        shutil.copytree(session / "kamera" / "bilder", out / "kontrollbilder", dirs_exist_ok=True)
+    write_info(session, out, lines)
     return lines
+
+
+FILES = {
+    "lernkurve.png": "Abstand zum Ziel für jeden Wurf, farbig nach Phase (rot hinterlegt: Dart nicht erkannt)",
+    "trefferbild.png": "alle Treffer auf der Scheibe, + = Ziele, gestrichelt der Streukreis beim Zielen",
+    "modell.png": "wie viele mm ein Grad bewirkt: Startwert aus der Physik gegen das, was die Maschine gelernt hat",
+    "streuung.png": "Streuungstest: Treffer bei immer gleicher Einstellung mit Streuellipse (1 σ und 2 σ)",
+    "fenster.png": "Bildschirmfoto des Steuerungsfensters am Ende der Sitzung",
+    "zusammenfassung.txt": "die wichtigsten Zahlen als Text",
+    "wuerfe.csv": "alle Würfe: Winkel, Treffer, Ziel, Abweichung, Vorhersage, Korrektur (Semikolon, Excel)",
+    "modell.json": "das gelernte Modell (A, c, Streuung) und die Physik-Startwerte",
+    "streuung.json": "Ergebnis des Streuungstests",
+    "kontrollen.csv": "Schrittverlust-Wächter: um wie viele Schritte der Zähler danebenlag",
+    "sitzung.json": "Herkunft: Zeit, Modus, Programmversion, Einstellungen (bei Simulation: simulierte Maschine)",
+    "kontrollbilder/": "Kontrollbilder der Kamera (Raster über dem Kamerabild und Draufsicht) pro Wurf",
+}
+
+
+def write_info(session: Path, out: Path, lines: list[str]) -> None:
+    """INFO.md: woher die Ergebnisse stammen (echt oder Simulation, Einstellungen, Programmversion)."""
+    info_file = session / "sitzung.json"
+    info = json.loads(info_file.read_text(encoding="utf-8")) if info_file.exists() else {}
+    mode = info.get("modus", "unbekannt")
+    simulated = mode == "simulation" or "simulation" in session.name
+    text = [f"# Ergebnisse der Sitzung {session.name}", ""]
+    if simulated:
+        text += ["> **SIMULATION, keine echten Würfe.** Arduino und Würfe hat der Computer simuliert. Die",
+                 "> simulierte Maschine ist absichtlich anders eingestellt als die Physik-Schätzung der",
+                 "> Steuerung (siehe unten), damit man sieht, wie die Steuerung lernt. Die Zahlen zeigen",
+                 "> also, ob die Rechnung funktioniert, nicht wie genau die echte Maschine ist.", ""]
+    else:
+        text += [f"**Art:** {info.get('beschreibung', 'echte Würfe (keine Angaben zur Herkunft gespeichert)')}", ""]
+    prog = info.get("programm", {})
+    text += [f"- **Aufgenommen:** {info.get('zeit', '?')}",
+             f"- **Programmversion:** Commit `{prog.get('commit', '?')}` (Branch `{prog.get('branch', '?')}`)"
+             + (" mit ungespeicherten Änderungen" if prog.get("ungespeicherte_aenderungen") else ""),
+             f"- **Befehl:** `{info.get('befehl', '?')}`"]
+    settings = info.get("einstellungen", {})
+    aim = settings.get("zielen", {})
+    if aim:
+        text.append(f"- **Einstellungen:** Streuung angenommen {aim.get('scatter_guess_mm')} mm, "
+                    f"Nachstellen mit g = max(1/n, {aim.get('min_gain')}), Probeziele {aim.get('probe_targets_mm')}, "
+                    f"Startwerte aus der Physik mit {aim.get('speed_m_s')} m/s und {aim.get('distance_m')} m")
+    sim = info.get("simulierte_maschine")
+    if sim:
+        text.append(f"- **Simulierte Maschine:** A = {sim['A_mm_pro_grad']} mm/Grad, erster Schuss "
+                    f"{sim['c_mm']} mm neben dem Bull, Streuung σ = {sim['streuung_mm']} mm pro Richtung, "
+                    f"Tilt-Krümmung {sim['tilt_kruemmung_mm_pro_grad2']} mm/Grad², "
+                    f"{sim['anteil_nicht_erkannt']:.0%} der Würfe «nicht erkannt», Zufallszahl (Seed) {sim['seed']}")
+    cam = info.get("kamera")
+    if cam:
+        text.append(f"- **Kamera-KI:** Modell `{cam['modell']}`, Backend {cam['backend']}, "
+                    f"Mehrfachauswertung {cam['mehrfachauswertung']}x, Gerät: {cam['geraet']}")
+    text += ["", "## Kennzahlen", ""] + [f"- {line}" for line in lines]
+    text += ["", "## Dateien", "", "| Datei | Inhalt |", "|---|---|"]
+    for name, desc in FILES.items():
+        if (out / name.rstrip("/")).exists():
+            text.append(f"| `{name}` | {desc} |")
+    text += ["", "## Wieder erzeugen", "",
+             "Die Rohdaten der Sitzung (auch alle Kamerabilder) liegen auf dem PC unter "
+             f"`Steuerung/sitzungen/{session.name}/`. Die Grafiken entstehen neu mit",
+             "", "```powershell", f".\\steuerung.cmd auswertung sitzungen\\{session.name}", "```", ""]
+    (out / "INFO.md").write_text("\n".join(text), encoding="utf-8")
 
 
 def latest_session(sessions_dir: Path) -> Path | None:

@@ -32,13 +32,13 @@ axes:
 # Kamera-Treffererkennung (Paket dartvision des Kamerateils)
 camera:
   # Zusätzliche Konfigurationsdatei des Kamerateils, Pfad relativ zu dessen
-  # Projektordner. config/prozessor.yaml = KI auf dem Prozessor, ca. 0.8 s
-  # pro Bild, braucht keine Grafikkarte (Laptop, oder während ein Training
-  # die Grafikkarte belegt). null = Standard des Kamerateils (Grafikkarte,
-  # braucht PyTorch).
-  config: config/prozessor.yaml
-  # Ordner mit den KI-Modellen (dartvision.onnx, scheibenvorlage.npy).
-  # null = Ordner modelle im Projektordner des Kamerateils.
+  # Projektordner (Kamera/). null = Standard des Kamerateils: wählt selbst das
+  # schnellste Gerät (Grafikkarte über DirectML, sonst Prozessor), mit
+  # Mehrfachauswertung; auf meinem PC ca. 0.1 s pro Bild.
+  # config/prozessor.yaml = nur Prozessor, ohne Mehrfachauswertung.
+  config: null
+  # Ordner mit den KI-Modellen (dartvision.onnx).
+  # null = Kamera/modelle im Projekt (Standard des Kamerateils).
   model_dir: null
   # Wartezeit nach dem Auslösen, bis der Dart ruhig steckt, dann wird gemessen.
   settle_seconds: 1.5

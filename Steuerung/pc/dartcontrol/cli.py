@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -196,6 +197,13 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     aim = AimController(config, saved=saved, scatter_test=args.streuungstest)
     if args.streuungstest:
         print(f"Streuungstest: zuerst {args.streuungstest} Würfe mit gleicher Einstellung, ohne Korrektur.")
+    from .provenance import write_session_info
+
+    mode = ("simulation" if full_simulation else "sim-arduino" if args.sim_arduino
+            else "ohne-kamera" if args.ohne_kamera else "echt")
+    write_session_info(session_dir, mode, config, camera,
+                       {"gespeicherte_kalibrierung": saved.get("zeit") if saved else None,
+                        "streuungstest": args.streuungstest})
     machine = Machine(link, config)
     machine.start()
     try:
@@ -212,31 +220,102 @@ def cmd_maschine(args: argparse.Namespace) -> int:
 
 def cmd_trichter(args: argparse.Namespace) -> int:
     from .config import CONTROL_ROOT
-    from .funnel import plot
+    from .funnel import plot, write_info
 
-    path = Path(args.ausgabe) if args.ausgabe else CONTROL_ROOT / "docs" / "bilder" / "trichterexperiment.png"
+    out = Path(args.ausgabe) if args.ausgabe else CONTROL_ROOT / "ergebnisse" / "trichterexperiment"
     print(f"Simuliere {args.wuerfe} Würfe in je 4000 Sitzungen pro Regel ...")
-    summary = plot(path, args.wuerfe, args.streuung, args.start, args.wandern)
+    summary = plot(out / "trichterexperiment.png", args.wuerfe, args.streuung, args.start, args.wandern)
+    write_info(out, summary, args.wuerfe, args.streuung, args.start, args.wandern)
     print(f"Mittlerer Abstand zum Ziel ab Wurf 11 (Streuung {args.streuung:g} mm, erster Wurf "
           f"{args.start:g} mm daneben):")
     print(f"  {'Regel':<45} {'bleibt gleich':>14} {'wandert':>10}")
     for name, (still, moving) in summary.items():
         print(f"  {name:<45} {still:>11.1f} mm {moving:>7.1f} mm")
-    print(f"Grafik: {path}")
+    print(f"Ergebnisse (Grafik, Werte, INFO.md): {out}")
     return 0
 
 
-def cmd_auswertung(args: argparse.Namespace) -> int:
-    from .report import latest_session, make_report
+def _find_session(arg: str | None) -> Path | None:
+    from .config import CONTROL_ROOT
+    from .report import latest_session
 
-    session = Path(args.ordner) if args.ordner else latest_session(SESSIONS_DIR)
-    if session is None or not (session / "wuerfe.csv").exists():
+    if not arg:
+        return latest_session(SESSIONS_DIR)
+    for candidate in (Path(arg), CONTROL_ROOT / arg, SESSIONS_DIR / Path(arg).name):
+        if (candidate / "wuerfe.csv").exists():
+            return candidate
+    return None
+
+
+def cmd_auswertung(args: argparse.Namespace) -> int:
+    from .config import CONTROL_ROOT
+    from .report import make_report
+
+    session = _find_session(args.ordner)
+    if session is None:
         print("Keine Sitzung gefunden. Ordner angeben, z. B. "
               "auswertung sitzungen\\2026-10-12_14-00-00_maschine")
         return 1
-    for line in make_report(session):
+    out = CONTROL_ROOT / "ergebnisse" / session.name
+    for line in make_report(session, out, with_images=args.mit_bildern):
         print(line)
-    print(f"Grafiken: {session / 'auswertung'}")
+    print(f"Ergebnisse (Grafiken, Daten, INFO.md): {out}")
+    return 0
+
+
+def cmd_simulation(args: argparse.Namespace) -> int:
+    """Ganze Sitzung automatisch simulieren, mit Auswertung und Bildschirmfoto (für die Arbeit)."""
+    from .aiming import AimController
+    from .autorun import StepClock, run_automatic
+    from .camera import SimulatedCamera
+    from .config import CONTROL_ROOT
+    from .link import ArduinoLink, SerialLog
+    from .machine import Machine
+    from .provenance import write_session_info
+    from .report import make_report
+    from .simulator import SimulatedArduino
+    from .station import Station
+    from .throwlog import ThrowLog
+
+    config = load_config(args.config)
+    session_dir = _session_dir("simulation")
+    sim = SimulatedArduino(config, time_factor=0)
+    link = ArduinoLink(sim, config.axes, SerialLog(session_dir / "seriell.log"))
+    link.drain()
+    camera = SimulatedCamera(sim, config.aiming, session_dir, scatter_mm=args.streuung,
+                             miss_probability=args.nicht_erkannt, seed=args.seed)
+    write_session_info(session_dir, "simulation", config, camera,
+                       {"streuungstest": args.streuungstest, "wuerfe": args.wuerfe, "automatisch": True})
+    machine = Machine(link, config)
+    machine.start()
+    clock = StepClock()
+    station = Station(machine, camera, config, ThrowLog(session_dir / "wuerfe.csv"), session_dir,
+                      aim=AimController(config, scatter_test=args.streuungstest), show=False, clock=clock)
+    print(f"Simuliere {args.wuerfe} Würfe ...")
+    try:
+        run_automatic(station, clock, args.wuerfe)
+        from .camera import save_image
+
+        for _ in range(200):                              # letzte Fahrt abwarten (Projektion aktuell)
+            station.step(clock())
+            if machine.idle and not station.aim_needed:
+                break
+            clock.t += 0.5
+            time.sleep(0.005)
+        station._image = camera.read()
+        station.sound.enabled = config.sound              # Symbol wie im echten Fenster (stumm bleibt es trotzdem)
+        save_image(session_dir / "fenster.png", station._draw(clock()))
+    finally:
+        machine.close()
+    out = CONTROL_ROOT / "ergebnisse" / session_dir.name
+    try:
+        lines = make_report(session_dir, out)
+    except ImportError:
+        print("Für die Grafiken fehlt matplotlib (mit --with matplotlib==3.11.2 starten).")
+        return 1
+    for line in lines:
+        print(line)
+    print(f"Ergebnisse (Grafiken, Daten, INFO.md): {out}")
     return 0
 
 
@@ -271,12 +350,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--start", type=float, default=60.0, help="so weit daneben ist der erste Wurf (mm)")
     p.add_argument("--wandern", type=float, default=1.0, help="Wandern pro Wurf in mm (rechte Grafik)")
     p.add_argument("--wuerfe", type=int, default=30, help="Würfe pro Sitzung")
-    p.add_argument("--ausgabe", metavar="DATEI", help="Bilddatei (Standard docs/bilder/trichterexperiment.png)")
+    p.add_argument("--ausgabe", metavar="ORDNER", help="Ordner (Standard ergebnisse/trichterexperiment)")
     p.set_defaults(func=cmd_trichter)
 
     p = sub.add_parser("auswertung", help="Grafiken und Kennzahlen einer Sitzung für die Arbeit")
     p.add_argument("ordner", nargs="?", help="Sitzungsordner (Standard: die neueste Sitzung)")
+    p.add_argument("--mit-bildern", action="store_true", help="auch die Kontrollbilder der Kamera ablegen")
     p.set_defaults(func=cmd_auswertung)
+
+    p = sub.add_parser("simulation", help="ganze Sitzung automatisch simulieren, mit Auswertung")
+    p.add_argument("--config", metavar="DATEI", help="eigene Konfigurationsdatei")
+    p.add_argument("--wuerfe", type=int, default=30, help="Anzahl Würfe (Standard 30)")
+    p.add_argument("--streuungstest", type=int, default=8, metavar="N", help="Streuungstest am Anfang (0 = keiner)")
+    p.add_argument("--streuung", type=float, default=10.0, help="Streuung der simulierten Maschine in mm")
+    p.add_argument("--nicht-erkannt", type=float, default=0.08, help="Anteil «Kein Dart erkannt» (0 bis 1)")
+    p.add_argument("--seed", type=int, default=7, help="Zufallszahl (gleiche Zahl = gleiches Ergebnis)")
+    p.set_defaults(func=cmd_simulation)
 
     args = parser.parse_args(argv)
     return args.func(args)

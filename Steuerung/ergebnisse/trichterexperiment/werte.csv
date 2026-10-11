@@ -1,0 +1,7 @@
+﻿regel;mittlerer_abstand_ab_wurf_11_mm_maschine_gleich;mittlerer_abstand_ab_wurf_11_mm_wandert_1.5_mm_pro_wurf
+nie korrigieren (g = 0);61.2;65.0
+voll korrigieren (g = 1);21.2;21.3
+halb korrigieren (g = 0.5);17.3;17.5
+fest g = 0.2;16.0;17.3
+Mittelwert ohne Untergrenze (g = 1/n);15.4;21.2
+Mittelwert, mindestens 0.2 (unsere Regel);15.8;17.1
