@@ -21,7 +21,9 @@ Folgen.
 
 | ONNX Runtime | 1.30.0 | MIT | Reserve zum Ausführen des Modells | <https://onnxruntime.ai> |
 
-Nur für das Training (Abhängigkeitsgruppe `train`, nicht auf dem Maschinen-PC):
+Für das Training und, seit Modell v8, für das Rechnen auf der Grafikkarte
+(Abhängigkeitsgruppe `train`, `uv sync --all-groups`; ohne diese Pakete läuft
+das Modell auf dem Prozessor):
 
 | Software | Version | Lizenz | Wozu | Quelle |
 |---|---|---|---|---|

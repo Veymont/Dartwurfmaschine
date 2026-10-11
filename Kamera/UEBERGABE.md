@@ -805,6 +805,14 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     DeepDarts ohne Feinanpassung D1 94.4 %, D2 78.7 % (v8 94.2/79.3), kein
     Vergessen. Noch nicht Standard und kein Release: unabhängiger Test von
     links erst mit Runde 4.
+  - **Durchsicht 11.10.2026:** Backend torch fällt ohne Grafikkarte/PyTorch
+    automatisch auf opencv (tta 1) zurück; `auswerten` zeigt zusätzlich
+    «wie an der Maschine» (sicherste Spitze, nach Position/Farbe, leere
+    Scheiben; Spalten in der CSV); `trainieren` empfiehlt bei `--geduld 0`
+    last.pt; Texte «Board-Anzeige» -> «selbst abgelesene Punktzahl» (LCD-Regel);
+    Ringverhältnisse geprüft: 318/319 abgelesene Punktzahlen passen zur
+    Geometrie, Bull aussen 25 richtig, nur der absolute Durchmesser (340 mm)
+    ist nicht nachgemessen; Grenzen.md neu geschrieben.
   - **Feinanpassung seit v8 aus** (`detection.refine: false`): Runde 3 ohne
     132 statt 129 Felder, Test vorne weiss ohne 10/10 statt 9/10. Achtung:
     `modelle/scheibenvorlage.npy` enthält seit 11.10. auch training_links3

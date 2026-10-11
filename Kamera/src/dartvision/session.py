@@ -44,7 +44,7 @@ class ThrowRecord:
     position: tuple[float, float] | None = None       # normiert
     to_target: tuple[float, float] | None = None      # normiert, Treffer - Ziel
     to_reference: tuple[float, float] | None = None   # normiert, Treffer - Referenzwurf
-    board_display: int | None = None                  # abgetippte Punktzahl der Board-Anzeige
+    board_display: int | None = None                  # selbst abgelesene Punktzahl (nicht vom LCD)
     truth: tuple[float, float] | None = None          # richtige Lösung (nur virtuelle Kamera)
     image: str = ""                                   # Kontrollbild, relativ zum Sitzungsordner
 
@@ -54,7 +54,7 @@ class ThrowRecord:
 
     @property
     def display_matches(self) -> bool | None:
-        """Passt die Punktzahl der Board-Anzeige zum erkannten Feld?"""
+        """Passt die selbst abgelesene Punktzahl zum erkannten Feld?"""
         if self.board_display is None or not self.ok:
             return None
         return self.measurement.field.score == self.board_display

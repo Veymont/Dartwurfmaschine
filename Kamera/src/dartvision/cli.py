@@ -200,8 +200,13 @@ def cmd_trainieren(args: argparse.Namespace) -> int:
 
     best = train(_path(args.daten), args.modell, args.epochen, args.batch, args.bildgroesse,
                  args.name, args.worker, patience=args.geduld, scale=args.skalierung)
-    print(f"Bestes Modell: {best}")
-    print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {best}")
+    last = best.with_name("last.pt")
+    # best.pt ist das beste Modell auf den Validierungsbildern (DeepDarts). Beim Weitertrainieren mit
+    # eigenen Bildern sagt das wenig über mein Board aus; dann ist die letzte Epoche die bessere Wahl.
+    chosen = last if args.geduld == 0 and last.is_file() else best
+    print(f"Bestes Modell auf den Validierungsbildern: {best}")
+    print(f"Letzte Epoche: {last}")
+    print(f"Nächster Schritt: uv run python -m dartvision exportieren --gewichte {chosen}")
     return 0
 
 
@@ -242,7 +247,8 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     from .measure import load_template
     template = load_template(config.model.template) if config.refine else None
     print(f"Feinanpassung: {'ja' if template is not None else 'nein'}")
-    s = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern, template).summary()
+    result = evaluate(detector, images, config, args.radius_mm, out, args.verkleinern, template)
+    s = result.summary()
     print(f"Scheibe erkannt:            {s['scheibe_erkannt_prozent']:.1f} %")
     print(f"Fehler Referenzpunkte:      {s['referenzpunkt_fehler_px_mittel']:.2f} Pixel im Mittel")
     print(f"Dartspitzen gefunden:       {s['spitzen_gefunden_prozent']:.1f} % "
@@ -254,8 +260,31 @@ def cmd_auswerten(args: argparse.Namespace) -> int:
     print(f"Punktzahl im Bild richtig:  {s['pcs_prozent']:.1f} %  "
           f"(PCS, DeepDarts-Paper: D1 94.7 %, D2 84.0 %)")
     print(f"Zeit pro Bild:              {s['ms_pro_bild']:.0f} ms")
+    _print_machine_summary(result)
     print(f"Details pro Bild: {out}")
     return 0
+
+
+def _print_machine_summary(result) -> None:
+    """Kennzahlen wie an der Maschine (sicherste Spitze pro Bild), aufgeteilt nach Position und Farbe."""
+    def line(label: str, rows) -> str:
+        m = result.machine_summary(rows)
+        text = (f"  {label:<14} Felder richtig {m['feld_richtig']:>3} von {m['wuerfe']:>3} "
+                f"({m['feld_richtig_prozent']:3.0f} %), gemessen {m['gemessen']:>3}, "
+                f"unter 10 mm {m['unter_10mm']:>3}, Median {m['fehler_median_mm']:4.1f} mm")
+        if m["leer"]:
+            text += f", leere Scheiben falsch {m['leer_falsch']} von {m['leer']}"
+        return text
+
+    if not result.machine:
+        return
+    print("Wie an der Maschine (pro Bild nur die sicherste Spitze):")
+    print(line("alle", result.machine))
+    for key, title in (("position", "Position"), ("spitze", "Spitze")):
+        groups = sorted({r[key] for r in result.machine if r[key]})
+        if len(groups) > 1:
+            for g in groups:
+                print(line(f"{title} {g}", [r for r in result.machine if r[key] == g]))
 
 
 def cmd_benchmark(args: argparse.Namespace) -> int:
@@ -436,7 +465,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_arg(p)
     p.add_argument("--bilder", metavar="ORDNER", help="Bildordner (ohne Angabe: Webcam)")
     p.add_argument("--ziel", help="Zielfeld, z. B. T20")
-    p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die Board-Anzeige abfragen")
+    p.add_argument("--anzeige", action="store_true", help="nach jedem Wurf die selbst abgelesene Punktzahl abfragen (zum Vergleich)")
     p.add_argument("--ohne-fenster", action="store_true", help="nur speichern, nichts anzeigen")
     p.set_defaults(func=cmd_messen)
 
@@ -453,7 +482,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("aufnehmen", help="eigene Trainingsbilder mit der Webcam aufnehmen")
     _add_config_arg(p)
     p.add_argument("sitzung", help="Name der Sitzung, z. B. sitzung1 (Ordner unter daten/eigene)")
-    p.add_argument("--anzeige", action="store_true", help="nach jedem Bild die Board-Anzeige abfragen")
+    p.add_argument("--anzeige", action="store_true", help="nach jedem Bild die selbst abgelesene Punktzahl abfragen (Hilfe beim Annotieren)")
     p.add_argument("--farbe", choices=["schwarz", "weiss"], default="schwarz",
                    help="Spitzenfarbe zu Beginn (umschalten mit der Taste f)")
     p.set_defaults(func=cmd_aufnehmen)

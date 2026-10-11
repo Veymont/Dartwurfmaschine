@@ -8,10 +8,12 @@
 
 board:
   # Durchmesser der Ringe in mm, jeweils von Aussenkante zu Aussenkante.
-  # PLATZHALTER: Das sind die Masse einer Standard-Steeldartscheibe. Für das
-  # Toledo-301 bitte nachmessen und hier eintragen.
-  # Wichtig ist vor allem double_outer: Daraus werden alle mm-Werte berechnet.
-  # Die normierten Werte (Radius 1 = Doppelring-Aussenkante) hängen nicht davon ab.
+  # Masse einer Standard-Steeldartscheibe. Die VERHÄLTNISSE passen zum
+  # Toledo-301: Bei 318 von 319 selbst abgelesenen Punktzahlen stimmt das
+  # berechnete Feld (11.10.2026). Der absolute Durchmesser ist noch nicht
+  # nachgemessen. Wichtig ist double_outer: Daraus werden alle mm-Werte
+  # berechnet. Die normierten Werte (Radius 1 = Doppelring-Aussenkante) und die
+  # Felder hängen nicht davon ab.
   ring_diameters_mm:
     bull_inner: 12.7      # Bull (50 Punkte)
     bull_outer: 31.8      # Single-Bull (25 Punkte)

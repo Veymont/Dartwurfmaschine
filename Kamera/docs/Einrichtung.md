@@ -106,7 +106,11 @@ das Training (ca. 3 GB). **Wichtig:** Auf dem Entwicklungs-PC immer
 Trainingspakete wieder, weil es genau die Standardpakete herstellt.
 (`uv run` entfernt nichts.)
 
-Der Maschinen-PC braucht nur `uv sync`.
+Seit Modell v8 rechnet das Programm auf der Grafikkarte (`backend: torch`).
+Dafür braucht auch der PC an der Maschine `uv sync --all-groups` und eine
+NVIDIA-Grafikkarte. Fehlt beides, wechselt das Programm von selbst auf den
+Prozessor (ca. 0.8 s pro Bild) und meldet das. Ganz ohne Trainingspakete
+reicht `uv sync` zusammen mit `--config config/prozessor.yaml`.
 
 ### 8. NVIDIA-Treiber (nur Entwicklungs-PC)
 

@@ -11,7 +11,7 @@ Innerhalb einer Sekunde wird nur ein Bild gespeichert, damit eine gedrückt
 gehaltene Taste keine Doppel erzeugt.
 
 Die Bilder landen in daten/eigene/<sitzung>/bilder, dazu eine Datei
-aufnahmen.csv mit Kameraposition, Zeit und optional der Board-Anzeige.
+aufnahmen.csv mit Kameraposition, Zeit und optional der selbst abgelesenen Punktzahl (nicht vom LCD).
 Die Kameraposition ist wichtig für das Annotieren: Die Scheibenpunkte werden
 nur einmal pro Position angeklickt.
 """
@@ -101,7 +101,7 @@ def run_capture(source: FrameSource, folder: Path, ask_display: bool = False,
             with_dart = key == ord(" ")
             display = None
             if ask_display and with_dart:
-                display = read_number(WINDOW, view, "Punktzahl der Board-Anzeige?")
+                display = read_number(WINDOW, view, "Getroffene Punktzahl (selbst abgelesen)?")
             name = f"{next_number(folder):04d}.jpg"
             write_image(images_dir / name, frame.image, jpeg_quality=95)
             _append_meta(folder, {"bild": name, "position": position,

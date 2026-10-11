@@ -33,6 +33,7 @@ wie die ONNX-Datei.
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 import cv2 as cv
@@ -63,20 +64,27 @@ class OnnxDetector(Detector):
             raise FileNotFoundError(f"KI-Modell nicht gefunden: {self.model_path}")
         if not 1 <= tta <= len(TTA_VARIANTS):
             raise ValueError(f"tta muss zwischen 1 und {len(TTA_VARIANTS)} liegen.")
-        self.backend = backend
         self.size = input_size
         self.min_confidence = min_confidence
         self.two_pass = two_pass
         self.tta = tta
+        if backend == "torch":
+            try:
+                self._torch = _load_torch_model(self.model_path)
+            except (RuntimeError, FileNotFoundError) as e:
+                # Ohne Grafikkarte nicht abbrechen, sondern auf dem Prozessor weiterrechnen
+                # (ohne Mehrfachauswertung, sonst dauert ein Bild mehrere Sekunden).
+                print(f"Hinweis: {e} Das Modell läuft deshalb auf dem Prozessor (opencv, ohne "
+                      f"Mehrfachauswertung).", file=sys.stderr)
+                backend, self.tta = "opencv", 1
+        self.backend = backend
         if backend == "opencv":
             self._net = cv.dnn.readNetFromONNX(str(self.model_path))
         elif backend == "onnxruntime":
             import onnxruntime as ort
             self._session = ort.InferenceSession(str(self.model_path), providers=["CPUExecutionProvider"])
             self._input_name = self._session.get_inputs()[0].name
-        elif backend == "torch":
-            self._torch = _load_torch_model(self.model_path)
-        else:
+        elif backend != "torch":
             raise ValueError(f"Unbekanntes Backend «{backend}».")
 
     @classmethod

@@ -5,7 +5,8 @@ Fenster. Eine beliebige Taste zeigt das nächste Bild, q beendet.
 
 Webcam: Das Live-Bild erscheint im Fenster. Nach einem Wurf, wenn der Dart
 ruhig steckt, die Leertaste drücken. Das aktuelle Bild wird ausgewertet. Mit
---anzeige fragt das Programm danach die Punktzahl der Board-Anzeige ab.
+--anzeige fragt das Programm danach die selbst abgelesene Punktzahl ab (das LCD
+wird nie verwendet).
 
 Beides schreibt eine Sitzung (CSV-Datei und Kontrollbilder) in den Ordner
 sitzungen.
@@ -48,7 +49,7 @@ def _evaluate(frame: Frame, detector: Detector, config: Config, session: Session
     if ask_display and show:
         preview, _ = fit(draw_camera_view(frame.image, m, config.rings))
         label = m.field.name if m.ok else "nicht erkannt"
-        display = read_number(WINDOW, preview, f"Erkannt: {label}. Punktzahl der Board-Anzeige?")
+        display = read_number(WINDOW, preview, f"Erkannt: {label}. Getroffene Punktzahl (selbst abgelesen)?")
     rec = session.add(m, frame.timestamp, board_display=display)
     history = [t.position for t in session.throws[:-1] if t.ok]
     reference = session.reference.position if session.reference else None
@@ -57,7 +58,7 @@ def _evaluate(frame: Frame, detector: Detector, config: Config, session: Session
     write_image(session.directory / "kamera" / f"wurf_{rec.number:03d}.jpg", frame.image)  # Originalbild
     _print_record(rec, config)
     if rec.display_matches is False:
-        print(f"          Board-Anzeige {display} passt nicht zum erkannten Feld "
+        print(f"          Abgelesene Punktzahl {display} passt nicht zum erkannten Feld "
               f"(Abstand zur Feldgrenze {rec.measurement.boundary_distance * config.radius_mm:.1f} mm)")
     return image
 
