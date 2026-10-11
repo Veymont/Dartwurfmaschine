@@ -1,0 +1,252 @@
+# Übergabe: Steuerung der Dartwurfmaschine
+
+Stand: 11. Oktober 2026 (Sonntag). Dieses Dokument fasst Hardware, Plan,
+Entscheide und Stand der Steuerung zusammen, damit eine neue Claude-Sitzung
+ohne den Gesprächsverlauf weiterarbeiten kann. Wie die Übergabe des
+Kamerateils spricht es vom «Nutzer». README und andere Dokumentation dagegen
+in der Ich-Form des Nutzers.
+
+> **Wichtigster Punkt zuerst:** Hardware ist erfragt (Abschnitt 2). Ein
+> **Plan ist vorgeschlagen, aber noch NICHT freigegeben** (Abschnitt 4).
+> Vor dem OK des Nutzers keinen Code schreiben. Zeitplan sehr knapp
+> (Abschnitt 1).
+
+---
+
+## 1. Auftrag, Regeln, Zeitplan
+
+- **Ziel:** Aus der Abweichung, die die Kamera nach jedem Wurf misst, die
+  Maschine über den Arduino neu einstellen. Es sollen **verschiedene Felder**
+  angepeilt werden können, nicht nur das Bull.
+- **Arbeitsweise (Wunsch des Nutzers, 11.10.2026):** Schritt für Schritt
+  gemeinsam herausfinden. Vorschläge des Nutzers (z. B. zum Ablauf beim
+  Auslösen) sind **Ideen, keine Pflicht**. Claude schreibt den ganzen Code,
+  entscheidet technisch und begründet kurz. Was der Nutzer selbst tun muss,
+  Schritt für Schritt erklären. Bei Unklarheiten fragen statt raten.
+- **Nur im Ordner `Steuerung/` arbeiten.** Alles ausserhalb nur lesen. Der
+  Kamerateil (`src/dartvision`) wird von einem anderen Chat demnächst nach
+  `Kamera/` verschoben.
+- Regelmässig committen und auf den eigenen Branch pushen. Nach `main` nur
+  nach kurzer Rückfrage und mit grünen Tests. Branches nie löschen.
+- Deutsch, Schweizer Schreibweise (ss, nie ß). Bezeichner im Code englisch.
+- Private E-Mail-Adresse nie in Commits oder Dateien. Git-Identität:
+  `Veymont <337701506+Veymont@users.noreply.github.com>`.
+- Installationen und Downloads nur nach kurzer Rückfrage mit Begründung,
+  dokumentieren. Neue Arten von Aktionen beim ersten Mal kurz nachfragen.
+- Nichts endgültig löschen, stattdessen nach `aussortiert/` verschieben.
+- **Das LCD des Dartboards wird nie verwendet.**
+- Umgebung: siehe `UEBERGABE.md` im Hauptordner, Abschnitt 11 (uv-Variablen,
+  Smart App Control ist inzwischen aus).
+- **Zeitplan des Nutzers:** So 11.10. abends Mechanik fertig. **Mo 12.10.
+  erste Schüsse, Steuerung soll Montagabend fertig sein.** Di 13.10. nur
+  Puffer, danach Schluss (Ferien, dann Text schreiben).
+
+## 2. Hardware (Angaben des Nutzers, 11.10.2026)
+
+### Wurf
+- **Federkatapult:** Linearschlitten mit Druckfeder, von Hand gespannt, fester
+  Hub 142.6 mm. Federkraft **nicht** verstellbar. Schlitten schlägt mit
+  ca. 4.4 J in einen TPU-Puffer.
+- **Auslösung:** Servo DS3218 zieht einen Riegelbolzen (Befehl `r`). Servo
+  über UBEC mit 6.0 V versorgt. Winkel vorläufig: halten 90°, auslösen 63°.
+  Servo und UBEC noch nicht getestet, noch nicht montiert.
+- Laden und Dart aus der Scheibe ziehen: von Hand.
+- Abstand Abschusspunkt bis Scheibenfläche 2.37 m. Bull 1.73 m hoch,
+  Abschusshöhe ca. 1.50 m. Austrittsgeschwindigkeit ca. 10 m/s (gerechnet,
+  nicht gemessen). Streuung noch nicht gemessen.
+
+### Achsen
+- Genau zwei Achsen: **Pan** (links/rechts) und **Tilt** (hoch/runter). Höhe
+  nur über Tilt.
+- Motoren: 2× NEMA17 ACT 17HS4417P1-X4, 1.8° (200 Vollschritte/U),
+  1.7 A/Phase.
+- Treiber: 2× TMC2209 (MKS V2.0), Standalone, ohne Jumper = 1/8-Mikroschritt,
+  1600 Schritte/U. Vref 1.24 V (X) / 1.29 V (Y), ca. 0.87 / 0.91 A.
+- **Pan:** Plattform direkt auf der Motorwelle: 4.444 Mikroschritte pro Grad
+  (0.225° pro Mikroschritt). Nicht selbsthemmend.
+- **Tilt:** Motor → Kupplung → Gewindestange M4 (Steigung 0.7 mm) →
+  Mutterblock → Hebel mit Langloch → Tilt-Welle. Im Mittel 0.398 mm
+  Mutterweg pro Grad (CAD) → ca. 910 Mikroschritte pro Grad. Hebel nicht
+  ganz linear. Gewindestange selbsthemmend. Tilt hat einmal Schritte
+  verloren (vor einem Umbau, Ursache unklar). Tilt-Mechanik wird am
+  11.10. neu aufgebaut.
+- Endschalter je auf der Minus-Seite. Nach `home`: 0° = Klick des Schalters.
+  - Pan: Software-Grenzen 1.0 … 12.0° ab Klick, Mitte ca. 5.5° (CAD).
+  - Tilt: Software-Grenzen 0.7 … 27.0° ab Klick, waagrecht ca. 2.2° (CAD).
+    Bis 29° mechanisch getestet, harter Anschlag ca. 1.3° unter dem Klick.
+  - Bedarf (Rechnung des Nutzers bei 10 m/s): Pan ±4.0° um die Mitte, Tilt
+    7.8 … 16.5° über waagrecht für den ganzen Doppelring.
+- Ob die Maschine beim Schuss verrutscht, ist noch nicht getestet (sonst wird
+  sie festgeschraubt).
+
+### Elektronik
+- **Arduino UNO R4 Minima** (Original, Board-Paket «Arduino UNO R4 Boards»
+  1.6.0), natives USB, unter Windows als COM3, kein Extra-Treiber.
+- **CNC Shield V3** (Joy-IT ARD-CNC-Kit1):
+  - Pan = Achse X (STEP D2, DIR D5), Tilt = Achse Y (STEP D3, DIR D6)
+  - Treiber-Enable D8 (LOW = an)
+  - Endschalter Pan an X- (D9), Tilt an Y- (D10), INPUT_PULLUP, gedrückt = LOW
+  - Servo-Signal an «Abort» = A0
+- Netzteil Mean Well GST60A12, 12 V / 5 A. Servo separat über UBEC 6.0 V.
+- Keine Taster, Potis oder Display an der Maschine.
+- Zurzeit Arduino und Kamera am selben PC (RTX 4090). **Für die Vorführung
+  auch auf einem Laptop:** COM-Port einstellbar oder automatisch, nichts fest
+  auf COM3 oder auf die Grafikkarte auslegen.
+
+### Arduino-Sketch des Nutzers
+`C:\Users\mr_st\Downloads\Dartmaschine_Homing\Dartmaschine_Homing.ino`
+(Stand 8.10.2026, AccelStepper 1.64.0, Servo; Arduino IDE 2.3.10). Von Claude
+gelesen, noch nicht ins Repository kopiert.
+
+- Seriell 115200 Baud, Zeilenende `\n`. Wenn Python den Port benutzt, muss der
+  serielle Monitor der Arduino IDE geschlossen sein.
+- Befehle: `home` (Pan, dann Tilt; blockiert bis fertig), `hp`, `ht`,
+  `p <Grad>` / `t <Grad>` relativ, `pa <Grad>` / `ta <Grad>` absolut (nur
+  referenziert), `ps <Schritte>` / `ts <Schritte>` relativ, `s` Status,
+  `h` Riegel halten, `r` auslösen (400 ms, danach wieder halten),
+  `w <Servowinkel>`, `on` / `off` (off = Referenz verloren), `x` Not-Stopp.
+- Nach jeder Fahrt eine Zeile, z. B.
+  `Tilt: steht bei 12.00 Grad (10917 Schritte)  |  noch moeglich: minus ... Grad (...), plus ... Grad (...)`.
+  Ziele ausserhalb der Grenzen werden gekürzt (`Pan: GRENZE - ...`).
+- Weitere Meldungen: `FEHLER - Schalter nicht gefunden`, `Referenzfahrt mit x
+  abgebrochen`, `NOT-STOPP`, `Pan-Endschalter erreicht -> gestoppt`,
+  `ACHTUNG nicht referenziert`, `... ist nicht referenziert -> zuerst ...`.
+- Fahrbefehle laufen im Hintergrund (loop), die Positionsmeldung kommt, wenn
+  die Achse steht. Auch bei einem Ziel gleich der aktuellen Position kommt
+  eine Meldung.
+- Geschwindigkeiten: Pan max. 400 Schritte/s (90°/s), Tilt 1400 Schritte/s
+  (ca. 1.5°/s).
+
+## 3. Berechnete Kennzahlen (Claude, 11.10.2026, nicht gemessen)
+
+- **Pan seitlich:** 2370 mm × tan(0.225°) ≈ **9.3 mm pro Mikroschritt**.
+  Feiner kann die Maschine seitlich nicht zielen. Mit Jumpern für 1/16 oder
+  1/32 wären es 4.7 bzw. 2.3 mm (Belegung der TMC2209-Jumper vorher im
+  Datenblatt prüfen; nur falls die Streuung kleiner ist als 9 mm).
+- **Pan:** ca. 41.4 mm pro Grad auf der Scheibe (2370 mm × π/180).
+- **Tilt:** Wurfparabel bei 10 m/s, 2.37 m: ca. **41 mm pro Grad** (40.8 bei
+  8°, 41.9 bei 16.5° über waagrecht, also fast linear im Winkel). Pro
+  Mikroschritt ca. 0.05 mm.
+- **Bull** (23 cm über Abschusshöhe): ca. 12.3° über waagrecht bei 10 m/s,
+  also ca. **14.5° ab Klick**. Bei 9 bzw. 11 m/s: 14.0° bzw. 11.1° über
+  waagrecht. Erster Schuss kann deshalb einige cm daneben liegen.
+- **Geschwindigkeit:** 1 % schneller (0.1 m/s) → ca. 6 mm höher. Vermutlich
+  die Hauptursache der Streuung in der Höhe.
+- Grobe Matrix vor dem ersten Wurf: A ≈ [[±41, 0], [0, 41]] mm pro Grad
+  (Vorzeichen von Pan noch unbekannt).
+
+## 4. Planvorschlag (11.10.2026, wartet auf OK)
+
+### Aufbau
+
+```
+Kamera ──> dartvision.measure() ──┐
+                                  v
+                   PC: Steuerung (Python, Steuerung/pc/)
+                   Modell, Korrektur, Ablauf, Protokoll
+                                  │  USB seriell, 115200 Baud, Textzeilen
+                                  v
+                   Arduino UNO R4 + Sketch des Nutzers
+                         │                 │
+                 Pan/Tilt-Motoren     Servo-Riegel
+```
+
+### Schritte
+
+Jeder Schritt einzeln: bauen, Nutzer testet, dann gemeinsam weiter.
+
+Sonntag, ohne Maschine:
+- **S1 Verbindung:** Python spricht mit dem bestehenden Sketch (unverändert).
+  Port automatisch (USB-Kennung des Arduino) oder einstellbar. Wartet auf die
+  Meldung «steht bei … Schritte», liest die Schritte zurück, erkennt
+  Fehlermeldungen, Zeitlimits, protokolliert den ganzen Verkehr. Dazu ein
+  Simulator, der antwortet wie der Sketch (Tests ohne Hardware). Test mit
+  dem Nutzer: nur `s` (fährt nichts).
+- **S2 Handbetrieb:** Fenster mit Kamerabild. Tasten verstellen Pan/Tilt,
+  `home`, Auslösen nur mit Bestätigung und Countdown. Für die ersten Schüsse.
+- **S3 Wurf messen:** nach dem Auslösen kurz warten, Bild nehmen, mit der
+  Kamera-KI messen, eine Zeile ins Protokoll (Pan/Tilt in Schritten, Treffer,
+  Abweichung). Kein Dart gefunden → nochmals messen oder Wurf auslassen.
+- **S4 Rechnung + Simulation:** Modell, Kleinste-Quadrate-Schätzung,
+  Korrekturregel. Simulierte Würfe mit Streuung, um Korrekturregeln zu
+  vergleichen.
+
+Montag, mit Maschine:
+- **M1 Trockentest:** `home`, Achsen fahren, Servo ohne Federspannung.
+  Pan-Richtung ansehen.
+- **M2 Erster Schuss** mit den Startwerten aus Abschnitt 3 (Pan 5.5°, Tilt
+  ca. 14.5° ab Klick).
+- **M3 Streuung:** ca. 5 Würfe mit gleicher Einstellung → Standardabweichung.
+- **M4 Probewürfe:** Kreuz oder Raster um das Bull (z. B. Pan ±2°, Tilt
+  ±3°), je 1–2 Würfe → A und b mit kleinsten Quadraten. Restfehler mit der
+  Streuung vergleichen (zeigt, ob ein lineares Modell reicht).
+- **M5 Zielen:** Ziel wählen (BULL, T20 …), Maschine stellt ein, Wurf,
+  Korrektur. Auswertung über ca. 10 Würfe.
+
+### Korrekturrechnung (Vorschlag)
+
+- Modell: **Treffer = A · (Pan, Tilt) + b**, A 2×2 in mm pro Grad (mit
+  Kopplung), b Verschiebung in mm. Eingabe sind die Winkel, die der Arduino
+  tatsächlich meldet (nach Rundung auf Schritte).
+- Zielen: (Pan, Tilt) = A⁻¹ · (Ziel − b), auf die Grenzen beschränkt.
+- Nach jedem Wurf: e = Treffer − Vorhersage, **b ← b + g · e**.
+- g = 1 (volle Korrektur) verfolgt den Zufall: Streuung wächst um √2
+  (Deming-Trichterexperiment). Vorschlag: g = 1/n (Mittelwert der bisherigen
+  Würfe), aber mindestens ca. 0.2, damit langsames Wandern verfolgt wird.
+  Entscheid nach M3 und Simulation.
+- b gilt für die ganze Scheibe: Ein Wurf auf T20 verbessert auch das Bull.
+
+### Sicherheit beim Auslösen (Ideen, gemeinsam festlegen)
+
+- `r` nur nach Taste + sichtbarem Countdown (z. B. 3 s), jede Taste bricht ab.
+  Ohne Bestätigung nie.
+- Nur auslösen, wenn beide Achsen referenziert sind und stillstehen.
+  Optional: Kamera prüft vorher, dass kein Dart mehr in der Scheibe steckt.
+- Hardware-Hinweise an den Nutzer: Minus des UBEC mit GND des Arduino
+  verbinden (gemeinsame Masse für das Servosignal). Beim Hochladen oder
+  Neustart des Arduino ist der Servo kurz ohne Signal: dann nie gespannt
+  lassen.
+
+### Technische Entscheide (vorgeschlagen)
+
+- Python mit **pyserial** (BSD-3). Installation noch nicht gefragt/erfolgt.
+- Sketch zunächst unverändert verwenden. Kopie nach `Steuerung/arduino/`
+  (nach OK). Erweiterungen nur falls nötig (maschinenlesbare Statuszeile,
+  Meldung verlorener Schritte bei `home`, `r` nur bei Stillstand).
+- Paket `dartcontrol` in `Steuerung/pc/`, Befehle deutsch. Nur **eine** Datei
+  importiert `dartvision` (wegen Umzug nach `Kamera/`). Tests laufen ohne
+  dartvision und ohne Hardware.
+- Python-Umgebung: die des Kamerateils mitbenutzen (enthält KI und torch),
+  pyserial per `uv run --with pyserial`, damit nichts ausserhalb von
+  `Steuerung/` geändert wird. Später sauber eintragen (mit dem Nutzer bzw.
+  dem Kamera-Chat abklären).
+- Laptop: Port automatisch, Kamera-Konfiguration wählbar
+  (`config/prozessor.yaml` für ohne Grafikkarte).
+
+### Risiken
+
+- **Schrittverlust Pan:** direkt angetrieben, nicht selbsthemmend. Rückstoss
+  oder Spannen von Hand kann Pan verdrehen, ohne dass die Maschine es merkt.
+  Kamera würde einen Sprung sehen. Abhilfe falls nötig: Pan-Referenzfahrt
+  vor jedem Wurf (wenige Sekunden).
+- Pan-Auflösung 9.3 mm (siehe oben).
+- Tilt-Hebel nicht linear: zeigt sich im Restfehler von M4, dann Modell
+  erweitern.
+- Modelldateien (`modelle/`) liegen nur im Hauptordner
+  `C:\Users\mr_st\Dartwurfmaschine`, nicht im Worktree. Für den Betrieb an
+  der Maschine klären, von wo gestartet wird.
+- GitHub Actions testet nur `tests/` im Hauptordner (`testpaths`). Tests der
+  Steuerung dort aufnehmen braucht eine Änderung ausserhalb von `Steuerung/`
+  → nur nach Rückfrage.
+
+## 5. Offene Fragen an den Nutzer
+
+1. OK zum Plan und zur Reihenfolge?
+2. pyserial installieren (Rückfrage mit Begründung steht aus)?
+3. Sketch als Kopie nach `Steuerung/arduino/` übernehmen?
+
+## 6. Stand und nächste Schritte
+
+- 11.10.2026: Unterlagen gelesen, Hardware erfragt, Sketch gelesen,
+  Planvorschlag gemacht. Noch kein Code.
+- Nächster Schritt nach OK: S1 (Verbindung + Simulator).
