@@ -19,9 +19,9 @@ Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
 | v3 | 5.10.2026 | v2 | DeepDarts + 17 eigene Handyfotos (schwarze Spitzen) | erstes Nachtraining mit dem Toledo-301 | ersetzt |
 | v4 | 5.10.2026 | v3 | DeepDarts + 38 eigene Handyfotos (schwarze und weisse Spitzen) | beide Spitzenfarben | ersetzt |
 | v5 | 6.10.2026 | v4 | DeepDarts + 38 Handyfotos + 66 Webcam-Bilder | erste Bilder von der Webcam | ersetzt |
-| v6 | 7.10.2026 | v5 | + 55 Webcam-Bilder von links (4 Positionen) | linke Positionen | **Standard** |
-| v7 | 7.10.2026 | v6 | + 99 Webcam-Bilder von links (Runde 2) | Ansicht mit «langen Darts» | Kandidat, Test mit Runde 3 |
-| v8 | 11.10.2026 | YOLO26x (COCO) | DeepDarts + alle eigenen Trainingsbilder (wie v7) | grösstes Modell, 59 statt 2.6 Mio. Parameter | Kandidat, Test mit Runde 3 |
+| v6 | 7.10.2026 | v5 | + 55 Webcam-Bilder von links (4 Positionen) | linke Positionen | ersetzt |
+| v7 | 7.10.2026 | v6 | + 99 Webcam-Bilder von links (Runde 2) | Ansicht mit «langen Darts» | ersetzt |
+| v8 | 11.10.2026 | YOLO26x (COCO) | DeepDarts + alle eigenen Trainingsbilder (wie v7) | grösstes Modell, 59 statt 2.6 Mio. Parameter | **Standard** (mit Mehrfachauswertung) |
 
 ## Ergebnisse auf meinem Board (Toledo-301)
 
@@ -216,6 +216,7 @@ mit Feinanpassung des Rasters und Mindestsicherheit 0.05 für die Spitze.
 |---|---|---|---|---|---|---|
 | 1 | 49 Würfe + 6 leer, 4 linke Positionen, 7.10.2026 | v5 (66) | 44 von 49 (90 %) | 2.4 / 2.9 mm | 86 % | 0 |
 | 2 | 99 Würfe, 4 neue linke Positionen, 7.10.2026 | v6 (121) | 55 von 99 (56 %) | 3.6 / 4.5 mm | 49 % | – |
+| 3 | 171 Würfe + 39 leer, 5 neue linke Positionen, 11.10.2026 | v8 (220), Mehrfachauswertung 5× | 133 von 171 (78 %) | 1.5 / 2.3 mm | 75 % | 0 von 39 |
 
 Runde 1 im Detail: Schwarz 23 von 24 (Median 2.7 mm, Feld 92 %), Weiss 21
 von 25 (Median 1.8 mm, Feld 80 %). Schwächste Position: die am stärksten
@@ -243,6 +244,60 @@ Position 1) und wurde Standard. Erkenntnis: Jede wirklich neue
 Kameraperspektive braucht eigene Trainingsbilder. Persönliche Beobachtung
 beim Annotieren: Die weissen Spitzen sind für mich leichter zu erkennen.
 
+**Runde 3 im Detail (11.10.2026):** 210 Bilder aus 5 neuen linken
+Positionen, je etwa zur Hälfte schwarze und weisse Spitzen, 39 leere
+Scheiben. Getestet wurden v6, v7 und v8, jeweils ohne und mit
+Mehrfachauswertung (5 Varianten). Gezählt wie an der Maschine: pro Bild nur
+die sicherste Spitze, mit Feinanpassung des Rasters.
+
+| Modell | gemessen | davon unter 10 mm | Fehler Median | Feld richtig | falsche Treffer auf leeren Scheiben |
+|---|---|---|---|---|---|
+| v6 | 120 von 171 | 96 | 3.0 mm | 96 (56 %) | 0 von 39 |
+| v6, 5× | 137 | 106 | 3.5 mm | 105 (61 %) | 0 |
+| v7 | 138 | 124 | 2.5 mm | 118 (69 %) | 0 |
+| v7, 5× | 146 | 129 | 2.3 mm | 124 (73 %) | 0 |
+| v8 | 129 | 125 | 1.5 mm | 122 (71 %) | 0 |
+| **v8, 5×** | 136 | **132** | **1.6 mm** | **129 (75 %)** | **0** |
+
+Nach Kameraposition (Anteil des Doppelrings an der Bildhöhe in Klammern),
+Feld richtig:
+
+| Position | v7, 5× | v8, 5× |
+|---|---|---|
+| 1 (25 %, weit weg, leicht von unten) | 21 von 31 | 16 von 31 |
+| 2 (32 %, sehr steil von links) | 24 von 43 | 30 von 43 |
+| 3 (47 %, nah) | 26 von 32 | **29 von 32** |
+| 4 (35 %, von links unten) | 26 von 32 | **29 von 32** |
+| 5 (36 %, von links unten) | 27 von 33 | 25 von 33 |
+
+Nach Spitzenfarbe (v8, 5×): Schwarz 57 von 86 Feldern richtig (66 %),
+Weiss 72 von 85 (85 %).
+
+**Erkenntnisse aus Runde 3:**
+- **v8 wird Standard, mit Mehrfachauswertung.** Wenn v8 misst, liegt es fast
+  immer richtig: 132 von 136 Messungen unter 10 mm, bei v7 sind es 129 von
+  146. Für die Maschine ist eine fehlende Messung weniger schlimm als eine
+  falsche, denn eine falsche würde das Zielen in die falsche Richtung
+  korrigieren.
+- **Keine falschen Treffer auf leeren Scheiben**, bei keinem Modell, auch
+  nicht mit Mehrfachauswertung. v8 meldet auf leeren Scheiben nicht einmal
+  einen Kandidaten mit Sicherheit 0.001.
+- **v8 lässt aber Würfe aus**, vor allem bei Position 1 und 5. Bei Position 1
+  ist die Scheibe klein (25 %, unter den empfohlenen 30 %) und die Darts
+  zeigen fast auf die Kamera: Der Flight verdeckt die Spitze. Bei 17 der 33
+  ausgelassenen Würfe fand v8 eine Spitze unter der Schwelle von 0.05, meist
+  an der richtigen Stelle. Eine tiefere Schwelle (z. B. 0.01) würde 6 Würfe
+  mehr messen, 5 davon richtig. Weil ich das an Runde 3 abgelesen habe, prüfe
+  ich es erst mit der nächsten Runde, bevor ich die Schwelle ändere.
+- **Die Position der Kamera ist entscheidend:** nah (47 %) oder von links
+  unten (35 %) sind 29 von 32 Feldern richtig, weit weg oder sehr steil nur
+  etwa die Hälfte bis zwei Drittel.
+- **Weisse Spitzen werden besser erkannt** als schwarze (85 % gegen 66 %
+  richtige Felder). Das passt zu meiner Beobachtung beim Annotieren.
+
+Danach kamen die Bilder ins Training (Ordner `training_links3`, vorher
+`test_runde3`).
+
 ## v6, 7. Oktober 2026
 
 - **Grundlage:** Modell v5 (weitertrainiert)
@@ -267,7 +322,7 @@ beim Annotieren: Die weissen Spitzen sind für mich leichter zu erkennen.
 - **Fester Webcam-Testsatz von vorne:** Schwarz 10 von 10, Median 1.6 mm,
   Feld 9 von 10; Weiss 9 von 10, Median 1.5 mm, Feld 7 von 10. Praktisch wie
   v6.
-- **Runde 3:** steht noch aus.
+- **Runde 3:** besser als v6, aber schlechter als v8 (siehe Lernkurve).
 
 ## v8, 11. Oktober 2026: das grösste Modell
 
@@ -332,17 +387,21 @@ DeepDarts verschlechtert sie das Ergebnis (v6: Fehler 2.1 statt 1.2 mm).
 Für DeepDarts-Bilder muss sie deshalb ausgeschaltet sein
 (`detection.refine: false`).
 
-**Offen:** Runde 3 von links entscheidet, ob v8 Standard wird.
+**Runde 3:** v8 mit Mehrfachauswertung ist das beste Modell und seit
+11.10.2026 Standard (siehe Lernkurve). Auf diesem PC rechnet es auf der
+Grafikkarte (`backend: torch`). Ohne Grafikkarte gibt es die Einstellungen
+`config/prozessor.yaml` (Prozessor, ohne Mehrfachauswertung).
 
 ## Nächste Versionen (geplant)
 
 - Testsatz **von links** (die Sicht der Maschine) mit je 20 Würfen pro
   Farbe und einigen leeren Scheiben, für die endgültige Genauigkeitszahl
   (Etappe 5).
-- Runde 3 (4 linke Positionen mit leeren Bildern): v6, v7 und v8 testen,
-  jeweils mit und ohne Mehrfachauswertung. Das beste Modell wird Standard.
-- Danach wird v8 mit den Bildern der Runde 3 weitertrainiert (wie bisher mit
-  `--geduld 0`, Start bei v8).
+- **v9:** v8 weitertrainiert mit den Bildern der Runde 3
+  (`training_links3`), 30 Epochen, `--geduld 0`. Test mit Runde 4.
+- Runde 4: dabei auch prüfen, ob eine tiefere Schwelle für die Spitze
+  (0.01 statt 0.05) mehr richtige Messungen bringt, ohne falsche Treffer auf
+  leeren Scheiben.
 
 ## Lizenz der Modelle
 

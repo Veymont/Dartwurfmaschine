@@ -181,3 +181,4 @@ $env:UV_CACHE_DIR = "C:\Users\mr_st\.uv\cache"
 | 4.10.2026 | Trainingspakete (`uv sync --all-groups`): PyTorch 2.14.1 mit CUDA 13.0, Ultralytics 8.4.173, onnx, pandas | siehe `uv.lock` | `.venv` im Projekt (zusammen ca. 3.5 GB) |
 | 4.10.2026 | vortrainierte Gewichte YOLO26n (von Ultralytics beim ersten Training geladen) | – | `modelle\basis\yolo26n.pt` |
 | 4.10.2026 | GitHub CLI (über winget), Anmeldung als Veymont | 2.102.0 | `C:\Program Files\GitHub CLI` |
+| 10.10.2026 | vortrainierte Gewichte YOLO26x (113 MB, von Ultralytics auf GitHub) für Modell v8 | v8.4.0 | `modelle\basis\yolo26x.pt` |

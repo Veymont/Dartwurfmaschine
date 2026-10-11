@@ -769,10 +769,23 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     wie die ONNX-Datei über Ultralytics, `auswerten --backend torch`.
     v8: 28 ms pro Bild, mit tta 5 91 ms. Achtung: Zeitmessung von OpenCV im
     selben Prozess wie PyTorch ist stark verfälscht (Threads), getrennt messen.
-  - test_runde3 angelegt, aber noch leer (Nutzer nimmt auf). Plan für Runde 3:
-    4 linke Positionen (A nah 45–50 %, B «lange Darts», C höher/tiefer,
-    D weiter weg 30–35 %), je ca. 20 Würfe (10 schwarz, 10 weiss) und
-    4 leere Bilder.
+  - **Runde 3 (11.10.2026):** 210 Bilder, 5 Positionen, 171 Würfe + 39 leer
+    (Bild 95: Eingabe auf Wunsch des Nutzers von 13 auf 26 korrigiert).
+    Auswertung wie an der Maschine (sicherste Spitze, Skript
+    scratchpad/r3_analyse.py): v8 5× Feld 75 %, 132/136 Messungen < 10 mm,
+    v7 5× 73 %, v6 61 %; 0 falsche Treffer auf leeren Scheiben bei allen.
+    v8 lässt Würfe aus (Pos 1: 25 %, Darts zeigen zur Kamera; Pos 5).
+    Schwelle 0.01 statt 0.05 brächte +6 Messungen (5 richtig), an Runde 3
+    abgelesen, deshalb erst mit Runde 4 prüfen. Details docs/Modelle.md.
+  - **v8 ist Standard** (modelle/dartvision.onnx und .pt = v8), Standard-
+    konfiguration `backend: torch`, `tta: 5`. `config/prozessor.yaml` für
+    ohne Grafikkarte bzw. während eines Trainings (opencv, tta 1).
+    ACHTUNG: Während eines Trainings von x (22 von 24 GB belegt) keine
+    Erkennung auf der Grafikkarte starten, sonst droht Speichermangel.
+  - test_runde3 umbenannt in **training_links3**, Vorlage aus 430 Bildern,
+    Datensatz datensaetze/v9 (alle eigenen Ordner, 6-fach, + DeepDarts).
+    **Training v9x** gestartet 11.10.2026 (Start v8x best.pt, 30 Epochen,
+    Batch 12, `--geduld 0`), Log scratchpad/train_v9x.log, ca. 4.5 h.
 - **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
   LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.
   Nicht mehr `--anzeige` vorschlagen. Frage 5 in Abschnitt 8 ist damit

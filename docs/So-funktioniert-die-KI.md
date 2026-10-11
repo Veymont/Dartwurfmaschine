@@ -33,9 +33,10 @@ Kanten oder Farbübergänge. Spätere Schichten setzen diese zu komplexeren
 Mustern zusammen, z. B. «schwarz-weisse Segmentgrenze trifft auf roten Ring».
 Man nennt solche Netze **Faltungsnetze** (Convolutional Neural Networks).
 
-Die Gewichte der Filter sind die **Parameter** des Netzes. Unser Modell
-YOLO26n hat rund 2,4 Millionen davon. Am Anfang sind sie (fast) zufällig, die
-richtigen Werte findet das Netz beim Training selbst.
+Die Gewichte der Filter sind die **Parameter** des Netzes. YOLO26n, mit dem
+ich angefangen habe, hat rund 2,6 Millionen davon, YOLO26x (ab Modell v8)
+rund 59 Millionen. Am Anfang sind sie (fast) zufällig, die richtigen Werte
+findet das Netz beim Training selbst.
 
 ## 3. Keypoints als Objekte
 
@@ -57,8 +58,11 @@ einzigen Durchgang und sagt für viele Stellen gleichzeitig voraus, ob dort ein
 Objekt ist, welche Klasse es hat und wo genau die Box liegt. Das ist schnell
 genug für einen gewöhnlichen Prozessor.
 
-Wir verwenden **YOLO26** von Ultralytics, die kleinste Variante «n».
-Eine Besonderheit von YOLO26 ist, dass es «NMS-frei» arbeitet: Frühere
+Ich verwende **YOLO26** von Ultralytics. Bis Modell v7 war es die kleinste
+Variante «n», ab Modell v8 die grösste Variante «x». Sie ist deutlich
+genauer (siehe `docs/Modelle.md`), braucht aber für flüssiges Arbeiten eine
+Grafikkarte: ca. 28 ms pro Bild auf der RTX 4090 statt ca. 0.8 s auf dem
+Prozessor. Eine Besonderheit von YOLO26 ist, dass es «NMS-frei» arbeitet: Frühere
 YOLO-Versionen fanden dasselbe Objekt oft mehrfach und brauchten danach einen
 Aufräumschritt (Non-Maximum Suppression). YOLO26 lernt direkt, jedes Objekt
 nur einmal zu melden. Die Ausgabe sind höchstens 300 Kandidaten mit je

@@ -54,6 +54,9 @@ def test_merge_runs_keeps_rare_tip_from_first_run():
     assert tip.confidence == pytest.approx(0.06)   # nicht 0.012: ginge sonst unter die Schwelle
 
 
-def test_config_tta_default_off():
-    assert load_config().model.tta == 1
-    assert load_config(overrides={"model": {"tta": 5}}).model.tta == 5
+def test_config_tta_standard_and_cpu():
+    from dartvision.config import PROJECT_ROOT
+    assert load_config().model.tta == 5
+    cpu = load_config(PROJECT_ROOT / "config" / "prozessor.yaml")
+    assert (cpu.model.backend, cpu.model.tta) == ("opencv", 1)
+    assert load_config(overrides={"model": {"tta": 3}}).model.tta == 3

@@ -1,0 +1,9 @@
+# Ohne Grafikkarte (z. B. Demo auf einem Laptop): Modell auf dem Prozessor
+# ausführen, ohne Mehrfachauswertung. Mit Modell v8 ca. 0.8 s pro Bild.
+# Auch verwenden, während ein Training die Grafikkarte belegt.
+#
+#   uv run python -m dartvision kamera --config config/prozessor.yaml
+
+model:
+  backend: opencv
+  tta: 1

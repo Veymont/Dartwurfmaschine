@@ -62,12 +62,13 @@ camera:
   path: null
 
 model:
-  # Trainiertes KI-Modell im ONNX-Format
+  # Trainiertes KI-Modell im ONNX-Format (seit 11.10.2026 Modell v8, YOLO26x)
   path: modelle/dartvision.onnx
   # Womit das Modell ausgeführt wird: opencv (OpenCV-DNN) oder onnxruntime auf
   # dem Prozessor, torch auf der Grafikkarte (NVIDIA; braucht die .pt-Datei mit
-  # gleichem Namen neben der ONNX-Datei und die Trainingspakete)
-  backend: opencv
+  # gleichem Namen neben der ONNX-Datei und die Trainingspakete).
+  # Ohne Grafikkarte: --config config/prozessor.yaml
+  backend: torch
   # Bildgrösse, mit der das Modell trainiert wurde (Quadrat, Pixel)
   input_size: 800
   # Zwei Durchgänge: zuerst das ganze Bild grob, dann ein Ausschnitt um die
@@ -76,7 +77,9 @@ model:
   # Mehrfachauswertung: Der Ausschnitt um die Scheibe wird so oft leicht
   # verschoben und vergrössert ausgewertet und das Ergebnis gemittelt
   # (1 = aus, höchstens 9). Kostet pro Variante einen Durchgang mehr.
-  tta: 1
+  # Mit 5 Varianten in Runde 3 mehr richtige Felder (v8: 71 -> 75 %),
+  # keine falschen Spitzen auf leeren Scheiben.
+  tta: 5
   # Durchschnittsscheibe für die Feinanpassung, erzeugt mit dem Befehl «vorlage»
   # aus annotierten Bildern meines Boards
   template: modelle/scheibenvorlage.npy

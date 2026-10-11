@@ -94,9 +94,12 @@ Gemessen mit Modell v6, Feinanpassung an:
 Die Mehrfachauswertung findet bei schwierigen Ansichten mehr Spitzen und
 schadet von vorne nicht. Genauer wird die einzelne Spitze dadurch kaum. Die
 zusätzlichen Kandidaten sind zweite Vorschläge neben der richtigen Spitze.
-Ob dadurch auf leeren Scheiben falsche Spitzen entstehen, prüfe ich mit
-Runde 3, die leere Bilder enthält. Bis dahin bleibt sie ausgeschaltet
-(`tta: 1`).
+
+**Runde 3 (11.10.2026):** Auf 39 leeren Scheiben entstand auch mit
+Mehrfachauswertung kein einziger falscher Treffer. Mit v8 stieg der Anteil
+richtiger Felder von 71 auf 75 %, mit v7 von 69 auf 73 %. Seither ist sie
+eingeschaltet (`tta: 5`, auf der Grafikkarte 91 statt 28 ms pro Bild). Ohne
+Grafikkarte bleibt sie aus (`config/prozessor.yaml`).
 
 ## Ideen
 

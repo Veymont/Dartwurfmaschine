@@ -26,7 +26,7 @@ Nur für das Training (Abhängigkeitsgruppe `train`, nicht auf dem Maschinen-PC)
 | Software | Version | Lizenz | Wozu | Quelle |
 |---|---|---|---|---|
 | Ultralytics | 8.4.173 | AGPL-3.0 | Training von YOLO26 | <https://github.com/ultralytics/ultralytics> |
-| YOLO26n, vortrainierte Gewichte (COCO) | 8.4.x | AGPL-3.0 | Startpunkt des Trainings | <https://github.com/ultralytics/assets> |
+| YOLO26n und YOLO26x, vortrainierte Gewichte (COCO) | 8.4.x | AGPL-3.0 | Startpunkt des Trainings (n bis Modell v7, x ab Modell v8) | <https://github.com/ultralytics/assets> |
 | PyTorch (CUDA 13.0) | 2.14.1 | BSD-3-Clause | Rechnen auf der Grafikkarte | <https://pytorch.org> |
 | torchvision | 0.29.1 | BSD-3-Clause | Bildfunktionen für PyTorch | <https://pytorch.org/vision> |
 | ONNX | 1.23.1 | Apache-2.0 | Export des Modells | <https://onnx.ai> |
