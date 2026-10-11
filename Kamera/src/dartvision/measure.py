@@ -34,6 +34,15 @@ class Measurement:
     color_grid: float | None = None                # Anteil der Farbstichproben, die zum Raster passen
     color_field: str | None = None                 # "passt", "passt nicht" oder "unsicher"
     refine_shift: float | None = None              # Verschiebung durch die Feinanpassung (normiert)
+    # Feldwahrscheinlichkeit, z. B. [("T20", 0.92), ("S20", 0.08)], das wahrscheinlichste zuerst
+    field_probabilities: list[tuple[str, float]] = dc_field(default_factory=list)
+
+    @property
+    def field_confidence(self) -> float | None:
+        """Wahrscheinlichkeit, dass das gemessene Feld stimmt (0 bis 1)."""
+        if not self.ok:
+            return None
+        return dict(self.field_probabilities).get(self.field.name, 0.0)
 
 
 def measure_detection(detection: Detection, config: Config) -> Measurement:
@@ -59,7 +68,7 @@ def measure_detection(detection: Detection, config: Config) -> Measurement:
     tip = tips[0]
     x, y = apply_homography(homography.image_to_board, [(tip.x, tip.y)])[0]
     hit = score_field(x, y, config.rings, config.bull_outer_score)
-    return Measurement(
+    m = Measurement(
         ok=True,
         message=f"Treffer {hit.name}",
         detection=detection,
@@ -70,6 +79,26 @@ def measure_detection(detection: Detection, config: Config) -> Measurement:
         boundary_distance=boundary_distance(x, y, config.rings),
         warnings=warnings,
     )
+    add_field_probabilities(m, config)
+    return m
+
+
+UNCERTAIN_FIELD = 0.8   # unter dieser Wahrscheinlichkeit gibt es einen Hinweis
+
+
+def add_field_probabilities(m: Measurement, config: Config) -> None:
+    """Berechnet die Feldwahrscheinlichkeit (siehe probability.py) und gibt bei
+    unsicheren Feldern einen Hinweis."""
+    from .probability import field_probabilities, format_probabilities
+
+    m.warnings = [w for w in m.warnings if not w.startswith("Feld unsicher")]
+    if not m.ok:
+        m.field_probabilities = []
+        return
+    m.field_probabilities = field_probabilities(*m.tip_board, config.position_sigma_mm / config.radius_mm,
+                                                config.rings, config.bull_outer_score)
+    if m.field_confidence < UNCERTAIN_FIELD:
+        m.warnings.append(f"Feld unsicher: {format_probabilities(m.field_probabilities)}")
 
 
 _TEMPLATES: dict = {}
@@ -107,6 +136,7 @@ def apply_refinement(m: Measurement, image, config: Config, template) -> None:
         m.field = score_field(x, y, config.rings, config.bull_outer_score)
         m.boundary_distance = boundary_distance(x, y, config.rings)
         m.message = f"Treffer {m.field.name}"
+        add_field_probabilities(m, config)
 
 
 def add_color_check(m: Measurement, image, config: Config) -> None:

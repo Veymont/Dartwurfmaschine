@@ -211,12 +211,53 @@ Hinweis ins Protokoll und ins Kontrollbild. Je nach Blickwinkel werfen die
 Stege Schatten auf das Nachbarfeld, und Licht oder Spiegelungen können die
 Farben verfälschen.
 
-## 8. Ausführen ohne Grafikkarte
+## 7c. Feldwahrscheinlichkeit
+
+Jede Messung hat einen kleinen Fehler. Liegt ein Treffer nahe an einer
+Feldgrenze, kann er deshalb auch im Nachbarfeld liegen. Statt nur «T20» gibt
+das Programm darum an, wie wahrscheinlich jedes Feld ist, z. B. «T20 62 %,
+S20 38 %».
+
+Gerechnet wird so: Der wahre Treffer liegt vermutlich in der Nähe des
+gemessenen Punktes, verteilt wie eine Glockenkurve (Normalverteilung) mit
+einer typischen Abweichung σ pro Richtung. Das Programm legt ein feines Raster
+von 41 × 41 Punkten über ±3σ um den gemessenen Punkt, gewichtet jeden Punkt
+mit der Glockenkurve und zählt, wie viel Gewicht in welches Feld fällt.
+
+σ = 1.3 mm habe ich aus Runde 3 bestimmt (Modell v8, Bilder, die es nie
+gesehen hat): Mit diesem Wert stimmen die Wahrscheinlichkeiten am besten mit
+den echten Feldern überein. Die Probe: Bei 117 von 134 Würfen war das
+Programm zu mindestens 95 % sicher, davon waren 99 % richtig. Liegt die
+Wahrscheinlichkeit des gemessenen Feldes unter 80 %, gibt es den Hinweis
+«Feld unsicher».
+
+## 7d. Überwachung der Kamera
+
+An der Maschine steht die Kamera fest. Das erkannte Raster sollte deshalb
+von Wurf zu Wurf fast gleich bleiben: In Runde 3 schwankte es bei fester
+Kamera um 0.1–0.3 mm, höchstens um 1.2 mm. Das Programm vergleicht jedes
+Raster mit dem ersten der Sitzung. Weicht es um mehr als 2 mm ab, erscheint
+die Warnung «Kamera verrutscht?». Dann ist entweder die Kamera verrutscht
+(Halterung prüfen) oder die Scheibe in diesem Bild falsch erkannt worden
+(Wurf prüfen). Die Messung selbst bleibt richtig, solange die Scheibe richtig
+erkannt wird, weil das Raster in jedem Bild neu bestimmt wird.
+
+## 8. Ausführen auf Prozessor und Grafikkarte
 
 Trainiert wird mit PyTorch auf der Grafikkarte (RTX 4090). Für den Einsatz
 wird das Netz ins Format **ONNX** exportiert, eine Datei mit allen Schichten
-und Parametern. OpenCV kann diese Datei auf jedem gewöhnlichen Prozessor
-ausführen, ohne PyTorch und ohne Grafikkarte.
+und Parametern. Diese Datei läuft auf verschiedenen Wegen:
+
+- **OpenCV** oder **ONNX Runtime** auf jedem gewöhnlichen Prozessor.
+- **DirectML** (über ONNX Runtime) auf jeder Grafikkarte unter Windows, auch
+  auf der eingebauten Grafik eines Laptops.
+
+Mit der Einstellung `backend: auto` misst das Programm beim Start kurz jedes
+Gerät und nimmt das schnellste. Auf meinem PC sind das mit Modell v8 pro
+Durchgang: RTX 4090 13 ms, Prozessor 308 ms, eingebaute Intel-Grafik 714 ms.
+Die eingebaute Grafik ist hier also langsamer als der Prozessor, bei neueren
+Laptops kann das anders sein. Würde ein Bild mit Mehrfachauswertung länger
+als 1 s dauern, schaltet das Programm sie aus.
 
 ## 9. Ergebnisse
 

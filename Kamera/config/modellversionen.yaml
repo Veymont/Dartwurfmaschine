@@ -1,0 +1,30 @@
+# Alle Modellversionen für die Lernkurve (Befehl «lernkurve»).
+# eigene_handy / eigene_webcam: Anzahl eigener annotierter Bilder im Training
+# (dazu immer die 12'830 DeepDarts-Trainingsbilder).
+# gesehen: eigene Testordner, die diese Version beim Training schon gesehen hat
+# (dort ist das Ergebnis zu gut und zählt nicht als unabhängiger Test).
+
+versionen:
+  - {name: v1, datum: 2026-10-04, groesse: n, grundlage: COCO, eigene_handy: 0, eigene_webcam: 0,
+     datei: modelle/dartvision_v1_skalierung03.onnx}
+  - {name: v2, datum: 2026-10-04, groesse: n, grundlage: COCO, eigene_handy: 0, eigene_webcam: 0,
+     datei: modelle/dartvision_v2_skalierung075.onnx}
+  - {name: v3, datum: 2026-10-05, groesse: n, grundlage: v2, eigene_handy: 17, eigene_webcam: 0,
+     datei: modelle/dartvision_v3_2026-10-05.onnx}
+  - {name: v4, datum: 2026-10-05, groesse: n, grundlage: v3, eigene_handy: 38, eigene_webcam: 0,
+     datei: modelle/dartvision_v4_2026-10-05.onnx}
+  - {name: v5, datum: 2026-10-06, groesse: n, grundlage: v4, eigene_handy: 38, eigene_webcam: 66,
+     datei: modelle/dartvision_v5_2026-10-06.onnx}
+  - {name: v6, datum: 2026-10-07, groesse: n, grundlage: v5, eigene_handy: 38, eigene_webcam: 121,
+     datei: modelle/dartvision_v6_2026-10-07.onnx}
+  - {name: v7, datum: 2026-10-07, groesse: n, grundlage: v6, eigene_handy: 38, eigene_webcam: 220,
+     datei: modelle/dartvision_v7_2026-10-07.onnx}
+  - {name: v8, datum: 2026-10-11, groesse: x, grundlage: COCO, eigene_handy: 38, eigene_webcam: 220,
+     datei: modelle/dartvision_v8_2026-10-11.onnx}
+  - {name: v9, datum: 2026-10-11, groesse: x, grundlage: v8, eigene_handy: 38, eigene_webcam: 430,
+     datei: modelle/dartvision_v9_2026-10-11.onnx, gesehen: [training_links3]}
+
+# Testsätze der Lernkurve
+tests:
+  - {name: Runde 3 von links, ordner: daten/eigene/training_links3/bilder}
+  - {name: Test von vorne, ordner: [daten/eigene/test_v4_schwarz/bilder, daten/eigene/test_v4_weiss/bilder]}

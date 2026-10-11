@@ -181,6 +181,14 @@ Kameraposition und Spitzenfarbe, dazu falsche Treffer auf leeren Scheiben:
 uv run python -m dartvision auswerten --bilder daten\eigene\test_runde4\bilder
 ```
 
+Neue Modellversionen trage ich in `config/modellversionen.yaml` ein. Danach
+zeichnet dieser Befehl die Lernkurve über alle Versionen neu
+(`docs/bilder/lernkurve.png`):
+
+```powershell
+uv run python -m dartvision lernkurve --messen
+```
+
 Nach neuen Annotationen wird auch die Durchschnittsscheibe für die
 Feinanpassung des Rasters neu erzeugt (Testsätze sind absichtlich nicht
 enthalten):

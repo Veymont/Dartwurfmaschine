@@ -7,6 +7,7 @@ Bisher vorhanden:
   trainieren   trainiert das KI-Modell (nur Entwicklungs-PC)
   exportieren  exportiert das trainierte Modell als ONNX-Datei
   auswerten    misst die Genauigkeit auf Bildern mit bekannter Lösung
+  lernkurve    vergleicht alle Modellversionen und zeichnet ein Diagramm
   benchmark    misst, wie lange eine Auswertung dauert
   messen      wertet Würfe mit dem KI-Modell aus (Bildordner oder Webcam)
   aufnehmen    nimmt eigene Trainingsbilder mit der Webcam auf
@@ -287,6 +288,21 @@ def _print_machine_summary(result) -> None:
                 print(line(f"{title} {g}", [r for r in result.machine if r[key] == g]))
 
 
+def cmd_lernkurve(args: argparse.Namespace) -> int:
+    from .learning_curve import RESULTS_FILE, load_results, load_versions, measure_versions, plot, save_results
+
+    if args.messen or not RESULTS_FILE.is_file():
+        print("Messe alle Modellversionen mit denselben Testbildern (dauert einige Minuten) ...")
+        rows = measure_versions(load_versions())
+        save_results(rows)
+        print(f"Ergebnisse: {RESULTS_FILE}")
+    else:
+        rows = load_results()
+        print(f"Verwende die gespeicherten Ergebnisse ({RESULTS_FILE}); neu messen mit --messen")
+    print(f"Diagramm: {plot(rows)}")
+    return 0
+
+
 def cmd_benchmark(args: argparse.Namespace) -> int:
     import cv2 as cv
 
@@ -306,10 +322,11 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     h, w = frames[0].image.shape[:2]
     print(f"Prozessor: {platform.processor() or platform.machine()}, OpenCV-Threads: {cv.getNumThreads()}")
     print(f"{len(frames)} Bilder mit {w}x{h} Pixeln, Modell {config.model.path.name}")
-    for backend in ("opencv", "onnxruntime"):
+    for backend in ("opencv", "onnxruntime", "directml"):
         for two_pass in (False, True):
             try:
-                det = OnnxDetector(config.model.path, backend, config.model.input_size, two_pass=two_pass)
+                det = OnnxDetector(config.model.path, backend, config.model.input_size, two_pass=two_pass,
+                                   device=config.model.device)
                 det.detect(frames[0])  # Aufwärmen
             except Exception as e:  # noqa: BLE001  Backend auf diesem PC nicht nutzbar
                 print(f"  {backend:<12} nicht nutzbar: {e}")
@@ -519,8 +536,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_arg(p)
     p.add_argument("--bilder", default="datensaetze/deepdarts/test_d2.txt", help="Bildliste oder Ordner")
     p.add_argument("--anzahl", type=int, help="nur so viele zufällig gewählte Bilder")
-    p.add_argument("--backend", choices=["opencv", "onnxruntime", "torch"],
-                   help="torch = Grafikkarte, braucht die .pt-Datei neben der ONNX-Datei")
+    p.add_argument("--backend", choices=["auto", "opencv", "onnxruntime", "directml", "torch"],
+                   help="auto = schnellstes Gerät; directml = Grafikkarte (jede unter Windows); "
+                        "torch = NVIDIA-Grafikkarte mit der .pt-Datei")
     p.add_argument("--ein-durchgang", action="store_true",
                    help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
     p.add_argument("--tta", type=int, help="Mehrfachauswertung mit so vielen Varianten (1 = aus, höchstens 9)")
@@ -531,6 +549,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--verkleinern", type=float, metavar="ANTEIL",
                    help="Testbild verkleinert in ein Full-HD-Bild setzen, z. B. 0.4 = Doppelring 40 %% der Bildhöhe")
     p.set_defaults(func=cmd_auswerten)
+
+    p = sub.add_parser("lernkurve", help="alle Modellversionen vergleichen und als Diagramm zeigen")
+    p.add_argument("--messen", action="store_true",
+                   help="alle Versionen neu messen (sonst die gespeicherten Ergebnisse zeichnen)")
+    p.set_defaults(func=cmd_lernkurve)
 
     p = sub.add_parser("benchmark", help="Laufzeit der KI-Erkennung messen")
     _add_config_arg(p)

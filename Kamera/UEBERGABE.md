@@ -813,6 +813,31 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     Ringverhältnisse geprüft: 318/319 abgelesene Punktzahlen passen zur
     Geometrie, Bull aussen 25 richtig, nur der absolute Durchmesser (340 mm)
     ist nicht nachgemessen; Grenzen.md neu geschrieben.
+  - **Features 11.10.2026 (Wunsch des Nutzers):**
+    - `backend: auto` (Standard): misst DirectML auf allen Grafikkarten,
+      ONNX Runtime CPU und OpenCV und nimmt das Schnellste; tta wird 1, wenn
+      ein Bild sonst > 1 s braucht. `onnxruntime` ersetzt durch
+      `onnxruntime-directml` 1.24.4 (Windows, enthält auch CPU). Auf diesem PC:
+      4090/DML 13 ms, CPU 308 ms, Intel UHD 770 714 ms pro Durchgang. DML auf
+      Runde 3: 129/171 Felder (torch fp16: 132), D1 94.2 %, vorne 20/20.
+      `backend: torch` bleibt als Option.
+    - Feldwahrscheinlichkeit (`probability.py`, `detection.position_sigma_mm:
+      1.3`, aus Runde 3 v8 bestimmt, kalibriert), Hinweis «Feld unsicher» < 80 %.
+    - `RasterWatch` in session.py: Warnung «Kamera verrutscht?» ab 2 mm
+      Verschiebung zum ersten Raster der Sitzung (`reset()` nach bewusstem
+      Umstellen). Neue CSV-Spalten feld_sicherheit_prozent,
+      feld_wahrscheinlich, kamera_verschiebung_mm.
+    - Befehl `lernkurve [--messen]`: alle Versionen aus
+      config/modellversionen.yaml, gleiche Einstellungen (tta 1, ohne
+      Feinanpassung), Ergebnisse docs/lernkurve.csv, Diagramm
+      docs/bilder/lernkurve.png. Neue Versionen dort eintragen.
+    - Doppelring-Aussenkante vom Nutzer gemessen: genau 340 mm.
+    - Spitzenfarbe weiss (Begründung docs/Modelle.md).
+    - Nicht gemacht (Nutzer: im Steuerungs-Chat gelöst oder unnötig):
+      automatische Wurferkennung (Steuerung löst nach 1.5 s aus), Streubild,
+      Spielmodus, Sitzungsbericht; Differenzbild (Idee 2) «vielleicht».
+  - **ERINNERUNG:** Nutzer will am Ende jeder Antwort an den letzten Test
+    `test_final` erinnert werden, bis er gemacht ist (siehe Memory).
   - **Feinanpassung seit v8 aus** (`detection.refine: false`): Runde 3 ohne
     132 statt 129 Felder, Test vorne weiss ohne 10/10 statt 9/10. Achtung:
     `modelle/scheibenvorlage.npy` enthält seit 11.10. auch training_links3

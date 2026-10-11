@@ -205,6 +205,65 @@ unten). Mit der alten Schwelle 0.25 fand v5 bei Weiss 8 von 10.
 - **DeepDarts-Testbilder:** D1 (500 Bilder) PCS 88.0 %, D2 64.0 %, Fehler
   1.1 / 1.4 mm. Kein Vergessen.
 
+## Lernkurve über alle Versionen
+
+![Lernkurve](bilder/lernkurve.png)
+
+Alle Versionen habe ich am 11. Oktober 2026 mit denselben Testbildern und
+denselben Einstellungen neu gemessen (Befehl `lernkurve --messen`): ohne
+Mehrfachauswertung, ohne Feinanpassung, pro Bild zählt die sicherste Spitze.
+Die Zahlen sind deshalb untereinander vergleichbar, weichen aber leicht von
+den Werten in den einzelnen Abschnitten ab (dort mit den damaligen
+Einstellungen). Die Ergebnisse stehen in `docs/lernkurve.csv`.
+
+| Version | Modell | eigene Trainingsbilder | Runde 3 von links: Felder richtig | Test von vorne: Felder richtig | DeepDarts D1: Punktzahl richtig |
+|---|---|---|---|---|---|
+| v1 | klein (n) | 0 | 0 % | 0 % | 89.4 % |
+| v2 | klein (n) | 0 | 0 % | 0 % | 89.2 % |
+| v3 | klein (n) | 17 Handyfotos | 12 % | 30 % | 89.4 % |
+| v4 | klein (n) | 38 Handyfotos | 16 % | 30 % | 87.4 % |
+| v5 | klein (n) | 38 + 66 Webcam | 37 % | 90 % | 86.2 % |
+| v6 | klein (n) | 38 + 121 Webcam | 57 % | 85 % | 87.8 % |
+| v7 | klein (n) | 38 + 220 Webcam | 70 % | 75 % | 89.0 % |
+| v8 | **gross (x)** | 38 + 220 Webcam | **72 %** | **100 %** | **94.2 %** |
+| v9 | gross (x) | 38 + 430 Webcam | (100 %, Runde 3 trainiert) | 100 % | 94.4 % |
+
+Was die Kurve zeigt:
+- **Eigene Bilder sind entscheidend.** Ohne Bilder meines Boards (v1, v2)
+  erkennt das Modell das Toledo-301 gar nicht, obwohl es DeepDarts sehr gut
+  kann. Mit jeder Runde Webcam-Bilder steigt der Anteil richtiger Felder von
+  links: 16 → 37 → 57 → 70 %.
+- **Webcam-Bilder zählen mehr als Handyfotos.** Der grosse Sprung kam mit
+  den ersten 66 Webcam-Bildern (v5), weil die Testbilder auch von der Webcam
+  stammen.
+- **Das grosse Modell lohnt sich.** v8 hat genau dieselben Trainingsbilder
+  wie v7, ist aber auf allen drei Tests besser, am deutlichsten auf DeepDarts
+  (+5 Prozentpunkte) und von vorne.
+- **Der Test von vorne ist klein** (20 Würfe). Ein Wurf entspricht 5 %, die
+  Schwankungen zwischen v5 und v7 sind deshalb Zufall.
+- Für v9 ist Runde 3 kein Test mehr, weil es diese Bilder gelernt hat. Den
+  unabhängigen Test für v9 liefert der letzte Testsatz (`test_final`).
+
+## Spitzenfarbe: weiss für die Maschine
+
+Ich verwende an der Maschine **weisse Spitzen**. Darauf beruht der Entscheid:
+
+| Daten | Modell | schwarz: Felder richtig | weiss: Felder richtig |
+|---|---|---|---|
+| Runde 3 (5 Positionen von links, 86 schwarze und 85 weisse Würfe) | v8 mit Mehrfachauswertung | 60 von 86 (70 %) | **72 von 85 (85 %)** |
+| Runde 1 (4 Positionen von links, 24 schwarze und 25 weisse Würfe) | v5 | 22 von 24 (92 %) | 20 von 25 (80 %) |
+| Test von vorne (je 10 Würfe) | v8 | 10 von 10 | 10 von 10 |
+
+- Die grösste und neueste Messung (Runde 3, über 170 Würfe, bestes Modell)
+  spricht klar für weiss. In Runde 1 mit dem alten Modell v5 war schwarz
+  etwas besser, bei nur je etwa 25 Würfen. Von vorne gibt es keinen
+  Unterschied.
+- Auch beim Annotieren sehe ich die weissen Spitzen leichter. Eine helle
+  Spitze hebt sich vom dunklen Lochraster und von den schwarzen Feldern besser
+  ab. Schwarze Spitzen verschwinden auf den schwarzen Feldern fast.
+- Den endgültigen Vergleich liefert der letzte Testsatz `test_final` (je 20
+  Würfe pro Farbe).
+
 ## Lernkurve: rollender Test von links
 
 Ab jetzt wird jede neue Aufnahme zuerst als Test für das aktuelle Modell
