@@ -862,6 +862,15 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     (modelle/dartvision.onnx/.pt = v9), Release modell-v9. Abgelesene
     Punktzahlen 40/40 passend. test_final NIE trainieren. Lernkurve enthält
     jetzt den Schlusstest.
+  - **Abschlussprüfung 11.10.2026:** Robustheitstest (scratchpad/robust.py,
+    blur_sweep.py): Unschärfe ist die Schwachstelle (Bewegung 11 px -> Scheibe
+    nicht erkannt). Neu: `Measurement.sharpness` + Warnung «Bild unscharf»
+    unter 150 (echte Bilder 700–1500). Neu: `measure(..., known_tips=[...])`
+    übergeht alte, noch steckende Darts (8 mm Radius); mit echten
+    Mehrdart-Bildern NICHT geprüft. Prüfbericht docs/Pruefbericht.md,
+    Gesamtdoku für die Arbeit docs/Projektdokumentation.md (für Claude-Projekt
+    als Kontext), Abbildungen in docs/bilder. Der Kamera-Chat ist damit
+    abgeschlossen (Nutzer, 11.10.2026).
   - **Bugfix:** OnnxDetector.from_config nimmt jetzt min(min_confidence,
     min_tip_confidence) als interne Schwelle (vorher wirkte eine
     Spitzen-Schwelle unter 0.05 nicht).
