@@ -20,6 +20,8 @@ Standardmodell liegt zusätzlich unter `modelle/dartvision.onnx`.
 | v4 | 5.10.2026 | v3 | DeepDarts + 38 eigene Handyfotos (schwarze und weisse Spitzen) | beide Spitzenfarben | ersetzt |
 | v5 | 6.10.2026 | v4 | DeepDarts + 38 Handyfotos + 66 Webcam-Bilder | erste Bilder von der Webcam | ersetzt |
 | v6 | 7.10.2026 | v5 | + 55 Webcam-Bilder von links (4 Positionen) | linke Positionen | **Standard** |
+| v7 | 7.10.2026 | v6 | + 99 Webcam-Bilder von links (Runde 2) | Ansicht mit «langen Darts» | Kandidat, Test mit Runde 3 |
+| v8 | 11.10.2026 | YOLO26x (COCO) | DeepDarts + alle eigenen Trainingsbilder (wie v7) | grösstes Modell, 59 statt 2.6 Mio. Parameter | Kandidat, Test mit Runde 3 |
 
 ## Ergebnisse auf meinem Board (Toledo-301)
 
@@ -252,15 +254,95 @@ beim Annotieren: Die weissen Spitzen sind für mich leichter zu erkennen.
   Unterschied bei 10 Würfen.
 - **Runde 2:** siehe Lernkurve.
 
+## v7, 7. Oktober 2026
+
+- **Grundlage:** Modell v6 (weitertrainiert)
+- **Daten:** wie v6, zusätzlich `training_links2` (99 Bilder der Runde 2,
+  4 linke Positionen, davon eine mit «langen Darts»)
+- **Training:** 30 Epochen ohne frühen Abbruch (`--geduld 0`). Ein erster
+  Versuch brach nach 21 Epochen ab, weil sich das Modell auf den
+  DeepDarts-Validierungsbildern nicht mehr verbesserte. Beim Weitertrainieren
+  mit eigenen Bildern ist dieser Abbruch falsch, deshalb gibt es seither die
+  Option `--geduld`.
+- **Fester Webcam-Testsatz von vorne:** Schwarz 10 von 10, Median 1.6 mm,
+  Feld 9 von 10; Weiss 9 von 10, Median 1.5 mm, Feld 7 von 10. Praktisch wie
+  v6.
+- **Runde 3:** steht noch aus.
+
+## v8, 11. Oktober 2026: das grösste Modell
+
+Bisher habe ich das kleinste YOLO26-Modell (n, 2.6 Mio. Parameter)
+verwendet. Für v8 habe ich das grösste genommen (x, 59 Mio. Parameter), das
+noch gut in die 24 GB der Grafikkarte passt. Ein Modell anderer Grösse kann
+nicht auf v7 aufbauen, weil sein Aufbau anders ist. Deshalb lernt es alles
+in einem einzigen Lauf.
+
+- **Grundlage:** YOLO26x, von Ultralytics auf COCO vortrainiert
+- **Daten:** wie v7 (DeepDarts und alle eigenen Trainingsordner, ohne
+  Testsätze), eigene Bilder 11-fach wiederholt, zusammen 18'506 Bilder pro
+  Epoche
+- **Einstellungen:** wie bisher, 100 Epochen ohne frühen Abbruch, 12 Bilder
+  pro Rechenschritt (19 GB Grafikspeicher)
+- **Training:** 12.7 Stunden auf der RTX 4090. Beste Epoche: die letzte.
+
+Rechenzeit pro Durchgang (800×800 Pixel) der fünf Grössen, gemessen mit
+zufälligen Gewichten:
+
+| Grösse | Parameter | Prozessor (i9-13900K) | Grafikkarte (RTX 4090) |
+|---|---|---|---|
+| n | 2.6 Mio. | 22 ms | ca. 13 ms |
+| s | 10 Mio. | 55 ms | ca. 12 ms |
+| m | 22 Mio. | 143 ms | ca. 14 ms |
+| l | 26 Mio. | 184 ms | ca. 23 ms |
+| x | 59 Mio. | 380 ms | ca. 20 ms |
+
+Mit v8 dauert ein ganzes Bild (zwei Durchgänge) auf der Grafikkarte 28 ms
+(Backend `torch`), mit Mehrfachauswertung (5 Varianten) 91 ms. Auf dem
+Prozessor sind es ca. 0.8 s, für eine Demo ohne Grafikkarte reicht das noch.
+
+**Fester Webcam-Testsatz von vorne** (mit Feinanpassung):
+
+| | v6 schwarz | **v8 schwarz** | v6 weiss | **v8 weiss** |
+|---|---|---|---|---|
+| Dartspitze gefunden | 10 von 10 | 10 von 10 | 9 von 10 | **10 von 10** |
+| Fehler der Spitze, Median | 1.4 mm | **1.3 mm** | 1.3 mm | **1.0 mm** |
+| Fehler der Spitze, Mittel | 2.5 mm | **1.6 mm** | 1.6 mm | **1.4 mm** |
+| Feld richtig | 9 von 10 | **10 von 10** | 8 von 10 | **10 von 10** |
+
+Zum ersten Mal sind alle 20 Würfe im richtigen Feld. Die Mehrfachauswertung
+bringt hier nichts mehr.
+
+**DeepDarts-Testbilder** (je 500, ohne Feinanpassung, siehe unten):
+
+| | v6 | **v8** | DeepDarts-Paper |
+|---|---|---|---|
+| D1: Punktzahl im Bild richtig (PCS) | 87.8 % | **94.2 %** | 94.7 % |
+| D1: Fehler der Spitzen, Mittel | 1.2 mm | **0.9 mm** | |
+| D1: zusätzliche Fehlerkennungen | 55 | **11** | |
+| D2: Punktzahl im Bild richtig (PCS) | 68.7 % | **79.3 %** | 84.0 % |
+| D2: Fehler der Spitzen, Mittel | 1.5 mm | **1.1 mm** | |
+| D2: zusätzliche Fehlerkennungen | 30 | **6** | |
+
+v8 kommt damit nahe an die Werte des DeepDarts-Papers heran, obwohl es
+zusätzlich mein eigenes Board gelernt hat.
+
+**Achtung bei DeepDarts-Auswertungen:** Die Feinanpassung des Rasters
+verwendet die Durchschnittsscheibe meines Toledo-301. Auf den Scheiben von
+DeepDarts verschlechtert sie das Ergebnis (v6: Fehler 2.1 statt 1.2 mm).
+Für DeepDarts-Bilder muss sie deshalb ausgeschaltet sein
+(`detection.refine: false`).
+
+**Offen:** Runde 3 von links entscheidet, ob v8 Standard wird.
+
 ## Nächste Versionen (geplant)
 
-- **v7:** zusätzlich die 99 Bilder der Runde 2 (`training_links2`),
-  Start bei v6. Test mit der nächsten Runde.
 - Testsatz **von links** (die Sicht der Maschine) mit je 20 Würfen pro
   Farbe und einigen leeren Scheiben, für die endgültige Genauigkeitszahl
   (Etappe 5).
-- **v6:** falls nötig, mit weiteren Webcam-Bildern, vor allem von links
-  aus leicht unterschiedlichen Positionen.
+- Runde 3 (4 linke Positionen mit leeren Bildern): v6, v7 und v8 testen,
+  jeweils mit und ohne Mehrfachauswertung. Das beste Modell wird Standard.
+- Danach wird v8 mit den Bildern der Runde 3 weitertrainiert (wie bisher mit
+  `--geduld 0`, Start bei v8).
 
 ## Lizenz der Modelle
 

@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "standard.yaml"
 
 SOURCES = ("webcam", "video", "folder", "synthetic")
-BACKENDS = ("opencv", "onnxruntime")
+BACKENDS = ("opencv", "onnxruntime", "torch")
 
 
 @dataclass(frozen=True)

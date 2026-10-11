@@ -64,7 +64,9 @@ camera:
 model:
   # Trainiertes KI-Modell im ONNX-Format
   path: modelle/dartvision.onnx
-  # Womit das Modell ausgeführt wird: opencv (OpenCV-DNN) oder onnxruntime
+  # Womit das Modell ausgeführt wird: opencv (OpenCV-DNN) oder onnxruntime auf
+  # dem Prozessor, torch auf der Grafikkarte (NVIDIA; braucht die .pt-Datei mit
+  # gleichem Namen neben der ONNX-Datei und die Trainingspakete)
   backend: opencv
   # Bildgrösse, mit der das Modell trainiert wurde (Quadrat, Pixel)
   input_size: 800

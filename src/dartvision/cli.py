@@ -490,7 +490,8 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_arg(p)
     p.add_argument("--bilder", default="datensaetze/deepdarts/test_d2.txt", help="Bildliste oder Ordner")
     p.add_argument("--anzahl", type=int, help="nur so viele zufällig gewählte Bilder")
-    p.add_argument("--backend", choices=["opencv", "onnxruntime"])
+    p.add_argument("--backend", choices=["opencv", "onnxruntime", "torch"],
+                   help="torch = Grafikkarte, braucht die .pt-Datei neben der ONNX-Datei")
     p.add_argument("--ein-durchgang", action="store_true",
                    help="nur ein Durchgang (für bereits zugeschnittene Bilder wie bei DeepDarts)")
     p.add_argument("--tta", type=int, help="Mehrfachauswertung mit so vielen Varianten (1 = aus, höchstens 9)")

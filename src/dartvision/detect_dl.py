@@ -24,7 +24,10 @@ heraus, und eine Spitze, die nur in einer Variante knapp erkannt wird, geht
 nicht verloren.
 
 Ausgeführt wird das Modell mit OpenCV-DNN oder mit ONNX Runtime. Beide
-brauchen weder PyTorch noch eine Grafikkarte.
+brauchen weder PyTorch noch eine Grafikkarte. Für grosse Modelle (YOLO26x)
+gibt es zusätzlich das Backend «torch»: Es rechnet mit PyTorch auf der
+Grafikkarte (NVIDIA, CUDA) und verwendet die .pt-Datei mit gleichem Namen
+wie die ONNX-Datei.
 """
 
 from __future__ import annotations
@@ -71,6 +74,8 @@ class OnnxDetector(Detector):
             import onnxruntime as ort
             self._session = ort.InferenceSession(str(self.model_path), providers=["CPUExecutionProvider"])
             self._input_name = self._session.get_inputs()[0].name
+        elif backend == "torch":
+            self._torch = _load_torch_model(self.model_path)
         else:
             raise ValueError(f"Unbekanntes Backend «{backend}».")
 
@@ -86,6 +91,11 @@ class OnnxDetector(Detector):
 
         Gibt ein Feld mit den Zeilen (x, y, Sicherheit, Klasse) in Pixeln zurück.
         """
+        if self.backend == "torch":
+            res = self._torch.predict(square, imgsz=self.size, conf=self.min_confidence, device=0, half=True,
+                                      max_det=300, verbose=False)[0].boxes
+            xyxy, conf, cls = (t.cpu().numpy() for t in (res.xyxy, res.conf, res.cls))
+            return np.column_stack([(xyxy[:, 0:2] + xyxy[:, 2:4]) / 2, conf, cls]).reshape(-1, 4)
         blob = cv.dnn.blobFromImage(square, 1 / 255.0, (self.size, self.size), swapRB=True, crop=False)
         if self.backend == "opencv":
             self._net.setInput(blob)
@@ -136,6 +146,23 @@ class OnnxDetector(Detector):
             return Detection(self._detect_in(img, crop_box))
         runs = [self._detect_in(img, variant_crop(crop_box, *v)) for v in TTA_VARIANTS[:self.tta]]
         return Detection(merge_runs(runs, crop_box.side))
+
+
+def _load_torch_model(model_path: Path):
+    """Lädt die .pt-Datei zum ONNX-Modell für die Grafikkarte (braucht die Trainingspakete)."""
+    import os
+    os.environ.setdefault("YOLO_AUTOINSTALL", "false")
+    try:
+        import torch
+        from ultralytics import YOLO
+    except ImportError as e:
+        raise RuntimeError("Backend «torch» braucht die Trainingspakete: uv sync --all-groups") from e
+    if not torch.cuda.is_available():
+        raise RuntimeError("Backend «torch» braucht eine NVIDIA-Grafikkarte mit CUDA.")
+    pt = model_path if model_path.suffix == ".pt" else model_path.with_suffix(".pt")
+    if not pt.is_file():
+        raise FileNotFoundError(f"Für das Backend «torch» fehlt {pt}")
+    return YOLO(str(pt))
 
 
 class BoardCrop:
