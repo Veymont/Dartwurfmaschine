@@ -560,10 +560,7 @@ immer mit `uv run python -m dartvision <befehl>`. Tests seit 10.10.2026 mit
 Am 10.10.2026 blockierte SAC auch uvs Startprogramm `.venv\Scripts\python.exe`.
 Kurz ersetzt durch das offizielle Startprogramm von Python; danach hat der
 Nutzer **SAC selbst ausgeschaltet** (10.10.2026). Das uv-Startprogramm ist
-wieder eingesetzt. Die Python-Startprogramme liegen noch als
-`.venv\Scripts\python*.exe.stdlib` daneben (python.exe.stdlib war beim
-Zurücksetzen vom laufenden Training belegt; nach dem Training in den
-Scratchpad verschieben). Für Claude gilt eine Erlaubnisregel für `uv run`
+wieder eingesetzt. Für Claude gilt eine Erlaubnisregel für `uv run`
 in `.claude/settings.local.json` (PowerShell-Tool verwenden, dort ist uv im
 PATH und die uv-Umgebungsvariablen kommen aus den Einstellungen).
 Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
@@ -762,10 +759,20 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     `modelle/basis/yolo26x.pt` (113 MB, mit OK geladen). Training
     **v8x** gestartet: datensaetze/v7/data.yaml (DeepDarts + alle eigenen
     Trainingsordner), Start bei den COCO-Gewichten, 100 Epochen, Batch 12
-    (19 GB), `--geduld 0`, ca. 8.5 min pro Epoche -> ca. 14 h. Log im
-    Scratchpad, Ergebnisse modelle/training/v8x. Danach exportieren und mit
-    Runde 3 gegen v6/v7 testen. Für schnelle Auswertung von x fehlt noch ein
-    Backend auf der Grafikkarte (PyTorch ist schon da).
+    (19 GB), `--geduld 0`. **Fertig 11.10.2026** nach 12.7 h, beste Epoche
+    100. Dateien `modelle/dartvision_v8_2026-10-11.onnx` und `.pt`. Test von
+    vorne: 20/20 Spitzen, 20/20 Felder, Median 1.3/1.0 mm. DeepDarts (OHNE
+    Feinanpassung messen, die Toledo-Vorlage verfälscht fremde Scheiben):
+    D1 PCS 94.2 % (v6 87.8), D2 79.3 % (v6 68.7). Noch kein Release, nicht
+    Standard: Entscheid mit Runde 3 (v6/v7/v8, je mit und ohne `--tta 5`).
+  - **Backend `torch`** (Grafikkarte): lädt die .pt-Datei mit gleichem Namen
+    wie die ONNX-Datei über Ultralytics, `auswerten --backend torch`.
+    v8: 28 ms pro Bild, mit tta 5 91 ms. Achtung: Zeitmessung von OpenCV im
+    selben Prozess wie PyTorch ist stark verfälscht (Threads), getrennt messen.
+  - test_runde3 angelegt, aber noch leer (Nutzer nimmt auf). Plan für Runde 3:
+    4 linke Positionen (A nah 45–50 %, B «lange Darts», C höher/tiefer,
+    D weiter weg 30–35 %), je ca. 20 Würfe (10 schwarz, 10 weiss) und
+    4 leere Bilder.
 - **LCD des Boards (7.10.2026, ausdrücklicher Entscheid des Nutzers):** Das
   LCD bleibt aus und wird NIE verwendet, weder ausgelesen noch abgetippt.
   Nicht mehr `--anzeige` vorschlagen. Frage 5 in Abschnitt 8 ist damit
