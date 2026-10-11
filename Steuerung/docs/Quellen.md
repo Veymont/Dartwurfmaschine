@@ -9,6 +9,8 @@ Lizenzen am 11.10.2026 direkt in den Repositories bzw. Lizenzdateien geprüft.
 | pyserial | 3.5 | BSD-3-Clause | serielle Verbindung (USB) zum Arduino | [GitHub](https://github.com/pyserial/pyserial), [Doku](https://pyserial.readthedocs.io), [PyPI](https://pypi.org/project/pyserial/) |
 | PyYAML | aus dem Kamerateil | MIT | Einstellungsdatei `steuerung.yaml` | [GitHub](https://github.com/yaml/pyyaml) |
 | matplotlib | 3.11.2 | Matplotlib-Lizenz (PSF-basiert, frei verwendbar) | Grafiken für die Arbeit (Trichterexperiment, Auswertung) | [matplotlib.org](https://matplotlib.org), [Lizenz](https://matplotlib.org/stable/project/license.html) |
+| Pillow | 12.3.0 | MIT-CMU (HPND, frei verwendbar) | Text im Steuerungsfenster mit der Windows-Schrift Segoe UI | [python-pillow.github.io](https://python-pillow.github.io), [Lizenz](https://github.com/python-pillow/Pillow/blob/main/LICENSE) |
+| Schrift Segoe UI | in Windows enthalten | Teil der Windows-Lizenz (nur benutzt, nicht weitergegeben) | Schrift im Steuerungsfenster | [Microsoft Learn](https://learn.microsoft.com/typography/font-list/segoe-ui) |
 | Windows-Sprachausgabe (System.Speech), winsound | in Windows bzw. Python enthalten | – | Ansage des Feldes, Pieptöne | [Microsoft Learn](https://learn.microsoft.com/dotnet/api/system.speech.synthesis.speechsynthesizer) |
 | NumPy | aus dem Kamerateil | BSD-3-Clause | Rechnen (Ausgleichsrechnung, ab Schritt S4) | [numpy.org](https://numpy.org) |
 | pytest | aus dem Kamerateil | MIT | automatische Tests | [pytest.org](https://docs.pytest.org) |

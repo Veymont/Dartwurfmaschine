@@ -126,6 +126,30 @@ class AimController:
             return "Referenzschuss aufs Bull (Startwerte aus der Physik)"
         return "Zielen"
 
+    def phase_title(self) -> str:
+        """Kurzer Titel für die Kopfzeile des Fensters."""
+        if self.phase == AimPhase.SCATTER:
+            return "Streuungstest"
+        if self.phase == AimPhase.PROBE:
+            return f"Probeschuss {self.probe_index + 1} / {len(self.settings.probe_targets_mm)}"
+        if self.phase == AimPhase.REFERENCE:
+            return "Referenzschuss"
+        return "Zielen"
+
+    def phase_detail(self) -> str:
+        """Eine Zeile Erklärung zur Phase (unter dem Titel)."""
+        if self.phase == AimPhase.SCATTER:
+            return (f"Wurf {len(self.scatter_shots) + 1} von {self.scatter_test} · gleiche Einstellung, "
+                    "keine Korrektur")
+        if self.phase == AimPhase.PROBE:
+            x, y = self.settings.probe_targets_mm[self.probe_index]
+            return f"Kalibrierung · Ziel {x:+.0f} / {y:+.0f} mm vom Bull"
+        if self.phase == AimPhase.REFERENCE:
+            if self.loaded_from:
+                return f"Ziel Bull · gespeicherte Kalibrierung vom {self.loaded_from}"
+            return "Ziel Bull · Startwerte aus der Physik"
+        return f"Ziel {self.target[0]} · Nachstellen nach jedem Wurf"
+
     def set_user_target(self, name: str, xy_mm: tuple[float, float]) -> str:
         self.user_target = (name, (float(xy_mm[0]), float(xy_mm[1])))
         if self.phase != AimPhase.AIM:

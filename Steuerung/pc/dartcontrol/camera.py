@@ -47,6 +47,63 @@ class ShotResult:
     camera_shift_mm: float | None = None           # Verschiebung des Rasters seit dem ersten Wurf
 
 
+@dataclass
+class Diagnosis:
+    """Was die KI bei der letzten Messung gesehen hat, für die Diagnose-Ansicht im Fenster.
+
+    Koordinaten normiert (Bullmitte 0, Doppelring-Aussenkante 1, y nach oben).
+    """
+    top_image: np.ndarray | None                 # entzerrte Scheibe von vorne (quadratisch)
+    extent: float = 1.3                          # das Bild zeigt -extent … +extent
+    rings: list[float] = dc_field(default_factory=list)          # Ringgrenzen (normiert)
+    segment_inner: float = 0.092                 # Single-Bull: dort beginnen die Segmentlinien
+    refs: list[tuple] = dc_field(default_factory=list)           # (Name, x, y, Sicherheit, Status)
+    tips: list[tuple] = dc_field(default_factory=list)           # (x, y, Sicherheit, gewählt)
+    field_probabilities: list = dc_field(default_factory=list)   # [("T20", 0.62), ...]
+    rms_mm: float | None = None                  # Restfehler der Referenzpunkte
+    camera_shift_mm: float | None = None
+    message: str = ""
+
+
+DIAG_SIZE, DIAG_EXTENT = 480, 1.3
+
+
+def _diagnosis_from(image: np.ndarray, m, config, camera_shift_mm: float | None = None) -> Diagnosis:
+    """Diagnose aus einer Messung des Kamerateils (Bild, Erkennung, Homographie)."""
+    import cv2 as cv
+    from dartvision.geometry import REFERENCE_POINTS, apply_homography
+
+    rings = list(config.rings.boundaries())
+    probs = list(getattr(m, "field_probabilities", []))
+    if m.homography is None:
+        return Diagnosis(None, rings=rings, message=f"Scheibe nicht erkannt: {m.message}")
+    c = (DIAG_SIZE - 1) / 2
+    s = c / DIAG_EXTENT
+    to_top = np.array([[s, 0, c], [0, -s, c], [0, 0, 1]], dtype=float)
+    image_to_board = m.homography.image_to_board
+    top = cv.warpPerspective(image, to_top @ image_to_board, (DIAG_SIZE, DIAG_SIZE))
+    best = {}
+    for kp in m.detection.keypoints:
+        if kp.name in REFERENCE_POINTS and (kp.name not in best or kp.confidence > best[kp.name].confidence):
+            best[kp.name] = kp
+    refs = []
+    for name, kp in best.items():
+        bx, by = apply_homography(image_to_board, [(kp.x, kp.y)])[0]
+        if name in m.homography.outliers:
+            status = "verworfen"
+        elif name in m.homography.inliers:
+            status = "verwendet"
+        else:
+            status = "unsicher"
+        refs.append((name, float(bx), float(by), float(kp.confidence), status))
+    tips = []
+    for i, kp in enumerate(m.detection.tips(0.0)[:4]):
+        bx, by = apply_homography(image_to_board, [(kp.x, kp.y)])[0]
+        tips.append((float(bx), float(by), float(kp.confidence), bool(m.ok and i == 0)))
+    return Diagnosis(top, DIAG_EXTENT, rings, config.rings.bull_outer, refs, tips, probs,
+                     m.homography.rms_error * config.radius_mm, camera_shift_mm, m.message)
+
+
 def save_image(path: Path, image: np.ndarray) -> None:
     """Bild speichern (über den Kamerateil, der auch Umlaute im Pfad verträgt)."""
     from dartvision.images import write_image
@@ -120,6 +177,8 @@ class Camera(_BoardView):
         self._lock = threading.Lock()          # das KI-Modell immer nur von einem Thread benutzen
         self._refreshing = False
         self.last_frame = None
+        self.diagnosis: Diagnosis | None = None   # für die Diagnose-Ansicht im Fenster
+        self._shot_diagnosis = False               # ab dem ersten Wurf zeigt sie den letzten Wurf
 
     def load_model(self) -> None:
         """Lädt das KI-Modell (dauert beim ersten Mal einige Sekunden)."""
@@ -142,6 +201,8 @@ class Camera(_BoardView):
             m = measure(frame, self._detector, self.config)
         if m.homography is not None:
             self.board_to_image = m.homography.board_to_image
+        if not self._shot_diagnosis:                 # vor dem ersten Wurf: zeigen, was die Kamera sieht
+            self.diagnosis = _diagnosis_from(frame.image, m, self.config)
         return m
 
     def refresh_board_async(self) -> None:
@@ -209,6 +270,9 @@ class Camera(_BoardView):
             result.field_probabilities = list(getattr(m, "field_probabilities", []))
         if rec is not None:
             result.camera_shift_mm = getattr(rec, "camera_shift_mm", None)
+        self.diagnosis = _diagnosis_from(frame.image, m, self.config, result.camera_shift_mm)
+        self._shot_diagnosis = True
+        if rec is not None:
             reference = self.session.reference.position if self.session.reference else None
             image = control_image(frame.image, rec, self.config, reference, history)
             result.control_image = self.session.directory / rec.image
@@ -277,6 +341,25 @@ class SimulatedCamera(_BoardView):
         self.darts: list[tuple[float, float]] = []
         self.session_dir = session_dir
         self.last_frame = None
+        self.diagnosis = self._make_diagnosis()
+
+    def _make_diagnosis(self) -> Diagnosis:
+        """Diagnose wie bei der echten Kamera, aus der gezeichneten Scheibe (alle Sicherheiten 1.00)."""
+        import cv2 as cv
+        from dartvision.geometry import REFERENCE_POINTS
+
+        c = (DIAG_SIZE - 1) / 2
+        s = c / DIAG_EXTENT
+        to_top = np.array([[s, 0, c], [0, -s, c], [0, 0, 1]], dtype=float)
+        top = cv.warpPerspective(self.read(), to_top @ np.linalg.inv(self.board_to_image), (DIAG_SIZE, DIAG_SIZE))
+        refs = [(name, x, y, 1.0, "verwendet") for name, (x, y) in REFERENCE_POINTS.items()]
+        tips, probs = [], []
+        if self.darts:
+            x, y = self.darts[-1]
+            tips = [(x / self.radius_mm, y / self.radius_mm, 1.0, True)]
+            probs = [(self.field_name(x, y), 1.0)]
+        return Diagnosis(top, DIAG_EXTENT, list(self._rings.boundaries()), self._rings.bull_outer, refs, tips,
+                         probs, 0.0, None, "Simulation")
 
     def true_mean_hit(self, pan: float, tilt: float) -> np.ndarray:
         d = np.array([pan, tilt]) - self.true_start
@@ -290,11 +373,10 @@ class SimulatedCamera(_BoardView):
         import cv2 as cv
 
         img = self._texture.copy()
-        pts = self.image_points(self.darts) if self.darts else []
-        for i, (x, y) in enumerate(pts):
-            last = i == len(pts) - 1
-            cv.circle(img, (round(x), round(y)), 7 if last else 4, (255, 0, 255) if last else (200, 200, 200),
-                      -1, cv.LINE_AA)
+        if self.darts:                       # wie in Wirklichkeit steckt immer nur der letzte Dart
+            x, y = self.image_points(self.darts[-1:])[0]
+            cv.circle(img, (round(x), round(y)), 6, (245, 245, 245), -1, cv.LINE_AA)
+            cv.circle(img, (round(x), round(y)), 6, (40, 40, 40), 1, cv.LINE_AA)
         return img
 
     def load_model(self) -> None:
@@ -322,7 +404,9 @@ class SimulatedCamera(_BoardView):
         if np.hypot(x, y) > 1.25 * self.radius_mm:
             return ShotResult(False, "Dart nicht auf der Scheibe. (simuliert)")
         self.darts.append((x, y))
-        result = ShotResult(True, f"Treffer {self.field_name(x, y)} (simuliert)", x, y, self.field_name(x, y))
+        self.diagnosis = self._make_diagnosis()
+        result = ShotResult(True, f"Treffer {self.field_name(x, y)} (simuliert)", x, y, self.field_name(x, y),
+                            field_confidence=1.0, field_probabilities=[(self.field_name(x, y), 1.0)])
         if self.session_dir is not None:
             result.control_image = self.session_dir / "kamera" / "bilder" / f"wurf_{len(self.darts):03d}.jpg"
             write_image(result.control_image, self.read())

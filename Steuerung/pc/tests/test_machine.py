@@ -74,7 +74,7 @@ def test_jog_is_clamped_to_limits(machine):
 def test_fire_refused_before_home(machine):
     wait_until(lambda: machine.axes["Pan"].degrees is not None)
     machine.fire()
-    assert wait_until(lambda: "Nicht ausgeloest" in machine.message)
+    assert wait_until(lambda: "Nicht ausgelöst" in machine.message)
     assert machine.sim.fired == 0
 
 
@@ -94,7 +94,7 @@ def test_jog_to_lower_pan_limit_does_not_loop(machine):
     assert wait_until(lambda: machine.idle)
     assert machine.axes["Pan"].steps == CONFIG.pan.min_steps == 5
     time.sleep(0.3)
-    assert machine.sim.commands.count("pa 1.0000") == 1      # nicht endlos wiederholt
+    assert machine.sim.commands.count("pa 1.1250") == 1      # 5 Schritte genau, nicht endlos wiederholt
 
 
 def test_stale_error_is_cleared_when_firing(machine):
@@ -119,3 +119,13 @@ def test_arduino_restart_loses_reference(machine):
     machine.sim.restart()
     assert wait_until(lambda: machine.restarts == 1)
     assert not machine.referenced
+
+
+def test_target_between_steps_is_reached(machine):
+    """Ein Winkel knapp unter einer halben Stufe: gesendet (4 Stellen) und erwartet müssen gleich runden."""
+    machine.home()
+    assert wait_until(lambda: machine.referenced and machine.idle)
+    machine.move_to(tilt=13.350858206442359)       # = 12145.46 Schritte, gesendet 13.3509 = 12145.54
+    assert wait_until(lambda: machine.idle)
+    assert machine.axes["Tilt"].steps == 12145
+    assert "nicht erreicht" not in machine.message

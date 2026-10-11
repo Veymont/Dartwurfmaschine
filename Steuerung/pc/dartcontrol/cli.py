@@ -1,13 +1,15 @@
-"""Befehle der Steuerung, aufgerufen im Ordner Steuerung\\pc mit
+"""Befehle der Steuerung. Am einfachsten über Steuerung\\steuerung.cmd <befehl>
+(startet uv mit den richtigen Paketen, siehe docs/Einrichtung.md).
 
-    uv run --with pyserial==3.5 python -m dartcontrol <befehl>
-
-Bisher vorhanden:
   ports       zeigt die seriellen Anschlüsse (COM-Ports) und markiert den Arduino
   verbinden   verbindet mit dem Arduino und fragt den Status ab (fährt nichts)
   konsole     Befehle von Hand schicken wie im seriellen Monitor, mit Protokoll
   maschine    Fenster mit Kamerabild: zielt selbst, Auslösen mit Countdown,
-              misst nach dem Schuss, lernt und stellt nach (--simulation: alles simuliert)
+              misst nach dem Schuss, lernt und stellt nach (--simulation: alles simuliert).
+              Nach einer echten Sitzung entsteht die Auswertung automatisch.
+  trichter    Trichterexperiment: Korrekturregeln vergleichen (Grafik)
+  auswertung  Grafiken und Kennzahlen einer Sitzung, öffnet danach den Ordner
+  simulation  ganze Sitzung automatisch simulieren, mit Auswertung
 
 Mit --simulation antwortet statt des Arduino ein Simulator (ohne Maschine).
 """
@@ -16,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import sys
 import threading
 import time
 from datetime import datetime
@@ -30,6 +34,34 @@ FIRING_COMMANDS = ("r", "w")
 
 def _session_dir(name: str) -> Path:
     return SESSIONS_DIR / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{name}"
+
+
+def _open_folder(folder: Path, args: argparse.Namespace) -> None:
+    """Ergebnisordner im Explorer öffnen, damit ich die Grafiken gleich sehe (ausser mit --nicht-oeffnen)."""
+    if getattr(args, "nicht_oeffnen", False) or sys.platform != "win32":
+        return
+    try:
+        os.startfile(folder)
+    except OSError as e:
+        print(f"Ordner konnte nicht geöffnet werden ({e}).")
+
+
+def _report(session: Path, args: argparse.Namespace, with_images: bool = False) -> int:
+    """Auswertung nach Steuerung/ergebnisse/<Sitzung> schreiben, ausgeben und den Ordner öffnen."""
+    from .config import CONTROL_ROOT
+    from .report import make_report
+
+    out = CONTROL_ROOT / "ergebnisse" / session.name
+    try:
+        lines = make_report(session, out, with_images=with_images)
+    except ImportError:
+        print("Für die Grafiken fehlt matplotlib: bitte über steuerung.cmd starten.")
+        return 1
+    for line in lines:
+        print(line)
+    print(f"Ergebnisse (Grafiken, Daten, INFO.md): {out}")
+    _open_folder(out, args)
+    return 0
 
 
 def _print_line(line: str) -> None:
@@ -217,6 +249,11 @@ def cmd_maschine(args: argparse.Namespace) -> int:
         if camera is not None:
             camera.close()
     print(f"Sitzung gespeichert in {session_dir}")
+    if mode == "echt" and (session_dir / "wuerfe.csv").exists():
+        print("Erstelle die Auswertung ...")       # echte Würfe: Grafiken gleich für die Arbeit ablegen
+        return _report(session_dir, args)
+    if (session_dir / "wuerfe.csv").exists():
+        print("Auswertung bei Bedarf mit: steuerung.cmd auswertung")
     return 0
 
 
@@ -234,6 +271,7 @@ def cmd_trichter(args: argparse.Namespace) -> int:
     for name, (still, moving) in summary.items():
         print(f"  {name:<45} {still:>11.1f} mm {moving:>7.1f} mm")
     print(f"Ergebnisse (Grafik, Werte, INFO.md): {out}")
+    _open_folder(out, args)
     return 0
 
 
@@ -250,19 +288,13 @@ def _find_session(arg: str | None) -> Path | None:
 
 
 def cmd_auswertung(args: argparse.Namespace) -> int:
-    from .config import CONTROL_ROOT
-    from .report import make_report
-
     session = _find_session(args.ordner)
     if session is None:
         print("Keine Sitzung gefunden. Ordner angeben, z. B. "
               "auswertung sitzungen\\2026-10-12_14-00-00_maschine")
         return 1
-    out = CONTROL_ROOT / "ergebnisse" / session.name
-    for line in make_report(session, out, with_images=args.mit_bildern):
-        print(line)
-    print(f"Ergebnisse (Grafiken, Daten, INFO.md): {out}")
-    return 0
+    print(f"Werte die Sitzung {session.name} aus ...")
+    return _report(session, args, with_images=args.mit_bildern)
 
 
 def cmd_simulation(args: argparse.Namespace) -> int:
@@ -270,11 +302,9 @@ def cmd_simulation(args: argparse.Namespace) -> int:
     from .aiming import AimController
     from .autorun import StepClock, run_automatic
     from .camera import SimulatedCamera
-    from .config import CONTROL_ROOT
     from .link import ArduinoLink, SerialLog
     from .machine import Machine
     from .provenance import write_session_info
-    from .report import make_report
     from .simulator import SimulatedArduino
     from .station import Station
     from .throwlog import ThrowLog
@@ -309,16 +339,7 @@ def cmd_simulation(args: argparse.Namespace) -> int:
         save_image(session_dir / "fenster.png", station._draw(clock()))
     finally:
         machine.close()
-    out = CONTROL_ROOT / "ergebnisse" / session_dir.name
-    try:
-        lines = make_report(session_dir, out)
-    except ImportError:
-        print("Für die Grafiken fehlt matplotlib (mit --with matplotlib==3.11.2 starten).")
-        return 1
-    for line in lines:
-        print(line)
-    print(f"Ergebnisse (Grafiken, Daten, INFO.md): {out}")
-    return 0
+    return _report(session_dir, args)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -353,11 +374,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--wandern", type=float, default=1.0, help="Wandern pro Wurf in mm (rechte Grafik)")
     p.add_argument("--wuerfe", type=int, default=30, help="Würfe pro Sitzung")
     p.add_argument("--ausgabe", metavar="ORDNER", help="Ordner (Standard ergebnisse/trichterexperiment)")
+    p.add_argument("--nicht-oeffnen", action="store_true", help="Ordner danach nicht im Explorer öffnen")
     p.set_defaults(func=cmd_trichter)
 
     p = sub.add_parser("auswertung", help="Grafiken und Kennzahlen einer Sitzung für die Arbeit")
     p.add_argument("ordner", nargs="?", help="Sitzungsordner (Standard: die neueste Sitzung)")
     p.add_argument("--mit-bildern", action="store_true", help="auch die Kontrollbilder der Kamera ablegen")
+    p.add_argument("--nicht-oeffnen", action="store_true", help="Ordner danach nicht im Explorer öffnen")
     p.set_defaults(func=cmd_auswertung)
 
     p = sub.add_parser("simulation", help="ganze Sitzung automatisch simulieren, mit Auswertung")
@@ -367,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--streuung", type=float, default=10.0, help="Streuung der simulierten Maschine in mm")
     p.add_argument("--nicht-erkannt", type=float, default=0.08, help="Anteil «Kein Dart erkannt» (0 bis 1)")
     p.add_argument("--seed", type=int, default=7, help="Zufallszahl (gleiche Zahl = gleiches Ergebnis)")
+    p.add_argument("--nicht-oeffnen", action="store_true", help="Ordner danach nicht im Explorer öffnen")
     p.set_defaults(func=cmd_simulation)
 
     args = parser.parse_args(argv)

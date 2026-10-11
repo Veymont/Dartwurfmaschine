@@ -21,9 +21,11 @@ Ergebnisse anschauen und nachprüfen können.
 |---|---|---|
 | `trichterexperiment/` | Simulation | Vergleich der Regeln fürs Nachstellen (Erklärung in `docs/Korrekturrechnung.md`, Abschnitt 6) |
 | `<Datum>_simulation/` | Simulation | eine ganze Sitzung automatisch simuliert: Streuungstest, Kalibrierung, Zielen. Zeigt, dass die Rechnung funktioniert, nicht wie genau die echte Maschine ist |
-| `<Datum>_maschine/` | echte Würfe | Sitzungen mit der Maschine (entstehen mit `.\steuerung.cmd auswertung`) |
+| `<Datum>_maschine/` | echte Würfe | Sitzungen mit der Maschine (entstehen automatisch, sobald ich das Fenster schliesse). Ob ein Teil simuliert war (z. B. `--sim-arduino`), steht in der INFO.md unter «Art» |
 
 ## Wie ein Ergebnisordner entsteht
+
+Nach einer echten Sitzung entsteht er von selbst. Sonst:
 
 ```powershell
 .\steuerung.cmd auswertung                  # neueste Sitzung
@@ -31,6 +33,8 @@ Ergebnisse anschauen und nachprüfen können.
 .\steuerung.cmd simulation                  # ganze Sitzung simulieren (gleiches Ergebnis bei gleichem --seed)
 .\steuerung.cmd trichter --wandern 1.5      # Trichterexperiment
 ```
+
+Danach öffnet sich der Ordner im Explorer (ausser mit `--nicht-oeffnen`).
 
 Die Rohdaten jeder Sitzung (alle Kamerabilder, Protokoll der seriellen
 Verbindung) bleiben auf dem PC unter `Steuerung\sitzungen\`. Daraus lassen

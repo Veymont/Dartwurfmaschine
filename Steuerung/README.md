@@ -7,8 +7,9 @@ Arduino.
 
 **Stand 11. Oktober 2026:** Die Maschine zielt selbst (Referenzschuss aufs
 Bull, Probeschüsse, Zielen mit Nachstellen), zeigt den erwarteten Treffer im
-Kamerabild, sagt das Feld an, merkt sich die Kalibrierung, kontrolliert
-Schrittverluste und kann ihre Streuung messen. Grafiken für die Arbeit:
+Kamerabild, zeigt in einer Diagnose die entzerrte Scheibe mit den
+Sicherheiten der Kamera-KI, sagt das Feld an, merkt sich die Kalibrierung,
+kontrolliert Schrittverluste und kann ihre Streuung messen. Grafiken für die Arbeit:
 Auswertung jeder Sitzung und Trichterexperiment. Alles läuft auch in der
 Simulation. An der echten Maschine noch nicht getestet (12.10.2026).
 
@@ -50,7 +51,7 @@ Die wichtigsten Dateien in `pc/dartcontrol/`:
 | `machine.py` | Befehle an den Arduino im Hintergrund (Not-Stopp jederzeit) |
 | `physics.py` | Startwerte aus der Wurfparabel |
 | `model.py`, `aiming.py` | Modell (kleinste Quadrate), Referenz- und Probeschüsse, Nachstellen |
-| `sequence.py`, `station.py`, `dashboard.py` | Schussablauf, Fenster, Seitenleiste |
+| `sequence.py`, `station.py`, `dashboard.py` | Schussablauf, Fenster, Zeichnen (Seitenleiste, Diagnose, Hinweiskarten) |
 | `camera.py` | einziger Anschluss an den Kamerateil (und die simulierte Kamera) |
 | `sound.py` | Pieptöne und Ansage |
 | `simulator.py` | simulierter Arduino |
@@ -60,8 +61,10 @@ Die wichtigsten Dateien in `pc/dartcontrol/`:
 
 1. **Verbindung:** Das PC-Programm spricht über USB mit dem Arduino und liest
    aus seinen Meldungen, wo die Achsen stehen.
-2. **Fenster:** Kamerabild mit Projektion, Auslösen nur mit Leertaste und
-   Countdown, Not-Stopp jederzeit.
+2. **Fenster:** Kamerabild mit Projektion (wo der Dart landen wird),
+   Diagnose der Kamera (entzerrte Scheibe, Referenzpunkte, Spitze und
+   Wahrscheinlichkeiten), Auslösen nur mit Leertaste und Countdown,
+   Not-Stopp jederzeit.
 3. **Messen:** Nach dem Schuss misst die Kamera den Treffer, das Programm
    schreibt alles in ein Protokoll.
 4. **Lernen:** Startwerte aus der Physik, Modell aus Probewürfen, Nachstellen

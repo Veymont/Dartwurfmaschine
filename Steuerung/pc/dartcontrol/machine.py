@@ -106,7 +106,7 @@ class Machine:
                 self._jobs.get_nowait()
             for state in self.axes.values():
                 state.target = None
-            self.message = "NOT-STOPP geschickt."
+            self.message = "Not-Stopp geschickt."
 
     # --- Zustand für das Fenster ---
 
@@ -212,7 +212,7 @@ class Machine:
             self.message = "Status gelesen." if self.referenced else \
                 "Nicht referenziert: H druecken (Referenzfahrt)."
         elif kind == "home":
-            self.message = "Referenzfahrt laeuft ..."
+            self.message = "Referenzfahrt läuft …"
             reply = self.link.home()
             self._update_positions(reply.positions)
             with self._lock:
@@ -222,7 +222,7 @@ class Machine:
         elif kind == "check":
             results: dict[str, int | None] = {}
             for axis in job[1]:
-                self.message = f"Kontrolle: Referenzfahrt {axis} ..."
+                self.message = f"Kontrolle: Referenzfahrt {axis} …"
                 reply = self.link.home_axis(axis)
                 self._update_positions(reply.positions)
                 results[axis] = reply.deviations.get(axis)
@@ -235,7 +235,13 @@ class Machine:
             self.message = "Kontrolle fertig: " + ", ".join(parts)
         elif kind == "move":
             targets = job[1]
-            reply = self.link.move_to(pan=targets.get("Pan"), tilt=targets.get("Tilt"))
+            # Genau den Winkel des Zielschritts schicken. Sonst rundet der Arduino den mit
+            # 4 Nachkommastellen gesendeten Wert manchmal auf den Nachbarschritt (z. B. Tilt
+            # 13.350858 Grad = 12145.46 Schritte, gesendet 13.3509 = 12145.54) und die
+            # Maschine meldet fälschlich «Sollwert nicht erreicht».
+            exact = {axis: self._spec(axis).to_degrees(self._spec(axis).reachable_steps(value))
+                     for axis, value in targets.items()}
+            reply = self.link.move_to(pan=exact.get("Pan"), tilt=exact.get("Tilt"))
             self._update_positions(reply.positions)
             warnings = list(reply.warnings)
             with self._lock:            # Sollwert nicht erreicht (z. B. Endschalter): nicht endlos wiederholen
@@ -249,12 +255,12 @@ class Machine:
             problem = self._fire_blocker()
             if problem:
                 self.fire_problem = problem
-                self.message = f"Nicht ausgeloest: {problem}"
+                self.message = f"Nicht ausgelöst: {problem}"
                 return
             self.link.fire()
             self.fired += 1
             self.last_fire_time = time.monotonic()
-            self.message = "Ausgeloest."
+            self.message = "Ausgelöst."
 
     def _fire_blocker(self) -> str | None:
         """Prüfung direkt vor dem Auslösen im Thread (keine Fahrt offen)."""

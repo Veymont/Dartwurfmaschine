@@ -5,9 +5,10 @@
 - Die Python-Umgebung des Kamerateils im Ordner `Kamera` (Einrichtung siehe
   [Kamera/docs/Einrichtung.md](../../Kamera/docs/Einrichtung.md)). Die
   Steuerung benutzt sie mit, weil sie die Kamera-KI aufruft.
-- Dazu **pyserial 3.5** (Verbindung zum Arduino) und **matplotlib 3.11.2**
-  (Grafiken). Beides lädt uv beim ersten Start selbst und legt es in seinen
-  Zwischenspeicher. Am Kamerateil ändert sich dadurch nichts.
+- Dazu **pyserial 3.5** (Verbindung zum Arduino), **matplotlib 3.11.2**
+  (Grafiken) und **Pillow 12.3.0** (saubere Schrift im Fenster). Das lädt uv
+  beim ersten Start selbst und legt es in seinen Zwischenspeicher. Am
+  Kamerateil ändert sich dadurch nichts.
 - Arduino per USB am PC. **Der serielle Monitor der Arduino IDE muss
   geschlossen sein**, denn immer nur ein Programm kann den COM-Port benutzen.
 
@@ -25,7 +26,7 @@ Hinter `steuerung.cmd` steht dieser lange Befehl (falls ich ihn einmal von
 Hand brauche, im Ordner `Steuerung\pc`):
 
 ```powershell
-uv run --project ..\..\Kamera --with pyserial==3.5 --with matplotlib==3.11.2 python -m dartcontrol maschine
+uv run --project ..\..\Kamera --with pyserial==3.5 --with matplotlib==3.11.2 --with pillow==12.3.0 python -m dartcontrol maschine
 ```
 
 | Befehl | Was er macht |
@@ -37,14 +38,16 @@ uv run --project ..\..\Kamera --with pyserial==3.5 --with matplotlib==3.11.2 pyt
 | `.\steuerung.cmd verbinden` | Status des Arduino abfragen, **fährt nichts** |
 | `.\steuerung.cmd konsole` | Befehle von Hand schicken wie im seriellen Monitor |
 | `.\steuerung.cmd ports` | alle COM-Ports anzeigen, der Arduino ist markiert |
-| `.\steuerung.cmd auswertung` | Grafiken und Kennzahlen der neuesten Sitzung nach `ergebnisse\` |
+| `.\steuerung.cmd auswertung` | Grafiken und Kennzahlen der neuesten Sitzung nach `ergebnisse\`, öffnet danach den Ordner |
 | `.\steuerung.cmd simulation` | eine ganze Sitzung automatisch simulieren, mit Auswertung |
 | `.\steuerung.cmd trichter --wandern 1.5` | Trichterexperiment (Korrekturregeln im Vergleich) |
 | `.\steuerung.cmd tests` | alle automatischen Tests |
 
 Weitere Optionen: `--port COM5` (COM-Port von Hand), `--neu-kalibrieren`
 (gespeicherte Kalibrierung nicht verwenden), `--sim-arduino` (Arduino
-simuliert, Webcam echt), `--seed 1` (Simulation wiederholbar).
+simuliert, Webcam echt), `--seed 1` (Simulation wiederholbar),
+`--nicht-oeffnen` (bei `auswertung`, `simulation` und `trichter`: den
+Ergebnisordner nicht im Explorer öffnen).
 
 In der `konsole` tippe ich Befehle wie `s`, `home` oder `pa 5.5`. Bei `r` und
 `w` fragt das Programm vorher nach, weil diese Befehle den Riegel bewegen.
@@ -69,20 +72,34 @@ In der `konsole` tippe ich Befehle wie `s`, `home` oder `pa 5.5`. Bei `r` und
      die Maschine lernt daraus und fährt sofort auf die neue Position.
 4. Ich ziehe den Dart und lade den nächsten.
 
-Das Fenster füllt den Bildschirm (die Grösse wird beim Start gemessen). Links
-das Kamerabild mit der **Projektion**: Fadenkreuz = Ziel, Punkt = wo der Dart
-im Mittel landen wird, Kreis = Bereich, in dem etwa 86 % der Würfe landen.
-Graue Punkte sind frühere Treffer, der grüne der letzte. Oben rechts im Bild
-das Lautsprecher-Symbol. Rechts die Seitenleiste:
+Das Fenster füllt den Bildschirm (die Grösse wird beim Start gemessen).
 
-- Phase, Ziel, Stellung der Achsen, worauf die KI rechnet, erwarteter Treffer
-- letzter Wurf mit Feld und Sicherheit (z. B. «T20 (62 % sicher)») und was die
-  Maschine daraus gelernt hat; Warnungen der Kamera wie «Feld unsicher» oder
-  «Kamera verrutscht?»
-- **Statistik**: Würfe, Treffer im Zielfeld (beim Bull zählen inneres und
-  äusseres Bull), mittlerer Abstand der letzten 10, beste Serie, Streuung
-- **Flugbahn** von der Seite: Abschusswinkel, Geschwindigkeit (aus dem
-  Modell zurückgerechnet), Flugzeit
+- **Kopfzeile:** die Phase (z. B. «Probeschuss 2 / 4» oder «Zielen») mit dem
+  Ziel darunter, rechts der Zustand (● Bereit, Fährt, Schuss läuft,
+  Not-Stopp) und das Lautsprecher-Symbol.
+- **Kamerabild mit Projektion:** Fadenkreuz = Ziel, blauer Punkt = wo der
+  Dart im Mittel landen wird, gestrichelter Kreis = Bereich, in dem etwa 86 %
+  der Würfe landen. Graue Punkte sind frühere Treffer, der gelbe Ring der
+  letzte.
+- **Diagnose (rechts oben):** das Kamerabild entzerrt, also die Scheibe genau
+  von vorne. Darüber in Grau das Raster, das die Kamera berechnet hat, die
+  Referenzpunkte mit ihrer Sicherheit (grün = verwendet, rot = verworfen,
+  grau = unsicher) und die erkannte Spitze, z. B. «Spitze 0.92». Darunter die
+  Wahrscheinlichkeiten der Felder («T20 0.62 · S20 0.38»), wie viele
+  Referenzpunkte verwendet wurden, der Restfehler des Rasters in mm und wie
+  weit sich die Kamera seit dem ersten Wurf verschoben hat. **Wenn etwas
+  falsch gemessen wird, sehe ich hier, woran es liegt:** Raster passt nicht
+  auf die Scheibe → Referenzpunkte; Spitze sitzt falsch → Erkennung der
+  Spitze; Wahrscheinlichkeiten knapp → Dart liegt auf einem Draht.
+- **Letzter Wurf:** Feld mit Sicherheit, Treffer in mm, Abweichung vom Ziel
+  und was die Maschine daraus gelernt hat; Warnungen der Kamera wie «Feld
+  unsicher» oder «Kamera verrutscht?».
+- **Statistik:** Würfe, Treffer im Zielfeld (beim Bull zählen inneres und
+  äusseres Bull), mittlerer Abstand der letzten 10, beste Serie, Streuung.
+- **Maschine:** Stellung der Achsen (Grad und Schritte), erwarteter Treffer,
+  Abschusswinkel und die daraus zurückgerechnete Geschwindigkeit, worauf die
+  KI rechnet.
+- **Unten** die Tasten, rechts unten die letzten Meldungen.
 
 **Kein Dart erkannt:** Findet die Kamera den Dart auch nach drei Bildern
 nicht, erscheint ein grosser roter Hinweis. Leertaste = nochmals schiessen
@@ -122,10 +139,12 @@ Pro Sitzung in `Steuerung\sitzungen\<Datum>_maschine\` (nur auf dem PC):
   Originalbilder (`roh\`)
 - `seriell.log`: alles, was zwischen PC und Arduino hin und her ging
 
-**Für die Arbeit** macht `.\steuerung.cmd auswertung` daraus Grafiken und
-legt sie mit den Daten und einer `INFO.md` (woher die Zahlen stammen) in
-`Steuerung\ergebnisse\<Sitzung>\` ab. Dieser Ordner kommt ins Repository.
-Mit `--mit-bildern` kommen auch die Kontrollbilder der Kamera dazu. Siehe
+**Für die Arbeit** entstehen daraus Grafiken: nach einer echten Sitzung
+automatisch, sobald ich das Fenster schliesse, sonst mit
+`.\steuerung.cmd auswertung`. Sie liegen mit den Daten und einer `INFO.md`
+(woher die Zahlen stammen) in `Steuerung\ergebnisse\<Sitzung>\`, und der
+Ordner geht danach im Explorer auf. Dieser Ordner kommt ins Repository. Mit
+`--mit-bildern` kommen auch die Kontrollbilder der Kamera dazu. Siehe
 [ergebnisse/README.md](../ergebnisse/README.md).
 
 Die gelernte Kalibrierung steht in `Steuerung\pc\kalibrierung.json` (nur auf
@@ -154,4 +173,5 @@ camera:
 | 11.10.2026 | pyserial | 3.5 (neueste Version) | Verbindung PC ↔ Arduino über USB, Standardbibliothek dafür in Python | BSD-3-Clause | `uv run --with pyserial==3.5`, ca. 90 kB, im uv-Zwischenspeicher |
 | 11.10.2026 | Python-Umgebung `.venv` im Arbeitsordner | Python 3.12.15 | Tests und Programm der Steuerung laufen lassen | – | von uv beim ersten `uv run` angelegt, Pakete aus dem Zwischenspeicher. Seit dem Umzug des Kamerateils nicht mehr benutzt |
 | 11.10.2026 | matplotlib (mit 11 Hilfspaketen) | 3.11.2 | Grafiken für die Arbeit (Trichterexperiment, Auswertung) | Matplotlib-Lizenz (PSF-basiert) | `uv run --with matplotlib==3.11.2`, aus dem uv-Zwischenspeicher |
+| 11.10.2026 | Pillow | 12.3.0 (kam schon mit matplotlib, jetzt fest angegeben) | Text im Fenster mit der Windows-Schrift Segoe UI (Umlaute, sauber geglättet); OpenCV kann nur eine einfache Strichschrift ohne Umlaute | MIT-CMU (HPND) | `uv run --with pillow==12.3.0`, aus dem uv-Zwischenspeicher |
 | 11.10.2026 | Umgebung `Kamera\.venv` im Arbeitsordner (Pakete des Kamerateils, u. a. onnxruntime-directml) | laut `Kamera/uv.lock` | Kamera-KI für die Steuerung | siehe Kamera/docs/Quellen.md | `uv run --project ..\..\Kamera`, Pakete aus dem Zwischenspeicher |
