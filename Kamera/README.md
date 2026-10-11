@@ -32,6 +32,7 @@ uv run python -m dartvision demo --anzeigen
 - [Modellversionen: wie sich das KI-Modell entwickelt](docs/Modelle.md)
 - [Verbesserungsplan: sicherere Punkte, Felder und Spitzen](docs/Verbesserungsplan.md)
 - [Datenaufnahme: eigene Bilder aufnehmen und annotieren](docs/Datenaufnahme.md)
+- [Letzter Test: Anleitung für die Schlusszahl](docs/Letzter-Test.md)
 - [Einrichtung unter Windows](docs/Einrichtung.md)
 - [Grenzen: was geprüft ist und was nicht](docs/Grenzen.md)
 - [Quellen und Lizenzen](docs/Quellen.md)
