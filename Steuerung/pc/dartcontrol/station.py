@@ -107,7 +107,10 @@ class Station:
                 if cv.getWindowProperty(WINDOW, cv.WND_PROP_VISIBLE) < 1:
                     break
         finally:
-            cv.destroyWindow(WINDOW)
+            try:
+                cv.destroyWindow(WINDOW)
+            except cv.error:    # schon mit dem X des Fensters geschlossen
+                pass
 
     def _read_frame(self) -> None:
         if self.camera is None:
