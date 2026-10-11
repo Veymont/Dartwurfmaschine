@@ -515,12 +515,13 @@ für Etappe 3, ca. 3 GB. Vorher fragen.
   des Nutzers darf nirgends erscheinen**, weder in Commits noch in Dateien.
   Am 4.10.2026 wurde dafür die Geschichte von `main` und des Branches neu
   geschrieben (der «Initial commit» enthielt die Adresse).
-- Nach Commits auf den Branch pushen ist erlaubt, nie direkt auf `main`.
-- Übernahme nach `main` per Pull Request: seit 5.10.2026 darf Claude das
-  selbst tun, **nach einer kurzen Rückfrage** und nur mit grünen Tests. Den
-  Branch dabei nicht löschen. PR #1 (Etappen 1–3) ist am 5.10.2026
-  übernommen. Danach den Branch mit `git merge --ff-only origin/main`
-  nachziehen.
+- Nach Commits auf den Branch pushen ist erlaubt.
+- **Übernahme nach `main`: seit 11.10.2026 darf Claude das ohne Rückfrage
+  tun, wann immer es sinnvoll ist** (Entscheid des Nutzers), nur mit grünen
+  Tests (lokal und GitHub), und muss den Nutzer danach informieren. Üblich:
+  Fast-Forward vom Kamera-Branch (`git push origin HEAD:main`, vorher prüfen,
+  dass origin/main ein Vorfahre ist). Branches nie löschen. (Früher: PR #1
+  am 5.10.2026, danach Rückfrage vor jeder Übernahme.)
 - GitHub CLI `gh` ist installiert und als Veymont angemeldet
   (`C:\Program Files\GitHub CLI\gh.exe`, in der Bash-Shell ggf.
   `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Damit Testläufe
@@ -836,6 +837,23 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     - Nicht gemacht (Nutzer: im Steuerungs-Chat gelöst oder unnötig):
       automatische Wurferkennung (Steuerung löst nach 1.5 s aus), Streubild,
       Spielmodus, Sitzungsbericht; Differenzbild (Idee 2) «vielleicht».
+  - **Schnittstelle zur Steuerung (11.10.2026, Antwort des Steuerungs-Chats):**
+    Die Steuerung startet mit `uv run --project ..\..\Kamera --with
+    pyserial==3.5 --with matplotlib==3.11.2` (Steuerung\steuerung.cmd), läuft
+    mit v8/DirectML (ca. 0.13 s pro Messung). Sie benutzt NUR (in
+    Steuerung/pc/dartcontrol/camera.py): config.load_config(path, overrides),
+    config.PROJECT_ROOT, camera.create_source, session.Session(config,
+    directory) und .add() (dazu .throws, .reference, .directory,
+    .raster_watch.reset()), measure.measure, Measurement-Felder (ok, message,
+    warnings, tip_board, field, homography, field_probabilities,
+    field_confidence), ThrowRecord (.number, .image, .position,
+    .camera_shift_mm), detect_dl.OnnxDetector.from_config (.label),
+    overlay.control_image, images.write_image, geometry.apply_homography und
+    score_field, synthetic.render_board_texture. **Stabil halten oder dem
+    Nutzer Bescheid geben** (Test tests/test_schnittstelle.py prüft das).
+    correction.py/arduino.py nach Kamera/aussortiert (Steuerung braucht sie
+    nicht). CI hat einen zweiten Job «Steuerung» (läuft nur, wenn
+    Steuerung/pc existiert).
   - **ERINNERUNG:** Nutzer will am Ende jeder Antwort an den letzten Test
     `test_final` erinnert werden, bis er gemacht ist (siehe Memory).
   - **Feinanpassung seit v8 aus** (`detection.refine: false`): Runde 3 ohne

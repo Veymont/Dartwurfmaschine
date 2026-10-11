@@ -25,3 +25,20 @@ jobs:
         run: uv run python -m pytest -v
       - name: Demo mit der virtuellen Kamera
         run: uv run python -m dartvision demo --wuerfe 5 --seed 1
+
+  steuerung:
+    name: Steuerung
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          working-directory: Kamera
+      - name: Pakete installieren (Umgebung des Kamerateils, die Steuerung benutzt sie mit)
+        working-directory: Kamera
+        run: uv sync --locked
+      - name: Tests der Steuerung
+        # Auf Branches ohne Steuerung/pc (z. B. dem Kamera-Branch) gibt es nichts zu testen
+        if: hashFiles('Steuerung/pc/pytest.ini') != ''
+        working-directory: Steuerung/pc
+        run: uv run --project ../../Kamera --with pyserial==3.5 --with matplotlib==3.11.2 python -m pytest -v

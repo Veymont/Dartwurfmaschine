@@ -64,8 +64,17 @@ src/dartvision/
   synthetic.py                virtuelle Kamera und simulierte Erkennung
   images.py                   Bilddateien lesen und schreiben
   cli.py                      Befehle (uv run python -m dartvision ...)
-  correction.py, arduino.py   Platzhalter für später
-  detect_dl.py                (Etappe 3) KI-Erkennung
+  detect_dl.py                KI-Erkennung (Gerätewahl, Mehrfachauswertung)
+  probability.py              Feldwahrscheinlichkeit
+  color_check.py, refine.py   Farbprüfung, Feinanpassung des Rasters
+  annotate.py, capture.py     eigene Bilder aufnehmen und annotieren
+  evaluate.py, learning_curve.py   Genauigkeit messen, Lernkurve
 tests/                        automatische Tests
 docs/                         Dokumentation
+aussortiert/                  nicht mehr gebrauchte Dateien (mit LIESMICH)
 ```
+
+Die Korrekturrechnung und die Verbindung zum Arduino gehören zur Steuerung
+(Ordner `../Steuerung`). Die Steuerung benutzt den Kamerateil über eine
+feste Schnittstelle, siehe UEBERGABE.md, Abschnitt «Schnittstelle zur
+Steuerung».
