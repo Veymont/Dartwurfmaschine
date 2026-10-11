@@ -369,6 +369,9 @@ class Station:
                        correction.predicted, correction.gain, correction.outlier, correction.text)
         self.log.add(row)
         self._save_model()
+        if correction.scatter_result is not None:
+            (self.session_dir / "streuung.json").write_text(
+                json.dumps(correction.scatter_result, indent=2, ensure_ascii=False), encoding="utf-8")
         snapshot = self.aim.snapshot()
         if snapshot is not None and self.calibration_path is not None:
             self.calibration_path.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8")

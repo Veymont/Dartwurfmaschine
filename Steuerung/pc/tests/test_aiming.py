@@ -184,3 +184,23 @@ def test_saved_calibration_needs_only_reference_shot():
 def test_no_snapshot_before_calibration_is_done():
     c = AimController(CONFIG)
     assert c.snapshot() is None
+
+
+def test_scatter_test_keeps_setting_and_measures_sigma():
+    c = AimController(CONFIG, scatter_test=6)
+    assert c.phase == AimPhase.SCATTER and "Streuungstest 1 von 6" in c.phase_text()
+    first = c.aim()[:2]
+    hits = [(10, 50), (14, 46), (6, 54), (12, 52), (8, 48), (10, 50)]
+    for i, hit in enumerate(hits):
+        assert c.aim()[:2] == first                       # immer dieselbe Einstellung
+        corr = c.record(*first, hit)
+        assert corr.gain is None                          # keine Korrektur während des Tests
+    result = corr.scatter_result
+    assert result["wuerfe"] == 6 and result["mittelpunkt_mm"] == [10.0, 50.0]
+    assert result["sigma_x_mm"] == pytest.approx(np.std([10, 14, 6, 12, 8, 10], ddof=1), abs=0.01)
+    assert c.phase == AimPhase.PROBE                      # weiter mit den Probeschüssen
+    np.testing.assert_allclose(c.model.predict(*first), [10.0, 50.0], atol=1e-6)
+    sigma = c.model.sigma
+    pan, tilt, _ = c.aim()
+    c.record(pan, tilt, (90.0, 3.0))
+    assert c.model.sigma == sigma                         # Wert aus dem Test bleibt

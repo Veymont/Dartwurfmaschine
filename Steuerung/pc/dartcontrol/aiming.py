@@ -31,6 +31,7 @@ from .physics import PhysicsGuess, bull_guess
 
 
 class AimPhase(Enum):
+    SCATTER = "Streuungstest"
     REFERENCE = "Referenzschuss"
     PROBE = "Probeschuss"
     AIM = "Zielen"
@@ -45,6 +46,7 @@ class Correction:
     error: tuple[float, float] | None = None
     gain: float | None = None
     outlier: bool = False
+    scatter_result: dict | None = None    # Ergebnis des Streuungstests, sobald fertig
 
 
 def build_model(settings: AimSettings) -> tuple[AimModel, PhysicsGuess]:
@@ -61,7 +63,7 @@ class AimController:
     BULL = ("BULL", (0.0, 0.0))
 
     def __init__(self, config: ControlConfig, settings: AimSettings | None = None,
-                 saved: dict | None = None):
+                 saved: dict | None = None, scatter_test: int = 0):
         self.config = config
         self.settings = settings or config.aiming
         self.user_target = self.BULL
@@ -69,6 +71,11 @@ class AimController:
         self.recalibrate()
         if saved:
             self.load(saved)
+        self.scatter_test = scatter_test        # so viele Würfe mit gleicher Einstellung (0 = kein Test)
+        self.scatter_shots: list[Shot] = []
+        self._scatter_angles: tuple[float, float] | None = None
+        if scatter_test >= 2:
+            self.phase = AimPhase.SCATTER
 
     def recalibrate(self) -> None:
         """Von vorne: Physik-Startwerte, Referenzschuss, Probeschüsse."""
@@ -101,7 +108,7 @@ class AimController:
 
     @property
     def target(self) -> tuple[str, tuple[float, float]]:
-        if self.phase == AimPhase.REFERENCE:
+        if self.phase in (AimPhase.REFERENCE, AimPhase.SCATTER):
             return self.BULL
         if self.phase == AimPhase.PROBE:
             x, y = self.settings.probe_targets_mm[self.probe_index]
@@ -109,6 +116,8 @@ class AimController:
         return self.user_target
 
     def phase_text(self) -> str:
+        if self.phase == AimPhase.SCATTER:
+            return f"Streuungstest {len(self.scatter_shots) + 1} von {self.scatter_test} (gleiche Einstellung)"
         if self.phase == AimPhase.PROBE:
             return f"Probeschuss {self.probe_index + 1} von {len(self.settings.probe_targets_mm)}"
         if self.phase == AimPhase.REFERENCE:
@@ -125,6 +134,8 @@ class AimController:
 
     def aim(self) -> tuple[float, float, str | None]:
         """Winkel für das aktuelle Ziel, auf die Grenzen beschränkt (mit Hinweis)."""
+        if self.phase == AimPhase.SCATTER and self._scatter_angles is not None:
+            return *self._scatter_angles, None   # Streuungstest: immer genau dieselbe Einstellung
         pan, tilt = self.model.angles_for(self.target[1])
         pan_spec, tilt_spec = self.config.pan, self.config.tilt
         clamped_pan = min(max(pan, pan_spec.min_degrees), pan_spec.max_degrees)
@@ -133,6 +144,8 @@ class AimController:
         if (clamped_pan, clamped_tilt) != (pan, tilt):
             note = (f"Ziel {self.target[0]} liegt ausserhalb der Grenzen "
                     f"(Pan {pan:.2f}, Tilt {tilt:.2f} Grad), fahre bis zur Grenze.")
+        if self.phase == AimPhase.SCATTER:
+            self._scatter_angles = (clamped_pan, clamped_tilt)
         return clamped_pan, clamped_tilt, note
 
     # --- nach einem Wurf ---
@@ -146,6 +159,8 @@ class AimController:
                               predicted)
         shot = Shot(pan, tilt, float(hit_mm[0]), float(hit_mm[1]))
         error = (shot.x - predicted[0], shot.y - predicted[1])
+        if self.phase == AimPhase.SCATTER:
+            return self._record_scatter(shot, phase, predicted, error)
         if self.phase in (AimPhase.REFERENCE, AimPhase.PROBE):
             self.calibration_shots.append(shot)
             self.all_shots.append((shot, False))
@@ -177,6 +192,38 @@ class AimController:
         return Correction(f"Nachgestellt um {gain:.0%} des Fehlers ({error[0]:+.1f} / {error[1]:+.1f} mm).",
                           phase, predicted, error, gain)
 
+    def _record_scatter(self, shot: Shot, phase: str, predicted, error) -> Correction:
+        """Streuungstest: nicht korrigieren, nur sammeln. Am Ende Streuung ausrechnen."""
+        self.scatter_shots.append(shot)
+        self.all_shots.append((shot, False))
+        n = len(self.scatter_shots)
+        if n < self.scatter_test:
+            return Correction(f"Streuungstest: {n} von {self.scatter_test} Würfen, keine Korrektur.",
+                              phase, predicted, error)
+        hits = np.array([[s.x, s.y] for s in self.scatter_shots])
+        mean = hits.mean(axis=0)
+        sx, sy = hits.std(axis=0, ddof=1)        # Standardabweichung pro Richtung
+        sigma = float(np.sqrt((sx ** 2 + sy ** 2) / 2))
+        result = {"wuerfe": n, "pan_grad": shot.pan, "tilt_grad": shot.tilt,
+                  "mittelpunkt_mm": [round(float(mean[0]), 1), round(float(mean[1]), 1)],
+                  "sigma_x_mm": round(float(sx), 2), "sigma_y_mm": round(float(sy), 2),
+                  "sigma_mm": round(sigma, 2),
+                  "treffer_mm": hits.round(1).tolist()}
+        # Die Würfe zählen als Referenzschuss: alle mit derselben Einstellung, also bestimmen sie c genau
+        self.calibration_shots = list(self.scatter_shots)
+        if self.skip_probes:
+            self.model.fit_offset(self.calibration_shots)
+        else:
+            self.model.fit(self.calibration_shots)
+        self.model.scatter = sigma
+        self.model.scatter_source = f"Streuungstest mit {n} Würfen"
+        self.model.scatter_locked = True
+        self.phase = AimPhase.REFERENCE
+        text = (f"Streuungstest fertig: σx = {sx:.1f} mm, σy = {sy:.1f} mm (zusammen {sigma:.1f} mm), "
+                f"Mittelpunkt {mean[0]:+.0f} / {mean[1]:+.0f} mm. ")
+        text += self._advance_calibration()
+        return Correction(text, phase, predicted, error, scatter_result=result)
+
     def _update_scatter(self, error: tuple[float, float]) -> None:
         """Streuung laufend aus den Würfen beim Zielen schätzen (genauer als aus 5 Kalibrierwürfen).
 
@@ -186,7 +233,7 @@ class AimController:
         """
         self._aim_errors.append(error)
         recent = np.array(self._aim_errors[-20:])
-        if len(recent) < 5:
+        if len(recent) < 5 or self.model.scatter_locked:   # Wert aus dem Streuungstest bleibt
             return
         rms = math.sqrt(float((recent ** 2).sum()) / (2 * len(recent)))
         g = self.settings.min_gain

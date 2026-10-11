@@ -193,7 +193,9 @@ def cmd_maschine(args: argparse.Namespace) -> int:
         saved = json.loads(calibration_path.read_text(encoding="utf-8"))
         print(f"Gespeicherte Kalibrierung vom {saved.get('zeit', '?')} geladen: nur ein Referenzschuss, "
               "keine Probeschüsse. (Neu kalibrieren: Taste K oder --neu-kalibrieren)")
-    aim = AimController(config, saved=saved)
+    aim = AimController(config, saved=saved, scatter_test=args.streuungstest)
+    if args.streuungstest:
+        print(f"Streuungstest: zuerst {args.streuungstest} Würfe mit gleicher Einstellung, ohne Korrektur.")
     machine = Machine(link, config)
     machine.start()
     try:
@@ -246,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=None, help="Zufallszahl der Simulation (wiederholbar)")
     p.add_argument("--neu-kalibrieren", action="store_true",
                    help="gespeicherte Kalibrierung nicht verwenden (Referenzschuss + Probeschüsse)")
+    p.add_argument("--streuungstest", type=int, default=0, metavar="N",
+                   help="zuerst N Würfe mit gleicher Einstellung ohne Korrektur (misst die Streuung)")
     p.set_defaults(func=cmd_maschine)
 
     p = sub.add_parser("trichter", help="Trichterexperiment: Korrekturregeln vergleichen (Grafik)")

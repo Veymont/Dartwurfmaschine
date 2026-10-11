@@ -46,6 +46,7 @@ class AimModel:
         self.n_offset = 0                            # wie viele Würfe in c stecken
         self.scatter: float | None = None            # gemessene Streuung (mm), sobald genug Würfe
         self.scatter_source = "geschätzt"            # woher die Streuung stammt (für die Anzeige)
+        self.scatter_locked = False                  # True: aus dem Streuungstest, nicht mehr überschreiben
         self.pan_direction_flipped = False           # Pan dreht andersherum als in steuerung.yaml angenommen
 
     # --- Vorhersage und Zielen ---
@@ -98,7 +99,7 @@ class AimModel:
             c_new = (h - u @ a_new.T).mean(axis=0)
         self.A, self.c = a_new, c_new
         self.n_offset = len(shots)
-        if len(shots) >= 4:                         # mehr Würfe als Unbekannte pro Richtung
+        if len(shots) >= 4 and not self.scatter_locked:   # mehr Würfe als Unbekannte pro Richtung
             residual = h - (u @ self.A.T + self.c)
             self.scatter = float(math.sqrt((residual ** 2).sum() / (2 * (len(shots) - 3))))
             self.scatter_source = f"aus {len(shots)} Kalibrierwürfen"
