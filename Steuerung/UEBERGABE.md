@@ -268,8 +268,8 @@ Montag, mit Maschine:
 3. ~~Sketch übernehmen?~~ Ja, ganz übernehmen (11.10.2026).
 4. **Korrekturrechnung:** Variante wählen, nachdem die Streuung gemessen ist
    (Vorschlag A2 + B3+, siehe `docs/Korrekturrechnung.md`).
-5. **S1-Test am echten Arduino:** Ergebnis von `verbinden` (Port gefunden?
-   Neustart beim Verbinden ja/nein? Status richtig gelesen?).
+5. ~~S1-Test am echten Arduino~~ Erfolgreich (11.10.2026, Abschnitt 6).
+6. **Ablauf beim Auslösen** gemeinsam festlegen (für S2).
 
 ## 6. Stand und nächste Schritte
 
@@ -291,9 +291,15 @@ Montag, mit Maschine:
     Konstanten, Texte und Befehle des Sketches mit der PC-Seite). 77 grün.
   - Im Simulator mit echten Zeiten: `home` ca. 12 s, Fahrt Pan 5.4→9.45° und
     Tilt 2.2→16.5° ca. 10 s (Tilt ist langsam, ca. 1.5°/s).
-  - In dieser Sitzung war kein Arduino angeschlossen (`ports` fand keinen
-    Anschluss), deshalb ungeprüft am echten Gerät.
-- **Nächste Schritte:** Nutzer testet `verbinden` am Arduino. Danach S2
+  - **Test am echten Arduino (11.10.2026, Nutzer im Terminal der App):**
+    `verbinden` fand **COM3 automatisch**, **kein Neustart beim Öffnen des
+    Ports** (UNO R4 Minima mit nativem USB) → die Referenz bleibt über
+    Programmstarts hinweg erhalten, `home` nur nach Einschalten oder `off`.
+    Status richtig gelesen (beide frei, nicht referenziert). Aus Claudes
+    Sitzung heraus sieht `ports` keinen Anschluss; Tests am echten Gerät
+    deshalb immer im Terminal des Nutzers (Claude kann es mit
+    read_terminal lesen).
+- **Nächste Schritte:** Ablauf beim Auslösen festlegen, dann S2
   (Handbetrieb mit Kamerabild, Countdown beim Auslösen), S3, S4.
 
 ## 7. Hinweis für den Elektronik-Chat (Text, den der Nutzer weitergibt)
