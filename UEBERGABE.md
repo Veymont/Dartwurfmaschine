@@ -777,6 +777,18 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
     v8 lässt Würfe aus (Pos 1: 25 %, Darts zeigen zur Kamera; Pos 5).
     Schwelle 0.01 statt 0.05 brächte +6 Messungen (5 richtig), an Runde 3
     abgelesen, deshalb erst mit Runde 4 prüfen. Details docs/Modelle.md.
+  - **Projektaufteilung (11.10.2026, Entscheid des Nutzers):** zwei Ordner im
+    selben Repo, gross geschrieben: `Kamera/` (alles Bisherige) und
+    `Steuerung/` (Maschinensteuerung mit Arduino, eigener Chat, eigener Branch
+    in einem Worktree, arbeitet nur in `Steuerung/`). `Steuerung/README.md`
+    mit Schnittstelle angelegt. **main = 304fc19** (Fast-Forward mit OK des
+    Nutzers). OFFEN: Kamerateil nach `Kamera/` verschieben, sobald v9 fertig
+    ist (Training schreibt in modelle/): git mv von src, tests, config, docs
+    (Kamera-Doku), pyproject.toml, uv.lock, .python-version; lokale Ordner
+    daten/, modelle/, datensaetze/, sitzungen/ mitverschieben; .venv in
+    Kamera/ neu (uv sync --all-groups), CI mit working-directory Kamera,
+    Pfade in Doku/Befehlen anpassen, README oben als Projektüberblick. Danach
+    wieder nach main (nach Rückfrage).
   - Releases **modell-v7** (Tag auf b94ec3a) und **modell-v8** (Tag auf
     74942dc, «Latest») erstellt; ältere Releases als «ersetzt» markiert.
   - **v8 ist Standard** (modelle/dartvision.onnx und .pt = v8), Standard-
