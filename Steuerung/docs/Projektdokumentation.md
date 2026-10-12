@@ -239,18 +239,40 @@ die Auswertung automatisch.
 
 Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 
-| Wann | Was |
-|---|---|
-| 11.10.2026 morgens | Claude stellt Fragen zur Hardware, ich beantworte sie. Plan in Schritten S1–S4 (ohne Maschine) und M1–M5 (mit Maschine), von mir freigegeben. Korrekturrechnung wollte ich genauer erklärt haben, mit Vor- und Nachteilen → `Korrekturrechnung.md` |
-| 11.10. | S1 Verbindung zum Arduino und Simulator; ich teste `verbinden` mit dem echten Arduino |
-| 11.10. | S2/S3 Fenster, Schussablauf (meine Entscheide: Leertaste + 3 s Countdown, Warnung bei Dart in der Scheibe, automatisch messen, sofort nachstellen) |
-| 11.10. | Mein Wunsch: «die Maschine soll alles selbst machen», Referenzschuss immer aufs Bull, Projektion wie ein «Aimbot» → S4 Modell, Zielen, Nachstellen |
-| 11.10. nachmittags | Code-Durchsicht durch Claude, 8 Fehler gefunden und behoben (Abschnitt 8) |
-| 11.10. abends | Zusatzfunktionen (Claude schlug 10 vor, ich wählte aus): Streuungstest, «Kein Dart erkannt» mit Retry, Auswertungsgrafiken, Trichterexperiment («unbedingt»), Kalibrierung merken, Schrittverlust-Wächter, Ton und Ansage (Taste V, Lautsprecher-Symbol), Statistik, Vollbild. Spielmodus (501 mit echten Regeln) auf später verschoben |
-| 11.10. abends | Abgleich mit dem Kamerateil (neuer Ordner `Kamera/`, Modell v8, DirectML); alle Ergebnisse mit Herkunft im Repository |
-| 11.10. abends | Meine Rückmeldung: Grafik «zu kindlich», Titel lief aus dem Bild, Flugbahn bringt nichts → Fenster neu gestaltet, Diagnose statt Flugbahn |
-| 11.10. spät | Letzte Meldung des Kamerateils: Modell v9, Schärfewarnung, alte Darts übergehen → übernommen |
-| 12.10. | Erste Schüsse mit der echten Maschine geplant |
+**Woher der Anstoss kam** (Spalte «Anstoss», auch in Abschnitt 7):
+
+- **Ich:** Idee oder Vorgabe von mir.
+- **Mein Auftrag → Claude:** Ich habe Claude ausdrücklich beauftragt, etwas
+  zu suchen (z. B. «denk dir 3 bis 10 Features aus», «geh alles durch und
+  schau, ob es Fehler oder Verbesserungspotenzial gibt», «überprüfe nochmals
+  den ganzen Code»). Claude hat dann Vorschläge gemacht oder Fehler gefunden,
+  ich habe ausgewählt und freigegeben.
+- **Claude von sich aus:** Claude hat es beim Bauen ohne eigenen Auftrag
+  vorgeschlagen oder bemerkt (z. B. einen Fehler beim Prüfen der eigenen
+  Bildschirmfotos). Grundsätzliche Entscheide habe ich trotzdem freigegeben.
+- **Rückmeldung von mir:** Ich habe etwas ausprobiert und gesagt, was mir
+  nicht gefällt; Claude hat die Lösung umgesetzt.
+- **Kamera-Chat:** Anstoss aus dem Kamerateil (über mich weitergegeben).
+
+| Wann | Was | Anstoss |
+|---|---|---|
+| 11.10.2026 morgens | Claude stellt Fragen zur Hardware, ich beantworte sie; danach Plan in Schritten S1–S4 (ohne Maschine) und M1–M5 (mit Maschine) | mein Auftrag («stell mir zuerst Fragen, dann mach einen Plan»); Plan von Claude, von mir freigegeben |
+| 11.10. | Korrekturrechnung genauer erklärt, mit Vor- und Nachteilen aller Varianten → `Korrekturrechnung.md` | ich (wollte es genauer verstehen) |
+| 11.10. | S1 Verbindung zum Arduino und Simulator; ich teste `verbinden` mit dem echten Arduino | Plan; Simulator: Claude von sich aus |
+| 11.10. | S2/S3 Fenster und Schussablauf. Claude hat mir die offenen Punkte als Fragen gestellt, ich habe entschieden: Leertaste + 3 s Countdown, nur warnen bei Dart in der Scheibe, automatisch messen, sofort nachstellen | Plan; Entscheide: ich |
+| 11.10. | «Die Maschine soll alles selbst machen», Referenzschuss immer aufs Bull (keine Taste B), Projektion wie ein «Aimbot» | ich |
+| 11.10. | S4 Modell, Zielen, Nachstellen; dabei Physik als schwache Vorgabe, Drehrichtung von Pan aus den Daten, Ausreisser-Regel | Plan; Details: Claude von sich aus |
+| 11.10. nachmittags | 10 Zusatzfunktionen vorgeschlagen und der ganze Code durchgesehen: mehrere Fehler gefunden und behoben (Abschnitt 8) | mein Auftrag → Claude |
+| 11.10. abends | Aus den Vorschlägen ausgewählt: Streuungstest, «Kein Dart erkannt» mit Retry (statt Dart anklicken), Auswertungsgrafiken, Trichterexperiment («unbedingt»), Kalibrierung merken, Schrittverlust-Wächter, Statistik. Spielmodus (501 mit echten Regeln) auf später verschoben | Vorschläge: mein Auftrag → Claude; Auswahl: ich |
+| 11.10. abends | Ton und Ansage mit Taste V und Lautsprecher-Symbol (rot = aus); Fenster füllt den ganzen Bildschirm | Ausgestaltung: ich |
+| 11.10. abends | Alle Grafiken und Ergebnisse mit Herkunft (echt oder Simulation, Einstellungen, Programmversion) im Repository | ich |
+| 11.10. abends | Abgleich mit dem Kamerateil (neuer Ordner `Kamera/`, Modell v8, DirectML) | Kamera-Chat |
+| 11.10. abends | Nochmals den ganzen Code geprüft: zwei Fehler behoben (Leertaste nach Not-Stopp, `--sim-arduino` hätte die echte Kalibrierung überschrieben) | mein Auftrag → Claude («überprüfe nochmals deinen ganzen Code») |
+| 11.10. abends | Grafik «zu kindlich», Titel lief aus dem Bild, `auswertung` schien nicht zu starten → Fenster neu gestaltet, Ordner öffnet sich nach der Auswertung | Rückmeldung von mir |
+| 11.10. abends | Diagnose (entzerrte Scheibe mit Wahrscheinlichkeiten) statt Flugbahn | ich |
+| 11.10. abends | Fehler «Sollwert nicht erreicht» (Rundung beim Senden) gefunden und behoben | Claude von sich aus (beim Prüfen der Bildschirmfotos) |
+| 11.10. spät | Modell v9, nochmals messen bei unscharfem Bild, alte Darts übergehen, Projektdokumentation | Kamera-Chat |
+| 12.10. | Erste Schüsse mit der echten Maschine geplant | – |
 
 ## 6. Ergebnisse (Simulation und Rechnung)
 
@@ -323,43 +345,56 @@ Zielen auf verschiedene Felder.
 
 ## 7. Wichtige Entscheide und Begründungen
 
-| Entscheid | Begründung | Wer |
-|---|---|---|
-| Lineares Modell aus Probeschüssen (A2) | gut erklärbar (Ausgleichsrechnung), wenige Würfe, erfasst Kopplungen, jedes Feld direkt anpeilbar | Vorschlag Claude, von mir freigegeben |
-| Nachstellen mit g = max(1/n, 0.2) (B3+) | schnell am Anfang, ruhig danach, folgt Wandern; durch das Trichterexperiment bestätigt | Vorschlag Claude, freigegeben |
-| Physik als schwache Vorgabe (Ridge) | Modell schon nach einem Wurf brauchbar, Probeschüsse bleiben auf der Scheibe | Claude |
-| Referenzschuss immer aufs Bull, keine Taste dafür | einfachste Bedienung | ich |
-| Maschine macht alles selbst | ich will nur laden, spannen, freigeben, ziehen | ich |
-| Leertaste + 3 s Countdown, jede Taste bricht ab | Sicherheit: nie ohne Bestätigung | ich |
-| Dart in der Scheibe: nur warnen | Prüfung der Kamera kann sich irren; ich kann abbrechen | ich |
-| Automatisch messen nach 1.5 s, sofort nachstellen | keine Handgriffe nötig | ich |
-| Statt Dart anklicken: «Kein Dart erkannt» + Retry | einfacher, keine falschen Klicks in die Messung | Vorschlag Claude, gewählt von mir |
-| Ausreisser erst beim zweiten Mal übernehmen | ein einzelner Messfehler soll das Modell nicht verderben | Claude |
-| Ergebnisse mit Herkunft im Repository | andere sollen nachprüfen können, ob echt oder simuliert | ich |
-| Simulator für Arduino und Würfe | alles ohne Maschine testbar (die Mechanik war erst spät fertig) | Claude |
-| Diagnose statt Flugbahn im Fenster | die Flugbahn änderte sich kaum; die Diagnose zeigt, warum eine Messung falsch ist | ich |
-| Das LCD des Dartboards wird nie verwendet | Messung nur über die Kamera | ich |
+Spalte «Anstoss» wie in Abschnitt 5. Die Spalte «Entscheid» sagt, wer
+festgelegt hat, dass es so gemacht wird.
+
+| Entscheid | Begründung | Anstoss | Entschieden |
+|---|---|---|---|
+| Lineares Modell aus Probeschüssen (A2) | gut erklärbar (Ausgleichsrechnung), wenige Würfe, erfasst Kopplungen, jedes Feld direkt anpeilbar | Claude (Plan, Varianten A1–A4 auf meinen Wunsch erklärt) | ich (freigegeben) |
+| Nachstellen mit g = max(1/n, 0.2) (B3+) | schnell am Anfang, ruhig danach, folgt Wandern; durch das Trichterexperiment bestätigt | Claude (Varianten B1–B6 auf meinen Wunsch erklärt) | ich (freigegeben) |
+| Physik als schwache Vorgabe (Ridge), Drehrichtung von Pan aus den Daten | Modell schon nach einem Wurf brauchbar, Probeschüsse bleiben auf der Scheibe | Claude von sich aus | Claude (technisch) |
+| Ausreisser erst beim zweiten Mal übernehmen | ein einzelner Messfehler soll das Modell nicht verderben | Claude von sich aus | Claude (technisch) |
+| Simulator für Arduino und Würfe | alles ohne Maschine testbar (die Mechanik war erst spät fertig) | Claude von sich aus | Claude (technisch) |
+| Maschine macht alles selbst | ich will nur laden, spannen, freigeben, ziehen | ich | ich |
+| Referenzschuss immer aufs Bull, keine Taste dafür | einfachste Bedienung | ich | ich |
+| Projektion («Aimbot») im Kamerabild | ich sehe vor dem Schuss, wo der Dart landen soll | ich | ich |
+| Leertaste + 3 s Countdown, jede Taste bricht ab | Sicherheit: nie ohne Bestätigung | Claude fragte, ich wählte | ich |
+| Dart in der Scheibe: nur warnen | Prüfung der Kamera kann sich irren; ich kann abbrechen | Claude fragte, ich wählte | ich |
+| Automatisch messen nach 1.5 s, sofort nachstellen | keine Handgriffe nötig | Claude fragte, ich wählte | ich |
+| Streuungstest, Trichterexperiment, Kalibrierung merken, Schrittverlust-Wächter, Statistik | wichtigste Kennzahl messen, Regel begründen, Zeit sparen, Schrittverluste erkennen | mein Auftrag → Claude (Feature-Vorschläge) | ich (ausgewählt) |
+| Statt Dart anklicken: «Kein Dart erkannt» + Retry | einfacher, keine falschen Klicks in die Messung | mein Auftrag → Claude (Feature-Vorschläge) | ich |
+| Ton und Ansage mit Taste V und Lautsprecher-Symbol | Rückmeldung ohne auf den Bildschirm zu schauen | mein Auftrag → Claude (Vorschlag), Ausgestaltung ich | ich |
+| Ergebnisse mit Herkunft im Repository | andere sollen nachprüfen können, ob echt oder simuliert | ich | ich |
+| Diagnose statt Flugbahn im Fenster | die Flugbahn änderte sich kaum; die Diagnose zeigt, warum eine Messung falsch ist | ich | ich |
+| Nochmals messen bei unscharfem Bild, alte Darts übergehen | Robustheitstest des Kamerateils: ab ca. 10 Pixel Bewegungsunschärfe keine Erkennung mehr | Kamera-Chat | ich |
+| Das LCD des Dartboards wird nie verwendet | Messung nur über die Kamera | ich | ich |
 
 ## 8. Fehler, Irrwege und was ich daraus gelernt habe
 
-| Problem | Ursache | Lösung |
-|---|---|---|
-| Endlosschleife bei Pan an der unteren Grenze | Python rundete 1.0° auf 4 Schritte, der Arduino auf 5 (aufgerundete Grenze) | dieselbe Rundung wie im Sketch nachgebaut (`reachable_steps`), Test |
-| Fälschlich «Sollwert nicht erreicht» | Winkel mit 4 Nachkommastellen gesendet, der Arduino rundete auf den Nachbarschritt | genau den Winkel des Zielschritts senden, Test |
-| Gelernte Steigung auf der falschen Seite | Physik-Vorgabe mit falscher Pan-Richtung zog die Schätzung | Drehrichtung aus den Daten ablesen |
-| Schuss ohne Messung | alte Fehlermeldung brach das Auslösen ab | Fehler beim Auslösen zurücksetzen, eigene Meldung |
-| Nach Not-Stopp schoss die Leertaste aus falscher Stellung | Leertaste hatte zwei Bedeutungen | nach Not-Stopp nur «weitermachen», zweite Sperre |
-| Neustart des Arduino unbemerkt | Referenz verloren, Steuerung zielte weiter | Neustart erkennen, selbst neu referenzieren |
-| `--sim-arduino` hätte die echte Kalibrierung überschrieben | gleiche Datei | eigene Datei für Simulationen |
-| Kamera-Warnung «verrutscht» fehlte | Warnungen zu früh abgeholt | erst nach `Session.add` übernehmen |
-| Test machte Ton («Not-Stopp» gesprochen) | Testfenster nicht stumm | Tests immer ohne Ton |
-| Fenster «zu kindlich», Titel lief aus dem Bild | einfache OpenCV-Schrift, feste Grössen | Neugestaltung mit Segoe UI, Text wird gekürzt oder umgebrochen |
-| `auswertung` schien nicht zu starten | Ergebnis wurde still gespeichert | Ordner öffnet sich danach |
+Spalte «Gefunden»: wie der Fehler entdeckt wurde (Bezeichnungen wie in
+Abschnitt 5).
+
+| Problem | Ursache | Lösung | Gefunden |
+|---|---|---|---|
+| Endlosschleife bei Pan an der unteren Grenze | Python rundete 1.0° auf 4 Schritte, der Arduino auf 5 (aufgerundete Grenze) | dieselbe Rundung wie im Sketch nachgebaut (`reachable_steps`), Test | Claude von sich aus (Simulation) |
+| Gelernte Steigung auf der falschen Seite | Physik-Vorgabe mit falscher Pan-Richtung zog die Schätzung | Drehrichtung aus den Daten ablesen | Claude von sich aus (Test) |
+| Schuss ohne Messung | alte Fehlermeldung brach das Auslösen ab | Fehler beim Auslösen zurücksetzen, eigene Meldung | mein Auftrag → Claude (Code-Durchsicht) |
+| Nach Not-Stopp schoss die Leertaste aus falscher Stellung | Leertaste hatte zwei Bedeutungen | nach Not-Stopp nur «weitermachen», zweite Sperre | mein Auftrag → Claude (Code-Durchsichten) |
+| Neustart des Arduino unbemerkt | Referenz verloren, Steuerung zielte weiter | Neustart erkennen, selbst neu referenzieren | mein Auftrag → Claude (Code-Durchsicht) |
+| `--sim-arduino` hätte die echte Kalibrierung überschrieben | gleiche Datei | eigene Datei für Simulationen | mein Auftrag → Claude («überprüfe nochmals den ganzen Code») |
+| Kamera-Warnung «verrutscht» fehlte | Warnungen zu früh abgeholt | erst nach `Session.add` übernehmen | Claude beim Einbauen des Kamera-Updates |
+| Test machte Ton («Not-Stopp» gesprochen) | Testfenster nicht stumm | Tests immer ohne Ton | beim Laufenlassen der Tests |
+| Fälschlich «Sollwert nicht erreicht» | Winkel mit 4 Nachkommastellen gesendet, der Arduino rundete auf den Nachbarschritt | genau den Winkel des Zielschritts senden, Test | Claude von sich aus (Bildschirmfotos) |
+| Fenster «zu kindlich», Titel lief aus dem Bild | einfache OpenCV-Schrift, feste Grössen | Neugestaltung mit Segoe UI, Text wird gekürzt oder umgebrochen | Rückmeldung von mir |
+| `auswertung` schien nicht zu starten | Ergebnis wurde still gespeichert | Ordner öffnet sich danach | Rückmeldung von mir |
 
 Gelernt: Die meisten Fehler lagen an **Schnittstellen** (PC ↔ Arduino,
 Steuerung ↔ Kamera, Mensch ↔ Fenster), nicht in der Mathematik. Deshalb
 prüfen die Tests besonders diese Stellen, z. B. ob Sketch und PC-Programm
-dieselben Texte und Zahlen verwenden.
+dieselben Texte und Zahlen verwenden. Und: Ausdrückliche Aufträge zur
+Durchsicht haben die gefährlichsten Fehler gefunden (Schuss aus falscher
+Stellung, Schuss ohne Messung), meine eigenen Tests am Fenster vor allem
+Fehler in der Bedienung.
 
 ## 9. Prüfbericht (Tests)
 
