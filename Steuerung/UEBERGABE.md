@@ -604,7 +604,7 @@ Montag, mit Maschine:
     ist die Absicherung, falls er es vergisst. Mit echten Bildern mit
     mehreren Darts noch nicht geprüft.
   - 145 Tests grün.
-- **Offen:** `Steuerung/docs/Projektdokumentation.md` anlegen,
+- **Erledigt (12.10.2026):** `Steuerung/docs/Projektdokumentation.md` angelegt,
   gleichwertig zu `Kamera/docs/Projektdokumentation.md` (Titel «Kontext für
   die Maturaarbeit: Steuerung der Dartwurfmaschine», KI-Hinweis oben,
   vibe-coding-Hinweis, Ziel, Hardware, Methode (Physik, Modell A2, B3+,

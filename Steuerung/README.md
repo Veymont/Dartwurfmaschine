@@ -31,6 +31,7 @@ Steuerung/
 ├── UEBERGABE.md       Arbeitsstand und Entscheide (für neue Claude-Sitzungen)
 ├── steuerung.cmd      Startdatei: .\steuerung.cmd maschine, auswertung, tests, ...
 ├── docs/
+│   ├── Projektdokumentation.md  alles für die Maturaarbeit in einem Dokument (auch als Kontext für eine KI)
 │   ├── Korrekturrechnung.md   wie die Maschine aus ihren Würfen lernt (Varianten, Vor- und Nachteile, Trichterexperiment)
 │   ├── Einrichtung.md         Befehle, Tasten, was gespeichert wird, Installationen
 │   └── Quellen.md             Bibliotheken, Lizenzen, Links
