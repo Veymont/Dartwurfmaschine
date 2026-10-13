@@ -1,0 +1,7 @@
+Sitzung: 2026-10-13_17-48-03_maschine
+Würfe: 5, gemessen: 5, nicht erkannt: 0
+Pan seitlich: Physik +41.4, gelernt +35.0 mm/Grad
+Tilt Höhe: Physik +43.6, gelernt +46.5 mm/Grad
+Kopplungen gelernt: +4.5 und -2.5 mm/Grad
+Streuung: 49.5 mm pro Richtung
+Beim Zielen: 1 Würfe, mittlerer Abstand 60.3 mm, bester 60.3 mm

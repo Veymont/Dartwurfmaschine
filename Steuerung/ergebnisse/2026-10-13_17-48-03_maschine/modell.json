@@ -1,0 +1,43 @@
+{
+  "A_mm_pro_grad": [
+    [
+      35.023,
+      4.505
+    ],
+    [
+      -2.5,
+      46.492
+    ]
+  ],
+  "c_mm": [
+    -67.25,
+    52.12
+  ],
+  "startwinkel_grad": [
+    5.5,
+    10.9903
+  ],
+  "A_physik": [
+    [
+      41.369,
+      0.0
+    ],
+    [
+      0.0,
+      43.632
+    ]
+  ],
+  "streuung_mm": 49.48,
+  "pan_richtung_umgedreht": false,
+  "wuerfe_in_c": 6,
+  "phase": "Zielen",
+  "physik": {
+    "startwinkel_pan_tilt_grad": [
+      5.5,
+      10.99
+    ],
+    "abschusswinkel_ueber_waagrecht_grad": 22.09,
+    "seitlich_mm_pro_grad": 41.37,
+    "hoehe_mm_pro_grad": 43.63
+  }
+}

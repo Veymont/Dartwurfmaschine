@@ -1,0 +1,63 @@
+{
+  "zeit": "2026-10-13T17:48:16",
+  "modus": "echt",
+  "beschreibung": "Echte Würfe mit der Dartwurfmaschine und der Kamera",
+  "befehl": "python -m dartcontrol maschine",
+  "programm": {
+    "commit": "8767a22",
+    "branch": "claude/dartwurfmaschine-steuerung-ff77c6",
+    "ungespeicherte_aenderungen": false
+  },
+  "einstellungen": {
+    "zielen": {
+      "distance_m": 2.37,
+      "bull_height_m": 0.641,
+      "speed_m_s": 10.0,
+      "pan_center_degrees": 5.5,
+      "tilt_level_degrees": 2.2,
+      "tilt_kick_degrees": 13.3,
+      "pan_sign": 1,
+      "probe_targets_mm": [
+        [
+          80.0,
+          0.0
+        ],
+        [
+          0.0,
+          100.0
+        ],
+        [
+          -80.0,
+          0.0
+        ],
+        [
+          0.0,
+          -100.0
+        ]
+      ],
+      "prior_sigma_a": 15.0,
+      "scatter_guess_mm": 15.0,
+      "start_uncertainty_mm": 150.0,
+      "min_gain": 0.2,
+      "outlier_sigma": 4.0,
+      "outlier_min_mm": 40.0
+    },
+    "waechter": {
+      "every_throws": 10,
+      "axes": [
+        "Pan"
+      ],
+      "after_outlier": true
+    },
+    "countdown_s": 3.0,
+    "wartezeit_vor_messung_s": 1.5
+  },
+  "kamera": {
+    "modell": "dartvision.onnx",
+    "backend": "auto",
+    "mehrfachauswertung": 5,
+    "geraet": "Grafikkarte 0 (DirectML)"
+  },
+  "gespeicherte_kalibrierung": "2026-10-13T16:30",
+  "streuungstest": 0
+}
