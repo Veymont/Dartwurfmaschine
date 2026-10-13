@@ -43,7 +43,7 @@ def test_home_goes_to_start_positions():
     reply = link.home()
     pan, tilt = reply.positions["Pan"], reply.positions["Tilt"]
     assert pan.referenced and tilt.referenced
-    assert pan.steps == CONFIG.pan.to_steps(5.5) == 24       # 5.5 Grad -> 24 Schritte (5.40 Grad)
+    assert pan.steps == CONFIG.pan.to_steps(CONFIG.pan.start_degrees)   # Startposition nach der Referenzfahrt
     assert tilt.steps == CONFIG.tilt.to_steps(2.2)
     assert sim.axes["Pan"].physical == pan.steps              # Zähler stimmt mit Wirklichkeit überein
     assert reply.warnings == []

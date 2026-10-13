@@ -41,7 +41,7 @@ def test_status_at_start(machine):
 
 def test_jog_needs_reference(machine):
     wait_until(lambda: machine.axes["Pan"].degrees is not None)
-    machine.jog("Pan", 1.0)
+    machine.jog("Pan", -1.0)
     assert "nicht referenziert" in machine.message
     assert machine.sim.commands == ["s"]
 
@@ -49,12 +49,13 @@ def test_jog_needs_reference(machine):
 def test_home_then_jog_and_fire(machine):
     machine.home()
     assert wait_until(lambda: machine.referenced and machine.idle)
-    assert machine.axes["Pan"].steps == 24
-    machine.jog("Pan", 1.0)
-    machine.jog("Pan", 1.0)            # zwei Tastendrücke
+    start = CONFIG.pan.start_degrees
+    assert machine.axes["Pan"].steps == CONFIG.pan.to_steps(start)
+    machine.jog("Pan", -1.0)
+    machine.jog("Pan", -1.0)           # zwei Tastendrücke (nach links, rechts ist die Grenze näher)
     machine.jog("Tilt", -0.1)
     assert wait_until(lambda: machine.idle)
-    assert machine.axes["Pan"].steps == CONFIG.pan.to_steps(5.5 + 2.0)
+    assert machine.axes["Pan"].steps == CONFIG.pan.to_steps(CONFIG.pan.to_degrees(CONFIG.pan.to_steps(start)) - 2.0)
     assert machine.axes["Tilt"].steps == CONFIG.tilt.to_steps(2.1)
     assert machine.ready_to_fire() is None
     machine.fire()

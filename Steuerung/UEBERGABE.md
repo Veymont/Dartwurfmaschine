@@ -757,3 +757,11 @@ Montag, mit Maschine:
   (Mitte des Bereichs 1–12); der Nutzer stellt die Maschine so auf, dass sie
   bei Pan 6.5 aufs Bull zeigt, und klemmt die Basis fest. Auswertung nach
   `maschine` nur noch, wenn mindestens ein Wurf da ist.
+- **Korrektur (Nutzer):** Die Basis ist fest. Die echte Pan-Mitte ist **12.0°**
+  (Rohr parallel zur Basis und rechtwinklig zur Scheibe); das CAD (5.5°) war
+  falsch, die alte Obergrenze 12° deshalb zu knapp. Neu: `PAN_MAX_GRAD` 18,
+  `PAN_START_GRAD` 12, `PAN_REF_MAXWEG` 25 (Sketch, hochladen nötig),
+  `steuerung.yaml` Pan max 18 / start 12 / `pan_center_degrees` 12. Scheibe
+  braucht ca. 7.9–16.1°. Rundung der Grenzen mit Toleranz (`ROUND_EPS`), weil
+  18 × 4.4444444 in Python 79.9999 und auf dem Arduino 80.000005 ergibt.
+  169 Tests grün.

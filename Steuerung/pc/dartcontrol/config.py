@@ -17,6 +17,11 @@ SKETCH = CONTROL_ROOT / "arduino" / "Dartmaschine_Homing" / "Dartmaschine_Homing
 SESSIONS_DIR = CONTROL_ROOT / "sitzungen"
 
 
+# Ganze Grenzen wie 18 Grad x 4.4444444 = 79.99999992 sind auf dem Arduino (float) 80.000005:
+# ceil/floor deshalb mit kleiner Toleranz, damit Python und Sketch dieselbe Schrittzahl erhalten.
+ROUND_EPS = 1e-4
+
+
 def sketch_constant(name: str, default: float) -> float:
     """Zahl aus dem Arduino-Sketch lesen (z. B. SERVO_HALTEN), damit PC und Sketch nicht auseinanderlaufen.
 
@@ -62,12 +67,12 @@ class AxisSpec:
     @property
     def min_steps(self) -> int:
         """Untere Grenze in Schritten (im Sketch aufgerundet)."""
-        return math.ceil(self.min_degrees * self.steps_per_degree)
+        return math.ceil(self.min_degrees * self.steps_per_degree - ROUND_EPS)
 
     @property
     def max_steps(self) -> int:
         """Obere Grenze in Schritten (im Sketch abgerundet)."""
-        return math.floor(self.max_degrees * self.steps_per_degree)
+        return math.floor(self.max_degrees * self.steps_per_degree + ROUND_EPS)
 
 
 @dataclass(frozen=True)

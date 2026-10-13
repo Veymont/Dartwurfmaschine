@@ -19,6 +19,9 @@
       Maschine jetzt nach jedem Schuss stromlos wird und vor dem naechsten Schuss neu referenziert.
     - 13.10.2026 (Steuerung): Pan langsamer und sanfter (PAN_MAX_SPEED 400 -> 200, PAN_BESCHL 500 -> 200).
       Mit 100 g Gewicht vorne hat Pan beim Anfahren Schritte verloren (traf weiter links als gemeldet).
+    - 13.10.2026 (Steuerung): Die echte Mitte von Pan liegt bei 12.0 Grad (Rohr parallel zur Basis), nicht bei
+      5.5 (CAD). Deshalb PAN_START_GRAD 5.5 -> 12.0, PAN_MAX_GRAD 12 -> 18 (die Scheibe braucht ca. +-4.1 Grad),
+      PAN_REF_MAXWEG 18 -> 25.
 
   Hardware: Arduino UNO R4 Minima + CNC Shield V3 + 2x TMC2209 + 2x NEMA17 (17HS4417)
             2x Endschalter KW11-3Z, Servo DS3218 (Riegel)
@@ -68,11 +71,11 @@ const float PAN_SCHALTER_GRAD  = 0.0;
 const float TILT_SCHALTER_GRAD = 0.0;
 
 // Startposition: Dorthin faehrt die Achse nach der Referenzfahrt (damit sie nicht auf dem Schalter stehen bleibt).
-const float PAN_START_GRAD  = 5.5;   // ungefaehr Mitte (CAD-Schaetzung, an der Maschine nachmessen)
+const float PAN_START_GRAD  = 12.0;  // Mitte: Rohr parallel zur Basis, rechtwinklig zur Scheibe (gemessen 13.10.2026, CAD sagte 5.5)
 const float TILT_START_GRAD = 2.2;   // ungefaehr waagrecht (aus dem CAD, an der Maschine nachmessen)
 
 // Software-Grenzen, gemessen ab Klick (gelten erst, wenn die Achse referenziert ist)
-const float PAN_MIN_GRAD  = 1.0, PAN_MAX_GRAD  = 12.0;
+const float PAN_MIN_GRAD  = 1.0, PAN_MAX_GRAD  = 18.0;   // 13.10.2026: vorher 12.0 (Mitte liegt bei 12, nicht 5.5)
 const float TILT_MIN_GRAD = 0.7, TILT_MAX_GRAD = 27.0;   // 08.10.: nach Umbau mit Distanzplatte getestet, 27 reicht sicher
 
 // Referenzfahrt: Geschwindigkeiten in Mikroschritten pro Sekunde, Wege in Grad
@@ -80,7 +83,7 @@ const float PAN_REF_SCHNELL  = 20;    // ca. 4,5 Grad pro Sekunde
 const float PAN_REF_LANGSAM  = 5;     // ca. 1,1 Grad pro Sekunde
 const float TILT_REF_SCHNELL = 1800;  // ca. 2,0 Grad pro Sekunde (13.10.2026: vorher 1500)
 const float TILT_REF_LANGSAM = 300;   // ca. 0,3 Grad pro Sekunde
-const float PAN_REF_MAXWEG   = 18;    // nach so vielen Grad ohne Schalter: Abbruch mit Fehlermeldung
+const float PAN_REF_MAXWEG   = 25;    // nach so vielen Grad ohne Schalter: Abbruch mit Fehlermeldung (vorher 18)
 const float TILT_REF_MAXWEG  = 25;
 const float PAN_REF_ZURUECK  = 1.0;   // so weit vom Schalter wegfahren, bevor langsam neu angefahren wird
 const float TILT_REF_ZURUECK = 0.5;

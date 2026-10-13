@@ -54,7 +54,7 @@ Maschine.
 | Tilt (Neigung) | NEMA17 → Kupplung → Gewindestange M4 (Steigung 0.7 mm) → Hebel: ca. 910 Schritte pro Grad, selbsthemmend |
 | Treiber | 2 × TMC2209 (Standalone, 1/8-Mikroschritt) |
 | Endschalter | je einer auf der Minus-Seite, für die Referenzfahrt («0° = Klick des Schalters») |
-| Grenzen (Software) | Pan 1.0–12.0° ab Klick (Mitte ca. 5.5°), Tilt 0.7–27.0° ab Klick (waagrecht ca. 2.2°) |
+| Grenzen (Software) | Pan 1.0–18.0° ab Klick, Mitte bei 12.0° (Rohr parallel zur Basis, gemessen 13.10.2026; das CAD hatte 5.5° und die Obergrenze 12°), Tilt 0.7–27.0° ab Klick (waagrecht ca. 2.2°) |
 | Steuerung | Arduino UNO R4 Minima mit CNC Shield V3, per USB am PC (115200 Baud, Textbefehle) |
 | PC | Windows 11, RTX 4090 (die Kamera-KI rechnet über DirectML auf der Grafikkarte); soll auch auf einem Laptop laufen |
 | Geometrie (Aufstellung zuhause, seit 13.10.2026) | Unterseite der Basis 1473 mm über Boden (gemessen); Dartspitze bei Tilt 0° 190.6 mm über der Basis-Unterseite (CAD), steigt mit Tilt um ca. 3.4 mm/°, beim Bull-Winkel ca. 1.69 m über Boden. Bull 1.73 m hoch, also **nur 0.04 m über dem Abschuss**. Dartspitze bis Scheibenfläche 2.37 m (angenommen, wird nachgemessen). Vorher (Planung): Abschuss 1.50 m, Bull 0.23 m darüber |

@@ -32,7 +32,8 @@ REF_FAST = {"Pan": sketch_constant("PAN_REF_SCHNELL", 20.0),      # Referenzfahr
             "Tilt": sketch_constant("TILT_REF_SCHNELL", 1800.0)}
 REF_SLOW = {"Pan": sketch_constant("PAN_REF_LANGSAM", 5.0),       # Referenzfahrt langsam
             "Tilt": sketch_constant("TILT_REF_LANGSAM", 300.0)}
-REF_MAX_DEGREES = {"Pan": 18.0, "Tilt": 25.0}       # danach: Schalter nicht gefunden
+REF_MAX_DEGREES = {"Pan": sketch_constant("PAN_REF_MAXWEG", 25.0),   # danach: Schalter nicht gefunden
+                   "Tilt": sketch_constant("TILT_REF_MAXWEG", 25.0)}
 REF_BACK_DEGREES = {"Pan": 1.0, "Tilt": 0.5}        # zurück vor dem langsamen Anfahren
 HARD_STOP_DEGREES = 1.3                             # harter Anschlag unter dem Klick
 SERVO_HOLD = int(sketch_constant("SERVO_HALTEN", 125))         # aus dem Sketch gelesen (13.10.2026: 125)

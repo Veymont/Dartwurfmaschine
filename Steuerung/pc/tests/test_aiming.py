@@ -216,7 +216,7 @@ def test_start_values_for_the_setup_at_home():
     g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees,
                    s.tilt_kick_degrees)
     assert g.angle_above_level == pytest.approx(22.1, abs=0.1)      # so fliegt der Dart wirklich weg
-    assert g.tilt_degrees == pytest.approx(10.96, abs=0.05) and g.pan_degrees == 6.5
+    assert g.tilt_degrees == pytest.approx(10.96, abs=0.05) and g.pan_degrees == CONFIG.aiming.pan_center_degrees
     assert CONFIG.tilt.min_degrees < g.tilt_degrees < CONFIG.tilt.max_degrees
 
 
