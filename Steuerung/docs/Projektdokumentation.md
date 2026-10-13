@@ -2,14 +2,15 @@
 
 **Hinweis für eine KI, die dieses Dokument als Kontext erhält:** Dies ist die
 vollständige, sachliche Dokumentation des Steuerungsteils meiner Maturaarbeit
-«Dartwurfmaschine» (Stand 12. Oktober 2026). Sie beschreibt Ziel, Hardware,
+«Dartwurfmaschine» (Stand 13. Oktober 2026 abends). Sie beschreibt Ziel, Hardware,
 Methode, Vorgehen in zeitlicher Reihenfolge, alle wichtigen Entscheide mit
 Begründung, Ergebnisse, Fehler und Irrwege, einen Prüfbericht, Grenzen und
 Quellen. Sie soll mir beim Schreiben des Textes der Arbeit helfen. **Wichtig:
-Alle Ergebnisse in diesem Dokument stammen aus Rechnungen und Simulationen.**
-Zum Zeitpunkt dieser Fassung waren noch keine Würfe der echten Maschine
-ausgewertet; echte Sitzungen landen später in `Steuerung/ergebnisse/<Datum>_maschine/`,
-jeweils mit einer `INFO.md`, die sagt, woher die Zahlen stammen. Die genauen
+Die Abschnitte 6.1 bis 6.3 stammen aus Rechnungen und Simulationen. Echte
+Würfe gibt es seit dem 13.10.2026 (Abschnitt 6.4): wenige, und Pan war dabei
+wegen einer losen Plattform noch nicht zuverlässig.** Jede Sitzung liegt in
+`Steuerung/ergebnisse/<Datum>_maschine/` mit einer `INFO.md`, die sagt,
+woher die Zahlen stammen. Was noch offen ist, steht in Abschnitt 11. Die genauen
 Dateien liegen im Repository `github.com/Veymont/Dartwurfmaschine` (Ordner
 `Steuerung/`). Die Kamera (Erkennung des Treffers mit KI) ist ein eigener Teil
 im Ordner `Kamera/` mit eigener Projektdokumentation
@@ -297,7 +298,7 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 13.10. nachmittags | Nach jedem Schuss Motoren stromlos, Enter = Referenzfahrt und einstellen | ich (Idee), Claude riet zu Enter statt R und zu schnellerer Tilt-Referenzfahrt |
 | 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
 
-## 6. Ergebnisse (Simulation und Rechnung)
+## 6. Ergebnisse (Simulation, Rechnung und erste echte Würfe)
 
 ### 6.1 Trichterexperiment: Regeln fürs Nachstellen im Vergleich
 
@@ -360,11 +361,35 @@ unbekannt), die Rundung bei Pan (bis ±4.7 mm), der Messfehler der Kamera
 (Median 1.2 mm mit v9) und die zusätzliche Streuung durch das Nachstellen
 (bei g = 0.2 etwa +5 %).
 
-### 6.4 Ergebnisse an der echten Maschine
+### 6.4 Ergebnisse an der echten Maschine (13.10.2026)
 
-*Noch offen.* Hier gehören die Sitzungen aus `Steuerung/ergebnisse/<Datum>_maschine/`
-hin: Streuungstest, Kalibrierung (gelerntes A gegen Physik), Treffer beim
-Zielen auf verschiedene Felder.
+Alle Sitzungen liegen mit `INFO.md` in `Steuerung/ergebnisse/`. Zusammengefasst:
+
+| Wann | Aufstellung | Was passierte | Ordner |
+|---|---|---|---|
+| 13:14 | Basis 1473 mm, Tilt 9.9° ab Klick | **Schuss 1:** ca. 60 cm über dem Bull an die Wand (keine Kameramessung) | `2026-10-13_13-14-00_maschine` |
+| 13:18 | gleich | **Zeitlupe 1** (von der Seite, 120 Bilder/s): das Rohr kippt beim Abschuss um ca. +6° (im Bild) nach oben, solange der Dart drin ist, und schwingt danach ca. 8-mal pro Sekunde | `2026-10-13_abschuss_zeitlupe` |
+| 16:27 | Basis 823 mm, 100 g vorne, «Ruck» 13.3° eingerechnet, Tilt 11.0° | **Schuss 2:** Einfach 20, x +6 mm, y +77 mm. Die Rechnung aus Schuss 1 stimmte damit auf ca. 8 cm | `2026-10-13_16-27-03_maschine` |
+| 16:30 | gleich | **Zeitlupe 2** (von hinten, 240 Bilder/s): Ruck nach oben, danach langsamere Schwingung (ca. 5/s, mehr Masse vorne) | `2026-10-13_abschuss_zeitlupe` |
+| 17:48 | gleich, neu: nach jedem Schuss stromlos | 5 Würfe, Kalibrierung verfälscht: ich habe Pan von Hand nachgestellt, und Pan traf viel weniger weit rechts als gemeldet | `2026-10-13_17-48-03_maschine` |
+| 18:33 | Pan-Mitte auf 12° gesetzt | 6 Würfe: Pan von 6.3° bis 12.8° verstellt (das wären ca. 27 cm), Treffer aber nur zwischen x +32 und +84 mm. **Ursache gefunden: Die Pan-Plattform sitzt lose auf der Motorwelle** | `2026-10-13_18-33-19_maschine` |
+
+**Was die echten Würfe schon zeigen (10 gemessene Treffer):**
+
+- **Höhe (Tilt):** Im Mittel hebt 1° Tilt den Treffer um **52 mm**
+  (Ausgleichsgerade über alle 10 Würfe; Physik: 41–44 mm). Das Bull liegt
+  bei etwa **Tilt 9.9° ab Klick**. Der Rest um die Gerade beträgt
+  **ca. 45 mm** (Standardabweichung). Bei genau gleicher Einstellung
+  (Tilt 10.99°) lagen zwei Würfe 77 und 146 mm über dem Bull. Ein Teil davon
+  ist echte Streuung, ein Teil kommt vom Spiel im Tilt-Antrieb und von der
+  verdrehten Maschine.
+- **Seite (Pan):** Wegen der losen Plattform nicht auswertbar.
+- **Kamera:** Alle Würfe auf der Scheibe wurden mit Sicherheit 1.00 erkannt;
+  zweimal fand sie keine Spitze (Dart neben der Scheibe bzw. verdeckt).
+
+**Noch nicht gemacht:** sauberer Streuungstest (10 Würfe gleiche Einstellung)
+und Zielen auf verschiedene Felder. Beides braucht zuerst eine feste
+Pan-Plattform (Abschnitt 11).
 
 ## 7. Wichtige Entscheide und Begründungen
 
@@ -412,6 +437,10 @@ Abschnitt 5).
 | `auswertung` schien nicht zu starten | Ergebnis wurde still gespeichert | Ordner öffnet sich danach | Rückmeldung von mir |
 | Riegel-Winkel verschoben sich immer wieder | der erste gedruckte Servohebel hatte ein rundes Loch statt Zähnen und rutschte auf der Keilwelle des Servos durch | Hebel mit 25 Zähnen neu konstruiert und gedruckt (Bambu, 0.12 mm Fine); die Passung über die X-Y-Lochkompensation ausprobiert, 3 Varianten, +0.10 mm passt | beim Testen des Riegels (Elektronik-Chat, 12./13.10.2026) |
 | Riegel liess sich schwer ziehen | Riegelfeder zu stark | durch eine Kugelschreiber-Feder ersetzt | beim Testen des Riegels (Elektronik-Chat) |
+| Dart flog ca. 60 cm zu hoch (Schuss 1) | Das Rohr kippt beim Abschuss nach oben: Der Rückstoss der Feder greift über der Tilt-Achse an, dazu Spiel im Mutterblock und im Langloch (Zeitlupe) | Maschine tiefer (Basis 823 mm), Gewicht vorne, «Ruck» als Einstellung (13.3°) in die Startrechnung → Schuss 2 traf | Schuss 1 und Zeitlupe (ich) |
+| Pan traf immer weiter links, Mitte schien sich zu verschieben | **Die Pan-Plattform sitzt lose auf der Motorwelle** (keine Madenschraube): Der Motor dreht, die Plattform rutscht mit. Mit Gewicht vorne noch stärker | Pan langsamer (200 Schritte/s), Ziele immer von unten anfahren; **eigentliche Lösung offen: Plattform fest mit der Welle verbinden** | Daten der Sitzungen (Claude) und meine Beobachtung |
+| Ganze Maschine verdrehte sich auf der Leiter | Basis nicht festgemacht, ich bewege die Maschine beim Laden | Basis festgeklemmt | ich |
+| Pan-Mitte im CAD falsch | CAD nahm 5.5° als Mitte an, gerade steht das Rohr bei ca. 12° (solange die Plattform so sitzt) | Mitte 12°, Bereich 1–18° | ich (gemessen) |
 | Servo drehte in die falsche Richtung | Drehrichtung im CAD falsch angenommen: der Servo zieht den Bolzen bei **höheren** Winkeln zurück | Winkel neu gemessen (halten 125°, auslösen 150° statt 90° / 63°), Sketch und Simulator angepasst; der Simulator liest die Winkel jetzt direkt aus dem Sketch, ein Test prüft das | beim Montieren (Elektronik-Chat) |
 
 Gelernt: Die meisten Fehler lagen an **Schnittstellen** (PC ↔ Arduino,
@@ -424,23 +453,24 @@ Fehler in der Bedienung.
 
 ## 9. Prüfbericht (Tests)
 
-147 automatische Tests, alle grün (`.\steuerung.cmd tests`, ca. 10 s). Sie
+170 automatische Tests, alle grün (`.\steuerung.cmd tests`, ca. 10 s). Sie
 laufen auch auf GitHub (CI-Job «Steuerung»).
 
 | Testdatei | Anzahl | Was geprüft wird |
 |---|---|---|
-| `test_aiming.py` | 18 | Modell, Kalibrierung, Nachstellen, Ausreisser, Streuungstest, Kalibrierung merken |
-| `test_link.py` | 14 | Verbindung, Zeitlimits, Fehlermeldungen, Neustart des Arduino |
-| `test_station.py` | 14 | Tasten, Not-Stopp, Countdown-Abbruch, Retry, Wächter |
-| `test_machine.py` | 11 | Fahren im Hintergrund, Grenzen, Rundung, Auslösen |
+| `test_aiming.py` | 21 | Modell, Kalibrierung, Nachstellen, Ausreisser, Streuungstest, Kalibrierung merken und fortsetzen, Startwerte mit Ruck |
+| `test_link.py` | 15 | Verbindung, Zeitlimits, Fehlermeldungen, Neustart des Arduino, Motoren ein/aus |
+| `test_station.py` | 15 | Tasten, Not-Stopp, Countdown-Abbruch, Retry, Wächter, stromlos nach dem Schuss und Enter |
+| `test_machine.py` | 12 | Fahren im Hintergrund, Grenzen, Rundung, Auslösen, Pan von unten anfahren |
 | `test_protocol.py` | 10 | Lesen der Meldungen des Sketches |
-| `test_full_simulation.py` | 5 | ganze Sitzung: lernt und trifft, Fenster, Wächter, Darts in der Scheibe |
+| `test_full_simulation.py` | 6 | ganze Sitzung: lernt und trifft, Fenster, Wächter, Darts in der Scheibe, Referenzfahrt nach jedem Schuss |
 | `test_sequence.py` | 5 | Countdown, Abbruch, Auslösen, Messen |
 | `test_sketch.py` | 7 | Sketch und PC-Programm passen zusammen (Konstanten, Texte, Servowinkel); Hauptprogramm stellt den Servo nie mit `w` |
 | `test_funnel.py` | 4 | Trichterexperiment, Formel σ · √(2/(2−g)) |
 | `test_camera_retry.py` | 4 | unscharfes Bild → nochmals messen, alte Darts übergehen |
 | `test_diagnosis.py` | 3 | entzerrte Scheibe, verworfene Referenzpunkte |
-| `test_cli.py` | 2 | Befehle, Ordner öffnen |
+| `test_cli.py` | 3 (+13 Fälle) | Befehle, Ordner öffnen, Konsole sperrt Servowinkel unter 100° |
+| `test_upload.py` | 3 | Hochladen: richtiger Aufruf, ohne «ja» kein Hochladen |
 
 Zusätzlich geprüft: die Diagnose mit echten Kamerabildern meiner Scheibe
 (alle 9 Referenzpunkte mit Sicherheit 0.94, Spitze 0.92, Raster passt).
@@ -458,12 +488,39 @@ der Scheibe mit echten Bildern, Laptop statt PC.
 | `ergebnisse/2026-10-11_19-09-09_simulation/lernkurve.png`, `trefferbild.png`, `modell.png`, `streuung.png` | Auswertung der simulierten Sitzung | Simulation |
 | `docs/bilder/diagnose_echtes_bild.png` | Diagnose mit einem echten Kamerabild (Sitzung 2026-10-11_18-40-55, Modell v8, Dart von Hand gesteckt) | echt |
 | `docs/bilder/fenster_countdown_simulation.png` | Countdown mit Warnung «Dart in der Scheibe» | Simulation |
+| `ergebnisse/2026-10-13_abschuss_zeitlupe/rohrwinkel.png`, `bilder.jpg` | Rohr kippt beim Abschuss nach oben und schwingt nach (Zeitlupe 1, von der Seite) | echt |
+| `ergebnisse/2026-10-13_abschuss_zeitlupe/rohrwinkel_video2.png` | dasselbe mit 100 g vorne (Zeitlupe 2, von hinten) | echt |
+| `ergebnisse/2026-10-13_*_maschine/trefferbild.png`, `lernkurve.png` | Treffer der ersten echten Sitzungen | echt |
 
 ![Diagnose mit echtem Kamerabild](bilder/diagnose_echtes_bild.png)
 
 ![Fenster in der Simulation](../ergebnisse/2026-10-11_19-09-09_simulation/fenster.png)
 
-## 11. Wo die Details stehen
+## 11. Stand am 13.10.2026 abends und was noch offen ist
+
+**Funktioniert (an der echten Maschine geprüft):** Verbindung, Referenzfahrt,
+Zielen mit Physik-Startwerten (inklusive Ruck), Auslösen mit Countdown,
+Messen mit der Kamera (Diagnose), Lernen, stromlos nach dem Schuss mit Enter
+zum Weitermachen, Hochladen des Sketches ohne Arduino-IDE, automatische
+Auswertung mit Herkunft.
+
+**Offen, in dieser Reihenfolge:**
+
+1. **Pan-Plattform fest mit der Motorwelle verbinden** (Schraube seitlich auf
+   die flache Seite der Welle, oder kleben). Ohne das ist Pan nicht
+   wiederholbar, und keine Software kann es ausgleichen.
+2. Danach die **Pan-Mitte neu bestimmen** (Konsole: `home`, dann `pa …`, bis
+   das Rohr gerade steht) und in `steuerung.yaml` eintragen, Pan-Bereich
+   symmetrisch darum legen.
+3. Optional **feinere Pan-Schritte** mit den Mikroschritt-Jumpern (1/16:
+   4.7 mm statt 9.3 mm); dann Sketch und `steuerung.yaml` anpassen.
+4. **Neu kalibrieren** (startet von selbst, die alten Kalibrierungen sind
+   aussortiert) und einen **Streuungstest** machen
+   (`.\steuerung.cmd maschine --streuungstest 10`): Das ist die wichtigste
+   Kennzahl der Maschine für die Arbeit.
+5. Zielen auf verschiedene Felder, Auswertung für die Arbeit.
+
+## 12. Wo die Details stehen
 
 | Datei | Inhalt |
 |---|---|
@@ -474,7 +531,7 @@ der Scheibe mit echten Bildern, Laptop statt PC.
 | [../arduino/README.md](../arduino/README.md) | Sketch, Hochladen, Änderungen |
 | [../UEBERGABE.md](../UEBERGABE.md) | Arbeitsstand und alle Entscheide in zeitlicher Reihenfolge |
 
-## 12. Quellen (IEEE-Stil)
+## 13. Quellen (IEEE-Stil)
 
 [1] W. E. Deming, *The New Economics for Industry, Government, Education*,
 MIT Press, 1993 (Trichterexperiment nach L. S. Nelson).

@@ -774,3 +774,17 @@ Montag, mit Maschine:
   M0 = MS1, M1 = MS2, M2 nicht stecken). Nach dem Umstecken Sketch (eigene
   Pan-Mikroschritte, Pan-Geschwindigkeiten skalieren) und `steuerung.yaml`
   (steps_per_degree) anpassen. 170 Tests grün.
+
+## 17. Stand 13.10.2026 abends (Nutzer macht Pause)
+
+- **Hauptbefund:** Die Pan-Plattform sitzt **lose auf der Motorwelle** (es
+  gibt keine Madenschraube). Sitzung 18:33: Pan 6.3–12.8° → Treffer nur
+  x +32…+84 mm. Darum war Pan nie wiederholbar. Lösung (Nutzer, später):
+  seitliche Schraube auf die flache Seite der Welle oder kleben. Danach Pan-
+  Mitte neu messen (`pa …`), `pan_center_degrees`/Bereich anpassen, optional
+  Jumper 1/16, neu kalibrieren, Streuungstest.
+- Echte Daten bisher (10 Treffer): Höhe 52.5 mm pro Grad Tilt, Bull bei Tilt
+  ≈ 9.9° ab Klick, Rest-Streuung ca. 45 mm. Kalibrierungen 17:48 und 18:33
+  aussortiert (`aussortiert/kalibrierung_*`).
+- Projektdokumentation erweitert (6.4 echte Ergebnisse, Fehler, Abschnitt 11
+  offene Punkte), `docs/KI-Einstieg.md` mit Prompt für andere KIs, README.

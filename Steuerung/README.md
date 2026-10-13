@@ -5,13 +5,17 @@ weit der Dart neben dem Ziel gelandet ist, und die Steuerung rechnet daraus aus,
 wie die Motoren der Maschine verstellt werden müssen. Die Motoren steuert ein
 Arduino.
 
-**Stand 11. Oktober 2026:** Die Maschine zielt selbst (Referenzschuss aufs
-Bull, Probeschüsse, Zielen mit Nachstellen), zeigt den erwarteten Treffer im
-Kamerabild, zeigt in einer Diagnose die entzerrte Scheibe mit den
-Sicherheiten der Kamera-KI, sagt das Feld an, merkt sich die Kalibrierung,
-kontrolliert Schrittverluste und kann ihre Streuung messen. Grafiken für die Arbeit:
-Auswertung jeder Sitzung und Trichterexperiment. Alles läuft auch in der
-Simulation. An der echten Maschine noch nicht getestet (12.10.2026).
+**Für eine KI oder einen neuen Chat:** Einstieg und Prompt in [docs/KI-Einstieg.md](docs/KI-Einstieg.md).
+
+**Stand 13. Oktober 2026 abends:** Die Maschine zielt selbst (Referenzschuss
+aufs Bull, Probeschüsse, Zielen mit Nachstellen), zeigt den erwarteten Treffer
+im Kamerabild, zeigt in einer Diagnose die entzerrte Scheibe mit den
+Sicherheiten der Kamera-KI, sagt das Feld an, merkt sich die Kalibrierung
+(auch eine angefangene), wird nach jedem Schuss stromlos (Enter = weiter) und
+kann ihre Streuung messen. Grafiken für die Arbeit: Auswertung jeder Sitzung,
+Trichterexperiment, Zeitlupen-Auswertung. **Erste echte Würfe am 13.10.2026:**
+Schuss 2 traf die 20. Offen: Die Pan-Plattform sitzt lose auf der Motorwelle
+und muss befestigt werden (siehe Projektdokumentation, Abschnitt 11).
 
 ## Die Maschine in Kürze
 
@@ -32,6 +36,7 @@ Steuerung/
 ├── steuerung.cmd      Startdatei: .\steuerung.cmd maschine, auswertung, tests, ...
 ├── docs/
 │   ├── Projektdokumentation.md  alles für die Maturaarbeit in einem Dokument (auch als Kontext für eine KI)
+│   ├── KI-Einstieg.md         Prompt und Lesereihenfolge für eine KI, die das Projekt verstehen soll
 │   ├── Korrekturrechnung.md   wie die Maschine aus ihren Würfen lernt (Varianten, Vor- und Nachteile, Trichterexperiment)
 │   ├── Einrichtung.md         Befehle, Tasten, was gespeichert wird, Installationen
 │   └── Quellen.md             Bibliotheken, Lizenzen, Links
