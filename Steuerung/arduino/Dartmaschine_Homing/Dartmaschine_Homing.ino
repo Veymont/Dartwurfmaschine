@@ -17,6 +17,8 @@
       Hebel gegen die Wand.
     - 13.10.2026 (Steuerung): Tilt-Referenzfahrt etwas schneller (TILT_REF_SCHNELL 1500 -> 1800), weil die
       Maschine jetzt nach jedem Schuss stromlos wird und vor dem naechsten Schuss neu referenziert.
+    - 13.10.2026 (Steuerung): Pan langsamer und sanfter (PAN_MAX_SPEED 400 -> 200, PAN_BESCHL 500 -> 200).
+      Mit 100 g Gewicht vorne hat Pan beim Anfahren Schritte verloren (traf weiter links als gemeldet).
 
   Hardware: Arduino UNO R4 Minima + CNC Shield V3 + 2x TMC2209 + 2x NEMA17 (17HS4417)
             2x Endschalter KW11-3Z, Servo DS3218 (Riegel)
@@ -56,8 +58,8 @@ const bool  PAN_UMKEHREN     = true;   // 07.10.: umgekehrt, damit "p -..." zum 
 const bool  TILT_UMKEHREN    = false;  // 07.10. geprueft: "t -..." faehrt nach unten zum Tilt-Endschalter
 const int   SERVO_HALTEN     = 125;    // Servowinkel: Riegelbolzen drin
 const int   SERVO_AUSLOESEN  = 150;    // Servowinkel: Riegelbolzen gezogen
-const float PAN_MAX_SPEED    = 400;    // Mikroschritte pro Sekunde
-const float PAN_BESCHL       = 500;    // Mikroschritte pro Sekunde^2
+const float PAN_MAX_SPEED    = 200;    // Mikroschritte pro Sekunde (13.10.2026: vorher 400)
+const float PAN_BESCHL       = 200;    // Mikroschritte pro Sekunde^2 (13.10.2026: vorher 500)
 const float TILT_MAX_SPEED   = 1400;
 const float TILT_BESCHL      = 1400;
 

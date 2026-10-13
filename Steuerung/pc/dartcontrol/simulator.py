@@ -24,8 +24,10 @@ from .config import AxisSpec, ControlConfig, arduino_lround, load_config, sketch
 from .protocol import arduino_float, format_deviation, format_position, format_status
 
 # Werte aus dem Sketch, nur für die Zeiten und die Referenzfahrt der Simulation
-MAX_SPEED = {"Pan": 400.0, "Tilt": 1400.0}          # Mikroschritte pro Sekunde
-ACCELERATION = {"Pan": 500.0, "Tilt": 1400.0}       # Mikroschritte pro Sekunde²
+MAX_SPEED = {"Pan": sketch_constant("PAN_MAX_SPEED", 200.0),        # Mikroschritte pro Sekunde (aus dem Sketch)
+             "Tilt": sketch_constant("TILT_MAX_SPEED", 1400.0)}
+ACCELERATION = {"Pan": sketch_constant("PAN_BESCHL", 200.0),        # Mikroschritte pro Sekunde²
+                "Tilt": sketch_constant("TILT_BESCHL", 1400.0)}
 REF_FAST = {"Pan": sketch_constant("PAN_REF_SCHNELL", 20.0),      # Referenzfahrt schnell (aus dem Sketch)
             "Tilt": sketch_constant("TILT_REF_SCHNELL", 1800.0)}
 REF_SLOW = {"Pan": sketch_constant("PAN_REF_LANGSAM", 5.0),       # Referenzfahrt langsam

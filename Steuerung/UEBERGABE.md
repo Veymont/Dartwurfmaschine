@@ -736,3 +736,18 @@ Montag, mit Maschine:
   schnell 1500 → 1800 Schritte/s (Sketch, muss hochgeladen werden; Simulator
   liest REF-Werte aus dem Sketch). `link.last_positions` nach «Motoren
   stromlos» auf nicht referenziert. 168 Tests grün.
+
+## 16. Pan verliert Schritte (13.10.2026 abends)
+
+- Sitzung 2026-10-13_17-48-03: Nutzer meldet «schiesst immer etwas weiter
+  links», nach der Referenzfahrt «steht Pan nicht in der Mitte». Protokoll:
+  vor Wurf 1, 2, 5 hat der Nutzer Pan mit A/D/Pfeilen nachgestellt (bis
+  11.92°). Wurf 5 bei Pan 11.92° traf nur +57 mm (erwartet ca. +250 mm),
+  Wurf 4 bei 7.88° traf +6 mm (Wurf 1 bei 7.20°: +32 mm) → Pan dreht weniger
+  als gemeldet: Schrittverlust beim Anfahren (seit 100 g vorne mehr Trägheit)
+  oder Plattform rutscht auf der Welle. Kalibrierung dadurch verfälscht
+  (A = [[35, 4.5], [−2.5, 46.5]], Streuung 49.5 mm).
+- Sketch: `PAN_MAX_SPEED` 400 → 200, `PAN_BESCHL` 500 → 200 (Simulator liest
+  Fahrwerte aus dem Sketch). Danach neu kalibrieren (K). Nutzer soll mit
+  Zeiger/Marke prüfen, ob `pa 5.5` immer an dieselbe Stelle zurückkehrt, und
+  die Madenschraube der Plattform prüfen.

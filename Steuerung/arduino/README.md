@@ -33,6 +33,9 @@ Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
     `Pan: Abweichung beim Klick: 3 Schritte (0.68 Grad)`. 0 heisst: keine
     Schritte verloren. Sonst ist nichts geändert. **Muss neu hochgeladen
     werden.**
+  - 13.10.2026 (Steuerung): Pan langsamer und sanfter (`PAN_MAX_SPEED`
+    400 → 200, `PAN_BESCHL` 500 → 200), weil Pan mit 100 g Gewicht vorne beim
+    Anfahren Schritte verloren hat. **Muss neu hochgeladen werden.**
   - 13.10.2026 (Steuerung): Tilt-Referenzfahrt etwas schneller
     (`TILT_REF_SCHNELL` 1500 → 1800, ca. 2° pro Sekunde), weil die Maschine
     jetzt nach jedem Schuss stromlos wird und vor dem nächsten Schuss neu
