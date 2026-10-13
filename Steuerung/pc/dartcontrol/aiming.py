@@ -85,24 +85,42 @@ class AimController:
         self.calibration_shots: list[Shot] = []
         self.skip_probes = False                # True mit gespeicherter Kalibrierung
         self.loaded_from: str | None = None     # Zeitpunkt der gespeicherten Kalibrierung
+        self.resumed = False                    # angefangene Kalibrierung fortgesetzt
         self._last_outlier: tuple[float, float] | None = None   # Fehler des letzten Ausreissers
         self._aim_errors: list[tuple[float, float]] = []        # Fehler beim Zielen (für die Streuung)
 
     # --- Kalibrierung merken ---
 
     def load(self, saved: dict) -> None:
-        """Gespeicherte Kalibrierung: A gilt weiter, nur ein Referenzschuss bestimmt c neu."""
+        """Gespeicherte Kalibrierung laden.
+
+        Fertige Kalibrierung: A gilt weiter, nur ein Referenzschuss bestimmt c neu.
+        Angefangene Kalibrierung («unfertig»): die gemessenen Kalibrierschüsse
+        übernehmen und mit dem nächsten Probeschuss weitermachen.
+        """
+        self.loaded_from = saved.get("zeit", "?")
+        if saved.get("unfertig"):
+            self.calibration_shots = [Shot(*map(float, v)) for v in saved["schuesse"]]
+            self.all_shots += [(s, False) for s in self.calibration_shots]
+            self.model.fit(self.calibration_shots)
+            self.probe_index = len(self.calibration_shots) - 1        # der erste war der Referenzschuss
+            self.phase = AimPhase.PROBE if self.probe_index < len(self.settings.probe_targets_mm) else AimPhase.AIM
+            self.resumed = True
+            return
         self.model.load(saved["modell"])
         self.skip_probes = True
-        self.loaded_from = saved.get("zeit", "?")
 
     def snapshot(self) -> dict | None:
-        """Kalibrierung zum Speichern (erst wenn sie fertig ist)."""
-        if self.phase != AimPhase.AIM:
-            return None
+        """Kalibrierung zum Speichern: fertig, oder angefangen (nach dem Referenzschuss, während der Probeschüsse)."""
         from datetime import datetime
 
-        return {"zeit": datetime.now().isoformat(timespec="minutes"), "modell": self.model.to_dict()}
+        now = datetime.now().isoformat(timespec="minutes")
+        if self.phase == AimPhase.AIM:
+            return {"zeit": now, "modell": self.model.to_dict()}
+        if self.phase == AimPhase.PROBE and not self.skip_probes and self.calibration_shots:
+            return {"zeit": now, "unfertig": True, "modell": self.model.to_dict(),
+                    "schuesse": [[s.pan, s.tilt, s.x, s.y] for s in self.calibration_shots]}
+        return None
 
     # --- Ziel ---
 

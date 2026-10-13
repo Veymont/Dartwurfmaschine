@@ -225,3 +225,23 @@ def test_kick_lowers_the_start_angle_by_the_same_amount():
     b = bull_guess(2.37, 0.5, 10.0, 5.5, 2.2, kick_degrees=4.0)
     assert b.tilt_degrees == pytest.approx(a.tilt_degrees - 4.0)
     assert b.height_mm_per_degree == a.height_mm_per_degree        # Steigung gilt für den wirklichen Abflugwinkel
+
+
+def test_unfinished_calibration_is_saved_and_resumed():
+    """Wunsch 13.10.2026: Nach einem Neustart nicht wieder beim Referenzschuss anfangen."""
+    c = AimController(CONFIG)
+    assert c.snapshot() is None                                   # vor dem Referenzschuss: nichts zu speichern
+    pan, tilt, _ = c.aim()
+    c.record(pan, tilt, (5.8, 77.2))                              # Referenzschuss (wie am 13.10.2026)
+    snap = c.snapshot()
+    assert snap["unfertig"] and len(snap["schuesse"]) == 1
+    again = AimController(CONFIG, saved=snap)
+    assert again.phase == AimPhase.PROBE and again.probe_index == 0 and again.resumed
+    assert again.target[0] == "Probe 1"
+    assert np.allclose(again.model.predict(pan, tilt), c.model.predict(pan, tilt))
+    p, t, _ = c.aim()                                             # zwei Probeschüsse mehr, dann wieder fortsetzen
+    c.record(p, t, (85.0, 70.0))
+    p, t, _ = c.aim()
+    c.record(p, t, (3.0, 180.0))
+    resumed = AimController(CONFIG, saved=c.snapshot())
+    assert resumed.probe_index == 2 and resumed.target[0] == "Probe 3"

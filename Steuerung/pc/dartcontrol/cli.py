@@ -248,8 +248,12 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     saved = None
     if calibration_path.exists() and not args.neu_kalibrieren:
         saved = json.loads(calibration_path.read_text(encoding="utf-8"))
-        print(f"Gespeicherte Kalibrierung vom {saved.get('zeit', '?')} geladen: nur ein Referenzschuss, "
-              "keine Probeschüsse. (Neu kalibrieren: Taste K oder --neu-kalibrieren)")
+        if saved.get("unfertig"):
+            print(f"Angefangene Kalibrierung vom {saved.get('zeit', '?')} geladen ({len(saved['schuesse'])} "
+                  "Schüsse): weiter mit dem nächsten Probeschuss. (Von vorne: Taste K oder --neu-kalibrieren)")
+        else:
+            print(f"Gespeicherte Kalibrierung vom {saved.get('zeit', '?')} geladen: nur ein Referenzschuss, "
+                  "keine Probeschüsse. (Neu kalibrieren: Taste K oder --neu-kalibrieren)")
     aim = AimController(config, saved=saved, scatter_test=args.streuungstest)
     if args.streuungstest:
         print(f"Streuungstest: zuerst {args.streuungstest} Würfe mit gleicher Einstellung, ohne Korrektur.")

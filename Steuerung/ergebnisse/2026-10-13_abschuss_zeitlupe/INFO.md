@@ -49,3 +49,27 @@
    höher als danach (Schlitten vorne). Auch das zeigt Spiel oder Elastizität.
 
 Werte pro Bild: `winkel.csv` (Semikolon, Excel).
+
+## Video 2: Schuss 2 (Basis 82.3 cm, 100 g Gewicht vorne)
+
+- **Aufnahme:** `Documents\videos Dartwurf\20261013_163048~2.mp4` (103 Bilder,
+  1920 × 1080), von **hinten links**, die Leiter verdeckt einen kleinen Teil.
+  Treffer: Einfach 20, 77 mm über dem Bull.
+- **Auswertung:** rote Pixel der Führung (alle Teilstücke zusammen, robuste
+  Gerade `cv.DIST_HUBER`). Die Drehung des Handys wurde aus dem ruhigen
+  Hintergrund bestimmt (optischer Fluss) und abgezogen; sie war kleiner als
+  0.1°. Werte: `winkel_video2.csv`.
+
+![Video 2](rohrwinkel_video2.png)
+
+- Beim Abschuss kippt die Führung **nach oben** (+2.1° im Bild), danach
+  schwingt sie stärker **nach unten** (−5.7°) und langsamer nach als in
+  Video 1.
+- **Nicht direkt mit Video 1 vergleichbar:** Von hinten gesehen zeigt die
+  Führung fast vom Handy weg. Der Winkel im Bild ist deshalb stark verzerrt
+  (und hängt auch von Pan ab). Ausserdem ist die Zeitlupen-Bildrate dieses
+  Videos nicht sicher (Auflösung 1080p statt 4K wie in Video 1, Samsung
+  filmt dabei oft mit 240 statt 120 Bildern pro Sekunde). Dass +2.1° kleiner
+  ist als +5.9° in Video 1, heisst also nicht sicher, dass das Gewicht den
+  Ruck verkleinert hat. Für einen sauberen Vorher-Nachher-Vergleich: von der
+  Seite filmen wie Video 1, gleiche Zeitlupen-Einstellung.
