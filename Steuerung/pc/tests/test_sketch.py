@@ -60,3 +60,21 @@ def test_message_texts_present(text):
                                      "on", "off", "x"])
 def test_commands_present(command):
     assert f'cmd == "{command}"' in SOURCE
+
+
+def test_servo_angles_come_from_the_sketch():
+    """Simulator liest die Servowinkel aus dem Sketch (Elektronik, 13.10.2026: halten 125, auslösen 150)."""
+    from dartcontrol.simulator import SERVO_HOLD, SERVO_RELEASE
+
+    assert (SERVO_HOLD, SERVO_RELEASE) == (constant("SERVO_HALTEN"), constant("SERVO_AUSLOESEN"))
+    # Unter ca. 90 Grad drückt der Servohebel gegen die Wand
+    assert SERVO_HOLD >= 90 and SERVO_RELEASE >= 90 and SERVO_HOLD != SERVO_RELEASE
+
+
+def test_main_program_moves_the_latch_only_with_h_and_r():
+    """Das Hauptprogramm stellt den Servo nie direkt mit «w <Winkel>» (nur die Handkonsole mit Rückfrage)."""
+    from dartcontrol.config import PC_DIR
+
+    for name in ("link.py", "machine.py", "station.py", "sequence.py", "autorun.py"):
+        text = (PC_DIR / "dartcontrol" / name).read_text(encoding="utf-8")
+        assert not re.search(r"""send\(\s*f?["']w\b""", text), name

@@ -20,7 +20,7 @@ import threading
 import time
 from dataclasses import dataclass
 
-from .config import AxisSpec, ControlConfig, arduino_lround, load_config
+from .config import AxisSpec, ControlConfig, arduino_lround, load_config, sketch_constant
 from .protocol import arduino_float, format_deviation, format_position, format_status
 
 # Werte aus dem Sketch, nur für die Zeiten und die Referenzfahrt der Simulation
@@ -31,7 +31,8 @@ REF_SLOW = {"Pan": 5.0, "Tilt": 300.0}              # Referenzfahrt langsam
 REF_MAX_DEGREES = {"Pan": 18.0, "Tilt": 25.0}       # danach: Schalter nicht gefunden
 REF_BACK_DEGREES = {"Pan": 1.0, "Tilt": 0.5}        # zurück vor dem langsamen Anfahren
 HARD_STOP_DEGREES = 1.3                             # harter Anschlag unter dem Klick
-SERVO_HOLD, SERVO_RELEASE = 90, 63
+SERVO_HOLD = int(sketch_constant("SERVO_HALTEN", 125))         # aus dem Sketch gelesen (13.10.2026: 125)
+SERVO_RELEASE = int(sketch_constant("SERVO_AUSLOESEN", 150))   # (13.10.2026: 150)
 LATCH_DELAY = 0.4                                   # s, delay(400) beim Auslösen
 HELP = ("Befehle: home | hp | ht | p <Grad> | t <Grad> | pa <Grad> | ta <Grad> | ps <Schritte> | "
         "ts <Schritte> | s | h | r | w <Winkel> | on | off | x")

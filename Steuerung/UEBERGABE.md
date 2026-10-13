@@ -57,8 +57,11 @@ in der Ich-Form des Nutzers.
   Hub 142.6 mm. Federkraft **nicht** verstellbar. Schlitten schlägt mit
   ca. 4.4 J in einen TPU-Puffer.
 - **Auslösung:** Servo DS3218 zieht einen Riegelbolzen (Befehl `r`). Servo
-  über UBEC mit 6.0 V versorgt. Winkel vorläufig: halten 90°, auslösen 63°.
-  Servo und UBEC noch nicht getestet, noch nicht montiert.
+  über UBEC versorgt (6.17 V gemessen), Signal an A0. **Seit 13.10.2026
+  (Elektronik-Chat): halten 125°, auslösen 150°** (gemessen mit dem neuen
+  Servohebel mit 25 Zähnen; der Servo zieht zum Auslösen nach oben, unter
+  ca. 90° drückt der Hebel gegen die Wand). Der Auslösewinkel kann noch auf
+  155° oder 160° steigen. Riegel komplett montiert. Vorher (CAD): 90° / 63°.
 - Laden und Dart aus der Scheibe ziehen: von Hand.
 - Abstand Abschusspunkt bis Scheibenfläche 2.37 m. Bull 1.73 m hoch,
   Abschusshöhe ca. 1.50 m. Austrittsgeschwindigkeit ca. 10 m/s (gerechnet,
@@ -617,3 +620,23 @@ Montag, mit Maschine:
   abgelegt: `docs/bilder/diagnose_echtes_bild.png` (echtes Kamerabild der
   Sitzung 2026-10-11_18-40-55, Modell v8, entzerrt) und
   `docs/bilder/fenster_countdown_simulation.png` (Simulation).
+
+## 11. Rückmeldung des Elektronik-Chats (13.10.2026)
+
+- Riegel montiert, Servo am UBEC (6.17 V), Signal A0. Neuer Servohebel mit
+  25 Zähnen (der erste mit rundem Loch rutschte auf der Welle durch),
+  Riegelfeder durch Kugelschreiber-Feder ersetzt, Drehrichtung im CAD war
+  falsch angenommen.
+- **Sketch:** `SERVO_HALTEN` 125, `SERVO_AUSLOESEN` 150 (Notiz im Kopf).
+  Auslösewinkel kann noch auf 155/160 steigen; dann nur diese Zeile ändern,
+  der Simulator liest die Werte über `config.sketch_constant()` mit.
+- `test_link.py` vergleicht mit `SERVO_HOLD`; neue Tests in
+  `test_sketch.py`: Winkel aus dem Sketch, beide ≥ 90°, Hauptprogramm
+  schickt nie `w`. 147 Tests grün.
+- Durchsucht: keine weiteren festen Servowinkel. `w` nur in der
+  Handkonsole (`konsole`, mit Rückfrage, `FIRING_COMMANDS`). Die Taste W im
+  Fenster ist Tilt grob (Handbetrieb), nicht der Servo. Der Kopfkommentar
+  des Sketches nennt als Beispiel noch `w 90` (Grenze zur Wand); nicht
+  geändert, weil «sonst nichts ändern».
+- **Offen, nur nach Rückfrage beim Nutzer:** `konsole` lehnt `w` unter 90
+  ab (Vorschlag des Elektronik-Chats).

@@ -6,7 +6,7 @@ import pytest
 
 from dartcontrol.config import load_config
 from dartcontrol.link import ArduinoError, ArduinoLink, SerialLog, connect, find_arduino_port
-from dartcontrol.simulator import SimulatedArduino
+from dartcontrol.simulator import SERVO_HOLD, SimulatedArduino
 
 CONFIG = load_config(use_local=False)
 
@@ -85,7 +85,7 @@ def test_fire_releases_and_holds_again():
     link, sim = make_link()
     reply = link.fire()
     assert reply.lines[0] == "Riegel AUSLOESEN" and reply.lines[-1] == "Riegel wieder HALTEN"
-    assert sim.fired == 1 and sim.servo_angle == 90
+    assert sim.fired == 1 and sim.servo_angle == SERVO_HOLD
 
 
 def test_log_file_records_both_directions(tmp_path):

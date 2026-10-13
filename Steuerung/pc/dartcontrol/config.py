@@ -17,6 +17,20 @@ SKETCH = CONTROL_ROOT / "arduino" / "Dartmaschine_Homing" / "Dartmaschine_Homing
 SESSIONS_DIR = CONTROL_ROOT / "sitzungen"
 
 
+def sketch_constant(name: str, default: float) -> float:
+    """Zahl aus dem Arduino-Sketch lesen (z. B. SERVO_HALTEN), damit PC und Sketch nicht auseinanderlaufen.
+
+    Fehlt der Sketch oder die Konstante, gilt `default`.
+    """
+    import re
+
+    try:
+        m = re.search(rf"\b{name}\s*=\s*(-?[\d.]+)", SKETCH.read_text(encoding="utf-8"))
+    except OSError:
+        return default
+    return float(m.group(1)) if m else default
+
+
 def arduino_lround(value: float) -> int:
     """Rundet wie lround() auf dem Arduino: .5 immer von null weg."""
     return int(math.copysign(math.floor(abs(value) + 0.5), value))

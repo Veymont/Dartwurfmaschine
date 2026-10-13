@@ -49,7 +49,7 @@ Maschine.
 | Teil | Beschreibung |
 |---|---|
 | Wurf | Federkatapult: Linearschlitten mit Druckfeder, fester Hub 142.6 mm, von Hand gespannt. Austrittsgeschwindigkeit ca. 10 m/s (gerechnet, nicht gemessen) |
-| Auslösung | Servo DS3218 zieht einen Riegelbolzen (halten 90°, auslösen 63°), versorgt über einen UBEC mit 6.0 V |
+| Auslösung | Servo DS3218 zieht einen Riegelbolzen zurück (gemessen 13.10.2026: halten 125°, auslösen 150°; zum Auslösen dreht er nach oben, unter ca. 90° drückt der Hebel gegen die Wand). Servohebel mit 25 Zähnen (3D-Druck), Riegelfeder aus einem Kugelschreiber, Versorgung über einen UBEC (6.17 V gemessen), Signal an A0 |
 | Pan (links/rechts) | NEMA17-Schrittmotor, Plattform direkt auf der Welle, 1/8-Mikroschritt: 4.444 Schritte pro Grad, 0.225° pro Schritt |
 | Tilt (Neigung) | NEMA17 → Kupplung → Gewindestange M4 (Steigung 0.7 mm) → Hebel: ca. 910 Schritte pro Grad, selbsthemmend |
 | Treiber | 2 × TMC2209 (Standalone, 1/8-Mikroschritt) |
@@ -253,6 +253,8 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 - **Rückmeldung von mir:** Ich habe etwas ausprobiert und gesagt, was mir
   nicht gefällt; Claude hat die Lösung umgesetzt.
 - **Kamera-Chat:** Anstoss aus dem Kamerateil (über mich weitergegeben).
+- **Elektronik-Chat:** Anstoss aus meiner Arbeit an Elektronik und Mechanik
+  (eigener Chat, über mich weitergegeben).
 
 | Wann | Was | Anstoss |
 |---|---|---|
@@ -273,6 +275,7 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 11.10. abends | Fehler «Sollwert nicht erreicht» (Rundung beim Senden) gefunden und behoben | Claude von sich aus (beim Prüfen der Bildschirmfotos) |
 | 11.10. spät | Modell v9, nochmals messen bei unscharfem Bild, alte Darts übergehen, Projektdokumentation | Kamera-Chat |
 | 12.10. | Erste Schüsse mit der echten Maschine geplant | – |
+| 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
 
 ## 6. Ergebnisse (Simulation und Rechnung)
 
@@ -387,6 +390,9 @@ Abschnitt 5).
 | Fälschlich «Sollwert nicht erreicht» | Winkel mit 4 Nachkommastellen gesendet, der Arduino rundete auf den Nachbarschritt | genau den Winkel des Zielschritts senden, Test | Claude von sich aus (Bildschirmfotos) |
 | Fenster «zu kindlich», Titel lief aus dem Bild | einfache OpenCV-Schrift, feste Grössen | Neugestaltung mit Segoe UI, Text wird gekürzt oder umgebrochen | Rückmeldung von mir |
 | `auswertung` schien nicht zu starten | Ergebnis wurde still gespeichert | Ordner öffnet sich danach | Rückmeldung von mir |
+| Riegel-Winkel verschoben sich immer wieder | der erste gedruckte Servohebel hatte ein rundes Loch statt Zähnen und rutschte auf der Keilwelle des Servos durch | Hebel mit 25 Zähnen neu konstruiert und gedruckt (Bambu, 0.12 mm Fine); die Passung über die X-Y-Lochkompensation ausprobiert, 3 Varianten, +0.10 mm passt | beim Testen des Riegels (Elektronik-Chat, 12./13.10.2026) |
+| Riegel liess sich schwer ziehen | Riegelfeder zu stark | durch eine Kugelschreiber-Feder ersetzt | beim Testen des Riegels (Elektronik-Chat) |
+| Servo drehte in die falsche Richtung | Drehrichtung im CAD falsch angenommen: der Servo zieht den Bolzen bei **höheren** Winkeln zurück | Winkel neu gemessen (halten 125°, auslösen 150° statt 90° / 63°), Sketch und Simulator angepasst; der Simulator liest die Winkel jetzt direkt aus dem Sketch, ein Test prüft das | beim Montieren (Elektronik-Chat) |
 
 Gelernt: Die meisten Fehler lagen an **Schnittstellen** (PC ↔ Arduino,
 Steuerung ↔ Kamera, Mensch ↔ Fenster), nicht in der Mathematik. Deshalb
@@ -398,7 +404,7 @@ Fehler in der Bedienung.
 
 ## 9. Prüfbericht (Tests)
 
-145 automatische Tests, alle grün (`.\steuerung.cmd tests`, ca. 10 s). Sie
+147 automatische Tests, alle grün (`.\steuerung.cmd tests`, ca. 10 s). Sie
 laufen auch auf GitHub (CI-Job «Steuerung»).
 
 | Testdatei | Anzahl | Was geprüft wird |
@@ -410,7 +416,7 @@ laufen auch auf GitHub (CI-Job «Steuerung»).
 | `test_protocol.py` | 10 | Lesen der Meldungen des Sketches |
 | `test_full_simulation.py` | 5 | ganze Sitzung: lernt und trifft, Fenster, Wächter, Darts in der Scheibe |
 | `test_sequence.py` | 5 | Countdown, Abbruch, Auslösen, Messen |
-| `test_sketch.py` | 5 | Sketch und PC-Programm passen zusammen (Konstanten, Texte) |
+| `test_sketch.py` | 7 | Sketch und PC-Programm passen zusammen (Konstanten, Texte, Servowinkel); Hauptprogramm stellt den Servo nie mit `w` |
 | `test_funnel.py` | 4 | Trichterexperiment, Formel σ · √(2/(2−g)) |
 | `test_camera_retry.py` | 4 | unscharfes Bild → nochmals messen, alte Darts übergehen |
 | `test_diagnosis.py` | 3 | entzerrte Scheibe, verworfene Referenzpunkte |

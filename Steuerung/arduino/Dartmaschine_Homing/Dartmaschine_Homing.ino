@@ -12,6 +12,9 @@
     - 11.10.2026 (Steuerung): War die Achse vor der Referenzfahrt schon referenziert, meldet der Sketch
       beim Klick, wie weit sein Zaehler danebenlag ("Pan: Abweichung beim Klick: 3 Schritte (0.68 Grad)").
       So sieht das PC-Programm, ob die Achse Schritte verloren hat (z. B. durch den Rueckstoss).
+    - 13.10.2026 (Elektronik): Servo am UBEC (6,2 V), Servohebel mit 25 Zaehnen. Gemessen: HALTEN = 125
+      (Bolzen vorne), AUSLOESEN = 150. Servo zieht zum Ausloesen nach OBEN. Unter ca. 90 drueckt der
+      Hebel gegen die Wand.
 
   Hardware: Arduino UNO R4 Minima + CNC Shield V3 + 2x TMC2209 + 2x NEMA17 (17HS4417)
             2x Endschalter KW11-3Z, Servo DS3218 (Riegel)
@@ -49,8 +52,8 @@
 const int   MIKROSCHRITTE    = 8;      // TMC2209 ohne Jumper = 8
 const bool  PAN_UMKEHREN     = true;   // 07.10.: umgekehrt, damit "p -..." zum Pan-Endschalter faehrt
 const bool  TILT_UMKEHREN    = false;  // 07.10. geprueft: "t -..." faehrt nach unten zum Tilt-Endschalter
-const int   SERVO_HALTEN     = 90;     // Servowinkel: Riegelbolzen drin
-const int   SERVO_AUSLOESEN  = 63;     // Servowinkel: Riegelbolzen gezogen
+const int   SERVO_HALTEN     = 125;    // Servowinkel: Riegelbolzen drin
+const int   SERVO_AUSLOESEN  = 150;    // Servowinkel: Riegelbolzen gezogen
 const float PAN_MAX_SPEED    = 400;    // Mikroschritte pro Sekunde
 const float PAN_BESCHL       = 500;    // Mikroschritte pro Sekunde^2
 const float TILT_MAX_SPEED   = 1400;

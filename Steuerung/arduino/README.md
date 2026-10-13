@@ -29,6 +29,12 @@ Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
     `Pan: Abweichung beim Klick: 3 Schritte (0.68 Grad)`. 0 heisst: keine
     Schritte verloren. Sonst ist nichts geändert. **Muss neu hochgeladen
     werden.**
+  - 13.10.2026 (Elektronik): Servowinkel neu gemessen mit dem Servohebel mit
+    25 Zähnen: `SERVO_HALTEN` 90 → **125**, `SERVO_AUSLOESEN` 63 → **150**.
+    Der Servo zieht zum Auslösen nach oben; unter ca. 90° drückt der Hebel
+    gegen die Wand. Befehle, Baudrate, Meldungstexte und `delay(400)` sind
+    unverändert. Der Simulator der Steuerung liest die beiden Winkel direkt
+    aus dem Sketch. **Muss neu hochgeladen werden.**
 - **Sicherheit:** Beim Hochladen oder Neustart ist der Servo kurz ohne Signal.
   Dann darf die Feder nicht gespannt sein. Der Minus-Pol des UBEC (Servo-
   Strom) muss mit GND des Arduino verbunden sein.
