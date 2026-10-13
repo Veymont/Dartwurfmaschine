@@ -62,14 +62,17 @@ Werte pro Bild: `winkel.csv` (Semikolon, Excel).
 
 ![Video 2](rohrwinkel_video2.png)
 
-- Beim Abschuss kippt die Führung **nach oben** (+2.1° im Bild), danach
-  schwingt sie stärker **nach unten** (−5.7°) und langsamer nach als in
-  Video 1.
-- **Nicht direkt mit Video 1 vergleichbar:** Von hinten gesehen zeigt die
-  Führung fast vom Handy weg. Der Winkel im Bild ist deshalb stark verzerrt
-  (und hängt auch von Pan ab). Ausserdem ist die Zeitlupen-Bildrate dieses
-  Videos nicht sicher (Auflösung 1080p statt 4K wie in Video 1, Samsung
-  filmt dabei oft mit 240 statt 120 Bildern pro Sekunde). Dass +2.1° kleiner
-  ist als +5.9° in Video 1, heisst also nicht sicher, dass das Gewicht den
-  Ruck verkleinert hat. Für einen sauberen Vorher-Nachher-Vergleich: von der
-  Seite filmen wie Video 1, gleiche Zeitlupen-Einstellung.
+- Zeitlupe mit **240 Bildern pro Sekunde** (Angabe von mir; Video 1 hatte
+  120), also ca. 4.2 ms pro Bild.
+- Beim Abschuss kippt die Führung innert ca. 12 ms **nach oben** (+2.1° im
+  Bild), danach schwingt sie stärker **nach unten** (−5.7° nach ca. 115 ms)
+  und schwingt **langsamer** nach: eine Schwingung dauert ca. 200 ms (etwa 5
+  pro Sekunde, Video 1: etwa 8 pro Sekunde). Das passt dazu, dass vorne jetzt
+  100 g mehr Masse sitzen (mehr Masse = langsamere Schwingung); auch die neue
+  Unterlage (Leiter statt Tisch) kann mitspielen.
+- **Die Winkel sind nicht direkt mit Video 1 vergleichbar:** Von hinten
+  gesehen zeigt die Führung fast vom Handy weg, der Winkel im Bild ist stark
+  verzerrt (und hängt auch von Pan ab). Dass +2.1° kleiner ist als +5.9° in
+  Video 1, heisst also nicht sicher, dass das Gewicht den Ruck verkleinert
+  hat; Schuss 2 landete sogar ca. 8 cm höher als gerechnet. Für einen
+  sauberen Vergleich: von der Seite filmen wie Video 1.
