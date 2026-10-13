@@ -21,6 +21,7 @@ Ergebnisse anschauen und nachprüfen können.
 |---|---|---|
 | `trichterexperiment/` | Simulation | Vergleich der Regeln fürs Nachstellen (Erklärung in `docs/Korrekturrechnung.md`, Abschnitt 6) |
 | `<Datum>_simulation/` | Simulation | eine ganze Sitzung automatisch simuliert: Streuungstest, Kalibrierung, Zielen. Zeigt, dass die Rechnung funktioniert, nicht wie genau die echte Maschine ist |
+| `2026-10-13_abschuss_zeitlupe/` | echte Messung | Zeitlupenvideo: das Rohr kippt beim Abschuss um ca. 6° nach oben und schwingt nach |
 | `<Datum>_maschine/` | echte Würfe | Sitzungen mit der Maschine (entstehen automatisch, sobald ich das Fenster schliesse). Ob ein Teil simuliert war (z. B. `--sim-arduino`), steht in der INFO.md unter «Art» |
 
 ## Wie ein Ergebnisordner entsteht

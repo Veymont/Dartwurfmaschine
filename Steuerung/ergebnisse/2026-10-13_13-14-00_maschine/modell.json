@@ -1,0 +1,43 @@
+{
+  "A_mm_pro_grad": [
+    [
+      41.369,
+      0.0
+    ],
+    [
+      0.0,
+      40.796
+    ]
+  ],
+  "c_mm": [
+    0.0,
+    0.0
+  ],
+  "startwinkel_grad": [
+    5.5,
+    9.9027
+  ],
+  "A_physik": [
+    [
+      41.369,
+      0.0
+    ],
+    [
+      0.0,
+      40.796
+    ]
+  ],
+  "streuung_mm": null,
+  "pan_richtung_umgedreht": false,
+  "wuerfe_in_c": 0,
+  "phase": "Referenzschuss aufs Bull (Startwerte aus der Physik)",
+  "physik": {
+    "startwinkel_pan_tilt_grad": [
+      5.5,
+      9.903
+    ],
+    "abschusswinkel_ueber_waagrecht_grad": 7.7,
+    "seitlich_mm_pro_grad": 41.37,
+    "hoehe_mm_pro_grad": 40.8
+  }
+}
