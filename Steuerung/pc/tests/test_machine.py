@@ -130,3 +130,19 @@ def test_target_between_steps_is_reached(machine):
     assert wait_until(lambda: machine.idle)
     assert machine.axes["Tilt"].steps == 12145
     assert "nicht erreicht" not in machine.message
+
+
+def test_pan_targets_are_always_approached_from_below(machine):
+    """Spiel bei Pan: nach links erst etwas weiter, dann von unten aufs Ziel; nach rechts direkt."""
+    assert CONFIG.pan_approach_degrees > 0
+    machine.home()
+    assert wait_until(lambda: machine.referenced and machine.idle)
+    start = len(machine.sim.commands)
+    machine.move_to(pan=10.0)                                        # nach links (Start 12°)
+    assert wait_until(lambda: machine.idle and machine.axes["Pan"].steps == CONFIG.pan.to_steps(10.0))
+    pans = [c for c in machine.sim.commands[start:] if c.startswith("pa ")]
+    assert len(pans) == 2 and float(pans[0][3:]) < float(pans[1][3:]) == pytest.approx(9.9, abs=1e-3)
+    start = len(machine.sim.commands)
+    machine.move_to(pan=14.0)                                        # nach rechts: eine Fahrt
+    assert wait_until(lambda: machine.idle and machine.axes["Pan"].steps == CONFIG.pan.to_steps(14.0))
+    assert len([c for c in machine.sim.commands[start:] if c.startswith("pa ")]) == 1

@@ -261,6 +261,7 @@ class Machine:
             # Maschine meldet fälschlich «Sollwert nicht erreicht».
             exact = {axis: self._spec(axis).to_degrees(self._spec(axis).reachable_steps(value))
                      for axis, value in targets.items()}
+            self._approach_pan_from_below(exact.get("Pan"))
             reply = self.link.move_to(pan=exact.get("Pan"), tilt=exact.get("Tilt"))
             self._update_positions(reply.positions)
             warnings = list(reply.warnings)
@@ -281,6 +282,26 @@ class Machine:
             self.fired += 1
             self.last_fire_time = time.monotonic()
             self.message = "Ausgelöst."
+
+    def _approach_pan_from_below(self, target: float | None) -> None:
+        """Spiel bei Pan: Ziele immer von unten (aus der Minus-Richtung) anfahren.
+
+        Pan sitzt direkt auf der Motorwelle und hat keine Schwerkraft, die das
+        Spiel auf eine Seite drückt (anders als Tilt). Liegt das Ziel links der
+        jetzigen Stellung, fährt Pan zuerst etwas weiter nach links und dann von
+        dort aufs Ziel. So endet jede Fahrt in derselben Richtung wie die
+        Referenzfahrt, und das Spiel liegt immer auf derselben Seite.
+        """
+        extra = self.config.pan_approach_degrees
+        state = self.axes["Pan"]
+        if target is None or extra <= 0 or state.steps is None:
+            return
+        spec = self._spec("Pan")
+        goal = spec.reachable_steps(target)
+        before = spec.reachable_steps(target - extra)
+        if goal < state.steps and before < goal:
+            reply = self.link.move_to(pan=spec.to_degrees(before))
+            self._update_positions(reply.positions)
 
     def _fire_blocker(self) -> str | None:
         """Prüfung direkt vor dem Auslösen im Thread (keine Fahrt offen)."""

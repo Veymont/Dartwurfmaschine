@@ -765,3 +765,12 @@ Montag, mit Maschine:
   braucht ca. 7.9–16.1°. Rundung der Grenzen mit Toleranz (`ROUND_EPS`), weil
   18 × 4.4444444 in Python 79.9999 und auf dem Arduino 80.000005 ergibt.
   169 Tests grün.
+- **Pan-Spiel (Software, ohne Druck):** `axes.pan.approach_from_below_degrees: 0.7`:
+  Liegt ein Pan-Ziel links der jetzigen Stellung, fährt `Machine` zuerst
+  0.7° weiter nach links und dann von unten aufs Ziel (wie die
+  Referenzfahrt). Test `test_pan_targets_are_always_approached_from_below`.
+  Offen: feinere Pan-Schritte über die Mikroschritt-Jumper (TMC2209
+  standalone: MS2/MS1 = 00 → 1/8, 11 → 1/16, 01 → 1/32; auf dem CNC Shield
+  M0 = MS1, M1 = MS2, M2 nicht stecken). Nach dem Umstecken Sketch (eigene
+  Pan-Mikroschritte, Pan-Geschwindigkeiten skalieren) und `steuerung.yaml`
+  (steps_per_degree) anpassen. 170 Tests grün.

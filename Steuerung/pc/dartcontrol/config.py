@@ -127,6 +127,7 @@ class ControlConfig:
     camera: CameraSettings = CameraSettings(None, None, 1.5, True)
     countdown_seconds: float = 3.0
     motors_off_after_shot: bool = False   # nach dem Schuss stromlos, Enter = einschalten und Referenzfahrt
+    pan_approach_degrees: float = 0.0     # Pan immer von unten (minus) anfahren: so weit vorher unterfahren
     jog: JogSettings = JogSettings(0.225, 0.1, 1.0, 1.0)
     aiming: AimSettings = AimSettings()
     guard: GuardSettings = GuardSettings()
@@ -173,6 +174,7 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
         port=None if port.lower() == "auto" else port,
         baudrate=int(raw["arduino"]["baudrate"]),
         pan=_axis("Pan", raw["axes"]["pan"]),
+        pan_approach_degrees=float(raw["axes"]["pan"].get("approach_from_below_degrees", 0.0)),
         tilt=_axis("Tilt", raw["axes"]["tilt"]),
         camera=CameraSettings(
             config=cam.get("config") or None,

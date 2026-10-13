@@ -23,6 +23,8 @@ axes:
     min_degrees: 1.0               # Software-Grenzen im Sketch
     max_degrees: 18.0              # 13.10.2026: vorher 12.0
     start_degrees: 12.0            # Startposition nach der Referenzfahrt = Mitte (gemessen 13.10.2026, CAD sagte 5.5)
+    # Spiel ausgleichen: Pan-Ziele immer von unten anfahren (wie die Referenzfahrt). 0 = aus
+    approach_from_below_degrees: 0.7
   tilt:
     steps_per_degree: 909.7142857  # (0.398 mm Mutterweg pro Grad / 0.7 mm Steigung) x 200 x 8
     min_degrees: 0.7
