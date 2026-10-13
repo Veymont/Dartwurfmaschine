@@ -692,3 +692,27 @@ Montag, mit Maschine:
   falls die Mitte wirklich bei 5.5° liegt (CAD-Schätzung). Startwinkel ändert
   sich bei 1 cm Höhenfehler um ca. 0.25°, bei 5 cm Abstandsfehler um ca.
   0.13° (lernt die Maschine ohnehin).
+
+## 14. Schuss 1, Zeitlupe, Basis auf 82.3 cm (13.10.2026)
+
+- **Schuss 1** (Basis 1473 mm, Tilt 9.9° ab Klick): Dart ca. 60 cm über dem
+  Bull an die Wand. **Zeitlupe** (`ergebnisse/2026-10-13_abschuss_zeitlupe/`):
+  Rohr kippt beim Abschuss um ca. 6° (im Bild) nach oben, solange der Dart
+  noch drin ist, dann gedämpfte Schwingung ca. 8/s. Ursache: Rückstoss der
+  Feder greift über der Tilt-Achse an; Spiel/Elastizität im Mutterblock
+  (gedrucktes Gewinde, kann nicht geändert werden, Block verklebt) und
+  Langloch. Tisch/Ständer bewegen sich nicht.
+- **Nutzer:** kein Gummizug (würde Pan links/rechts beeinflussen), dafür
+  ca. 100 g Gewicht (Schokoladentafel) vorne. **Basis-Unterkante jetzt
+  0.823 m.**
+- **Neu `machine.tilt_kick_degrees`** (`physics.bull_guess(kick_degrees)`):
+  Startwinkel = physikalischer Abflugwinkel − Ruck. Aus Schuss 1 bei 10 m/s:
+  Ruck 13.3° (enthält auch Fehler in v und «waagrecht»). Bull jetzt 0.641 m
+  über der Dartspitze (0.823 + 0.1906 + 3.4 mm/° × ca. 22°). Ergebnis:
+  **Tilt ≈ 10.96° ab Klick fürs Bull**, ganze Scheibe 7.3–14.5°, und zwar
+  fast unabhängig von der angenommenen Geschwindigkeit (9–17 m/s geben alle
+  10.95–10.98°), weil Schuss 1 bei fast gleichem Winkel war.
+  `start_uncertainty_mm` 60 → 150. Anzeige «Abschuss … über waagrecht»
+  rechnet den Ruck mit. 165 Tests grün.
+- Unsicher: «ca. 60 cm» ist geschätzt (±10 cm → ±2.5°), das Gewicht kann den
+  Ruck verkleinern (dann landet Schuss 2 tiefer). Die Probeschüsse lernen es.

@@ -624,7 +624,7 @@ class Station:
                 row("Erwarteter Treffer", f"x {p[0]:+.0f}  y {p[1]:+.0f} mm  (± {2 * self.aim.model.prediction_uncertainty:.0f})",
                     db.ACCENT)
                 s = self.config.aiming
-                angle = angles[1] - s.tilt_level_degrees
+                angle = angles[1] - s.tilt_level_degrees + s.tilt_kick_degrees   # wirklicher Abflugwinkel
                 speed = db.speed_for_hit(s.distance_m, angle, s.bull_height_m + p[1] / 1000)
                 if speed is not None:
                     row("Abschuss", f"{angle:.1f}° über waagrecht  ·  ca. {speed:.1f} m/s")

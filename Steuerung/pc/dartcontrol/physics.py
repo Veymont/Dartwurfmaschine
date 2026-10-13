@@ -60,11 +60,13 @@ class PhysicsGuess:
 
 
 def bull_guess(distance_m: float, bull_height_m: float, speed_m_s: float,
-               pan_center_degrees: float, tilt_level_degrees: float) -> PhysicsGuess:
+               pan_center_degrees: float, tilt_level_degrees: float, kick_degrees: float = 0.0) -> PhysicsGuess:
+    """Startwinkel fürs Bull. kick_degrees: so viel steiler fliegt der Dart, als Tilt eingestellt ist
+    (Ruck beim Abschuss, aus Schuss 1 am 13.10.2026 geschätzt). Die Maschine stellt entsprechend tiefer ein."""
     angle = launch_angle(distance_m, bull_height_m, speed_m_s)
     return PhysicsGuess(
         pan_degrees=pan_center_degrees,
-        tilt_degrees=tilt_level_degrees + angle,
+        tilt_degrees=tilt_level_degrees + angle - kick_degrees,
         angle_above_level=angle,
         side_mm_per_degree=side_mm_per_degree(distance_m),
         height_mm_per_degree=height_mm_per_degree(distance_m, speed_m_s, angle),

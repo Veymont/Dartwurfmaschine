@@ -53,10 +53,11 @@ fire:
 # Maschine und Wurf: daraus rechnet die Physik die Startwerte (physics.py)
 machine:
   distance_m: 2.37                  # Dartspitze bis Scheibenfläche, 2.37 angenommen, nachmessen
-  bull_height_above_launch_m: 0.040 # Bull 1.73 m, Abschuss ca. 1.69 m (Basis-Unterseite 1.473 m + Dartspitze ca. 0.22 m beim Bull-Winkel); Aufstellung zuhause seit 13.10.2026, vorher 0.23
+  bull_height_above_launch_m: 0.641 # Bull 1.73 m, Dartspitze beim Abschuss ca. 1.09 m (Basis-Unterseite 0.823 m + 0.19 m + 3.4 mm/Grad x ca. 22 Grad); seit 13.10.2026 nachmittags, vorher 0.040 (Basis 1.473 m)
   launch_speed_m_s: 10.0            # gerechnet, nicht gemessen
   pan_center_degrees: 5.5           # Pan, bei dem die Maschine gerade auf die Scheibe zeigt (CAD-Schätzung)
   tilt_level_degrees: 2.2           # Tilt waagrecht (CAD-Schätzung)
+  tilt_kick_degrees: 13.3           # Ruck beim Abschuss: der Dart fliegt so viel steiler als eingestellt (aus Schuss 1 am 13.10.2026: ca. 60 cm über dem Bull; enthält auch Fehler in Geschwindigkeit und Waagrecht). Die Probeschüsse lernen den Rest
   # +1: Pan + verschiebt den Treffer nach rechts, -1: nach links. Noch nicht
   # geprüft; die Probeschüsse finden die richtige Richtung selbst heraus.
   pan_sign: 1
@@ -70,7 +71,7 @@ aiming:
   # Würfe gibt: erwartete Abweichung der wahren Werte in mm pro Grad.
   prior_sigma_mm_per_degree: 15
   scatter_guess_mm: 15              # Streuung der Maschine, solange noch nicht gemessen
-  start_uncertainty_mm: 60          # Unsicherheit der Physik-Schätzung vor dem ersten Schuss
+  start_uncertainty_mm: 150         # Unsicherheit vor dem ersten Schuss (seit 13.10.2026 150 statt 60: Ruck nur aus einem Schuss geschätzt, «ca. 60 cm»)
   # Nachstellen nach jedem Wurf (Variante B3+): Anteil g = max(1/n, min_gain)
   min_gain: 0.2
   # Ausreisser: Fehler grösser als outlier_sigma x Streuung (mindestens

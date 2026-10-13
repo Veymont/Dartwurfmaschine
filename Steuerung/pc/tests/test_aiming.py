@@ -207,10 +207,21 @@ def test_scatter_test_keeps_setting_and_measures_sigma():
 
 
 def test_start_values_for_the_setup_at_home():
-    """Aufstellung zuhause (13.10.2026): Bull nur 0.04 m über dem Abschuss → 7.7° über waagrecht, Tilt 9.9°."""
+    """Aufstellung zuhause, Basis 0.823 m (13.10.2026): Bull 0.641 m über der Dartspitze, Ruck 13.3°.
+
+    Aus Schuss 1 (Basis 1.473 m, ca. 60 cm über dem Bull) gerechnet: Tilt ca. 11.0° ab Klick fürs Bull.
+    """
     s = CONFIG.aiming
-    assert s.bull_height_m == pytest.approx(0.04)
-    g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees)
-    assert g.angle_above_level == pytest.approx(7.70, abs=0.02)
-    assert g.tilt_degrees == pytest.approx(9.90, abs=0.02) and g.pan_degrees == 5.5
+    assert (s.bull_height_m, s.tilt_kick_degrees) == (pytest.approx(0.641), pytest.approx(13.3))
+    g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees,
+                   s.tilt_kick_degrees)
+    assert g.angle_above_level == pytest.approx(22.1, abs=0.1)      # so fliegt der Dart wirklich weg
+    assert g.tilt_degrees == pytest.approx(10.96, abs=0.05) and g.pan_degrees == 5.5
     assert CONFIG.tilt.min_degrees < g.tilt_degrees < CONFIG.tilt.max_degrees
+
+
+def test_kick_lowers_the_start_angle_by_the_same_amount():
+    a = bull_guess(2.37, 0.5, 10.0, 5.5, 2.2)
+    b = bull_guess(2.37, 0.5, 10.0, 5.5, 2.2, kick_degrees=4.0)
+    assert b.tilt_degrees == pytest.approx(a.tilt_degrees - 4.0)
+    assert b.height_mm_per_degree == a.height_mm_per_degree        # Steigung gilt für den wirklichen Abflugwinkel

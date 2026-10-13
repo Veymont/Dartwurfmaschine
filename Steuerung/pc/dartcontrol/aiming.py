@@ -51,7 +51,7 @@ class Correction:
 
 def build_model(settings: AimSettings) -> tuple[AimModel, PhysicsGuess]:
     guess = bull_guess(settings.distance_m, settings.bull_height_m, settings.speed_m_s,
-                       settings.pan_center_degrees, settings.tilt_level_degrees)
+                       settings.pan_center_degrees, settings.tilt_level_degrees, settings.tilt_kick_degrees)
     a_prior = np.array([[settings.pan_sign * guess.side_mm_per_degree, 0.0],
                         [0.0, guess.height_mm_per_degree]])
     model = AimModel(a_prior, (guess.pan_degrees, guess.tilt_degrees), settings.prior_sigma_a,

@@ -94,6 +94,7 @@ class AimSettings:
     speed_m_s: float = 10.0
     pan_center_degrees: float = 5.5
     tilt_level_degrees: float = 2.2
+    tilt_kick_degrees: float = 0.0        # so viel steiler fliegt der Dart als eingestellt (Ruck beim Abschuss)
     pan_sign: int = 1                     # +1: Pan + verschiebt den Treffer nach rechts (Annahme)
     probe_targets_mm: tuple = ((80.0, 0.0), (0.0, 100.0), (-80.0, 0.0), (0.0, -100.0))
     prior_sigma_a: float = 15.0
@@ -194,6 +195,7 @@ def _aiming(machine: dict, aiming: dict) -> AimSettings:
         speed_m_s=float(machine["launch_speed_m_s"]),
         pan_center_degrees=float(machine["pan_center_degrees"]),
         tilt_level_degrees=float(machine["tilt_level_degrees"]),
+        tilt_kick_degrees=float(machine.get("tilt_kick_degrees", 0.0)),
         pan_sign=1 if int(machine["pan_sign"]) >= 0 else -1,
         probe_targets_mm=tuple((float(x), float(y)) for x, y in aiming["probe_targets_mm"] or []),
         prior_sigma_a=float(aiming["prior_sigma_mm_per_degree"]),
