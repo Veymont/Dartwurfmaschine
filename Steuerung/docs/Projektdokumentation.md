@@ -57,11 +57,11 @@ Maschine.
 | Grenzen (Software) | Pan 1.0–12.0° ab Klick (Mitte ca. 5.5°), Tilt 0.7–27.0° ab Klick (waagrecht ca. 2.2°) |
 | Steuerung | Arduino UNO R4 Minima mit CNC Shield V3, per USB am PC (115200 Baud, Textbefehle) |
 | PC | Windows 11, RTX 4090 (die Kamera-KI rechnet über DirectML auf der Grafikkarte); soll auch auf einem Laptop laufen |
-| Geometrie | Abschusspunkt bis Scheibe 2.37 m; Bull 1.73 m hoch, Abschuss ca. 1.50 m hoch (Bull 0.23 m über dem Abschuss) |
+| Geometrie (Aufstellung zuhause, seit 13.10.2026) | Unterseite der Basis 1473 mm über Boden (gemessen); Dartspitze bei Tilt 0° 190.6 mm über der Basis-Unterseite (CAD), steigt mit Tilt um ca. 3.4 mm/°, beim Bull-Winkel ca. 1.69 m über Boden. Bull 1.73 m hoch, also **nur 0.04 m über dem Abschuss**. Dartspitze bis Scheibenfläche 2.37 m (angenommen, wird nachgemessen). Vorher (Planung): Abschuss 1.50 m, Bull 0.23 m darüber |
 
 Das Programm auf dem Arduino (Sketch `Steuerung/arduino/Dartmaschine_Homing/`)
 stammt aus meiner Arbeit an der Elektronik. Es nimmt Befehle wie `home`
-(Referenzfahrt), `pa 5.5` (Pan auf 5.5°), `ta 14.5` (Tilt auf 14.5°), `r`
+(Referenzfahrt), `pa 5.5` (Pan auf 5.5°), `ta 9.9` (Tilt auf 9.9°), `r`
 (auslösen) und `x` (Not-Stopp) und meldet nach jeder Fahrt, wo die Achse steht,
 z. B. `Pan: steht bei 5.40 Grad (24 Schritte) | noch moeglich: …`. Für den
 Schrittverlust-Wächter (Abschnitt 4.7) wurde er an einer Stelle ergänzt.
@@ -105,9 +105,19 @@ Gestartet wird alles mit `Steuerung\steuerung.cmd <befehl>` (z. B.
   **9.3 mm**; feiner kann die Maschine seitlich nicht zielen.
 - **Tilt:** Wurfparabel ohne Luftwiderstand,
   y = x · tan θ − g · x² / (2 · v² · cos² θ). Bei v = 10 m/s und x = 2.37 m
-  braucht das Bull (0.23 m über dem Abschuss) θ ≈ 12.35° über waagrecht, also
-  Tilt ≈ 14.55° ab Klick. 1° mehr Neigung hebt den Treffer um etwa
-  **41.1 mm** (40.8 mm bei 8°, 41.9 mm bei 16.5°, also fast linear).
+  braucht das Bull in der Aufstellung zuhause (0.04 m über dem Abschuss)
+  θ ≈ **7.70°** über waagrecht, also Tilt ≈ **9.90° ab Klick** (waagrecht =
+  2.2° ab Klick). 1° mehr Neigung hebt den Treffer um etwa **40.8 mm**
+  (41.9 mm bei 16.5°, also fast linear). Bei 9 bzw. 11 m/s wären es 9.3°
+  bzw. 6.5° über waagrecht; der erste Schuss kann deshalb einige cm daneben
+  liegen. (In der ursprünglichen Planung lag das Bull 0.23 m über dem
+  Abschuss: 12.35° über waagrecht, Tilt 14.55°. Die Simulationen in
+  `ergebnisse/` vom 11.10.2026 rechnen noch damit.)
+- **Abschusshöhe hängt von Tilt ab:** Die Dartspitze liegt 206 mm vor und
+  68 mm über der Tilt-Achse und steigt deshalb um ca. 3.4 mm pro Grad Tilt.
+  Das rechne ich bewusst nicht in die Physik ein: Der Effekt ist linear im
+  Tilt-Winkel (ca. 8 % der 40.8 mm/°), und genau solche linearen Anteile
+  misst das Modell mit den Probeschüssen ohnehin (Abschnitt 4.2).
 - **Geschwindigkeit:** 1 % schneller (0.1 m/s) → etwa 6 mm höher. Das ist
   vermutlich die Hauptursache der Streuung in der Höhe.
 
@@ -275,6 +285,7 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 11.10. abends | Fehler «Sollwert nicht erreicht» (Rundung beim Senden) gefunden und behoben | Claude von sich aus (beim Prüfen der Bildschirmfotos) |
 | 11.10. spät | Modell v9, nochmals messen bei unscharfem Bild, alte Darts übergehen, Projektdokumentation | Kamera-Chat |
 | 12.10. | Erste Schüsse mit der echten Maschine geplant | – |
+| 13.10. | Maschine zuhause dauerhaft aufgestellt: Basis-Unterseite 1473 mm über Boden, Bull nur 0.04 m über dem Abschuss → Startwinkel neu (Tilt 9.9° statt 14.55° ab Klick) | Elektronik-Chat (Messung von mir) |
 | 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
 
 ## 6. Ergebnisse (Simulation und Rechnung)

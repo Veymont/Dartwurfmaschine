@@ -63,9 +63,14 @@ in der Ich-Form des Nutzers.
   ca. 90° drückt der Hebel gegen die Wand). Der Auslösewinkel kann noch auf
   155° oder 160° steigen. Riegel komplett montiert. Vorher (CAD): 90° / 63°.
 - Laden und Dart aus der Scheibe ziehen: von Hand.
-- Abstand Abschusspunkt bis Scheibenfläche 2.37 m. Bull 1.73 m hoch,
-  Abschusshöhe ca. 1.50 m. Austrittsgeschwindigkeit ca. 10 m/s (gerechnet,
-  nicht gemessen). Streuung noch nicht gemessen.
+- **Aufstellung zuhause (seit 13.10.2026, bleibt so):** Unterseite der Basis
+  1473 mm über Boden (gemessen). Dartspitze bei Tilt 0° 190.6 mm über der
+  Basis-Unterseite (CAD), 206 mm vor und 68 mm über der Tilt-Achse, steigt
+  mit Tilt um ca. 3.4 mm/°; beim Bull-Winkel ca. 1.69 m über Boden. Bull
+  1.73 m → **Bull nur 0.04 m über dem Abschuss** (vorher 0.23 m bei
+  Abschuss 1.50 m). Dartspitze bis Scheibenfläche 2.37 m (angenommen, wird
+  nachgemessen). Austrittsgeschwindigkeit ca. 10 m/s (gerechnet, nicht
+  gemessen). Streuung noch nicht gemessen.
 
 ### Achsen
 - Genau zwei Achsen: **Pan** (links/rechts) und **Tilt** (hoch/runter). Höhe
@@ -145,9 +150,11 @@ geändert werden (Text in Abschnitt 7).
 - **Tilt:** Wurfparabel bei 10 m/s, 2.37 m: ca. **41 mm pro Grad** (40.8 bei
   8°, 41.9 bei 16.5° über waagrecht, also fast linear im Winkel). Pro
   Mikroschritt ca. 0.05 mm.
-- **Bull** (23 cm über Abschusshöhe): ca. 12.3° über waagrecht bei 10 m/s,
-  also ca. **14.5° ab Klick**. Bei 9 bzw. 11 m/s: 14.0° bzw. 11.1° über
-  waagrecht. Erster Schuss kann deshalb einige cm daneben liegen.
+- **Bull** (Aufstellung zuhause, 4 cm über Abschusshöhe): ca. 7.7° über
+  waagrecht bei 10 m/s, also ca. **9.9° ab Klick** (physics.py: 7.70° /
+  9.90°, 40.8 mm pro Grad Tilt). Bei 9 bzw. 11 m/s: 9.3° bzw. 6.5° über
+  waagrecht. Erster Schuss kann deshalb einige cm daneben liegen. (Alte
+  Aufstellung mit 23 cm: 12.35° über waagrecht, Tilt 14.55°.)
 - **Geschwindigkeit:** 1 % schneller (0.1 m/s) → ca. 6 mm höher. Vermutlich
   die Hauptursache der Streuung in der Höhe.
 - Grobe Matrix vor dem ersten Wurf: A ≈ [[±41, 0], [0, 41]] mm pro Grad
@@ -197,7 +204,7 @@ Montag, mit Maschine:
 - **M1 Trockentest:** `home`, Achsen fahren, Servo ohne Federspannung.
   Pan-Richtung ansehen.
 - **M2 Erster Schuss** mit den Startwerten aus Abschnitt 3 (Pan 5.5°, Tilt
-  ca. 14.5° ab Klick).
+  ca. 9.9° ab Klick, Aufstellung zuhause).
 - **M3 Streuung:** ca. 5 Würfe mit gleicher Einstellung → Standardabweichung.
 - **M4 Probewürfe:** Kreuz oder Raster um das Bull (z. B. Pan ±2°, Tilt
   ±3°), je 1–2 Würfe → A und b mit kleinsten Quadraten. Restfehler mit der
@@ -353,8 +360,9 @@ Montag, mit Maschine:
   unsichtbar, Lage der Scheibe nicht live).
 - **S4 gebaut (11.10.2026):**
   - `physics.py`: schiefer Wurf ohne Luftwiderstand → Startwinkel fürs Bull
-    (12.35° über waagrecht bei 10 m/s → Tilt 14.55° ab Klick), 41.4 mm/°
-    seitlich, 41.1 mm/° Höhe.
+    (damals 12.35° über waagrecht bei 10 m/s → Tilt 14.55° ab Klick; seit
+    der Aufstellung zuhause 13.10.2026: 7.70° → Tilt 9.90°), 41.4 mm/°
+    seitlich, 41.1 mm/° Höhe (jetzt 40.8 mm/°).
   - `model.py` (`AimModel`): Treffer = A·(Winkel − Startwinkel) + c,
     Ridge-Kleinste-Quadrate mit Physik als Vorgabe
     (λ = Streuung/prior_sigma), **Pan-Drehrichtung wird aus den Würfen
@@ -640,3 +648,28 @@ Montag, mit Maschine:
   geändert, weil «sonst nichts ändern».
 - **Offen, nur nach Rückfrage beim Nutzer:** `konsole` lehnt `w` unter 90
   ab (Vorschlag des Elektronik-Chats).
+
+## 12. Aufstellung zuhause und Sperre für `w` (13.10.2026)
+
+- **Aufstellung zuhause (dauerhaft):** Basis-Unterseite 1473 mm über Boden,
+  Dartspitze beim Bull-Winkel ca. 1.69 m → Bull nur 0.04 m über dem
+  Abschuss. `steuerung.yaml`: `bull_height_above_launch_m: 0.040` (Default
+  in `config.py` ebenso), `distance_m` 2.37 «angenommen, nachmessen».
+  physics.py bestätigt die Rechnung des Elektronik-Chats: **7.70° über
+  waagrecht bei 10 m/s → Tilt 9.90° ab Klick**, 40.8 mm/° Tilt. Test
+  `test_start_values_for_the_setup_at_home`. Doku nachgeführt (Abschnitte
+  2, 3, 4 hier, Korrekturrechnung, Projektdokumentation). Simulationen in
+  `ergebnisse/` vom 11.10. bleiben mit 0.23 m (Geschichte).
+- **Abschusshöhe abhängig von Tilt (3.4 mm/°): nicht umgesetzt**, Claude
+  stimmt dem Elektronik-Chat zu: linear im Tilt, misst das Modell mit den
+  Probeschüssen ohnehin.
+- **`w` in der Konsole:** Der Nutzer hat bestätigt (selbst ausprobiert),
+  dass unter ca. 90° der Hebel gegen die Wand drückt, «bitte nicht w 90».
+  `cli.servo_command_problem`: nur 100–180 erlaubt, sonst nicht geschickt.
+  Beispiel im Sketch-Kopf `w 90` → `w 125` (nur Kommentar).
+- **Wunsch des Nutzers:** Er will die Arduino-IDE nicht mehr selbst
+  benutzen, sondern am Ende gezeigt und erklärt bekommen, wie er das ganze
+  System bedient. Offen: Der Sketch mit 125/150 muss einmal hochgeladen
+  werden (Vorschlag: Befehl `steuerung.cmd hochladen` mit arduino-cli,
+  nur nach OK).
+- 161 Tests grün.

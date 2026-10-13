@@ -51,6 +51,8 @@ Ergebnisordner nicht im Explorer öffnen).
 
 In der `konsole` tippe ich Befehle wie `s`, `home` oder `pa 5.5`. Bei `r` und
 `w` fragt das Programm vorher nach, weil diese Befehle den Riegel bewegen.
+`w` mit einem Winkel unter 100 oder über 180 schickt es gar nicht: Unter ca.
+90° drückt der Servohebel gegen die Wand (halten 125°, auslösen 150°).
 `q` beendet die Konsole, Strg+C schickt den Not-Stopp `x`.
 
 ## Das Maschinenfenster

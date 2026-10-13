@@ -39,8 +39,9 @@ systematischen Teil vom zufälligen trennen. Sie besteht aus zwei Teilen:
 - **Tilt:** Für die Wurfparabel gilt
   y = x · tan θ − g · x² / (2 · v² · cos² θ).
   Bei v ≈ 10 m/s und x = 2.37 m verschiebt 1° mehr Neigung den Treffer um etwa
-  **41 mm** nach oben (40.8 mm bei 8° und 41.9 mm bei 16.5° über waagrecht,
-  also im ganzen nötigen Bereich fast gleich).
+  **41 mm** nach oben (40.8 mm beim Bull mit 7.7° über waagrecht in der
+  Aufstellung zuhause, 41.9 mm bei 16.5°, also im ganzen nötigen Bereich
+  fast gleich).
 - **Geschwindigkeit:** Fliegt der Dart 1 % schneller (0.1 m/s), trifft er etwa
   6 mm höher. Das ist vermutlich die Hauptursache der Streuung in der Höhe.
 
@@ -204,9 +205,12 @@ Mein Wunsch: Die Maschine soll alles selbst machen. Ich lade nur, spanne,
 gebe den Schuss mit der Leertaste frei und ziehe den Dart wieder. So läuft
 es jetzt (`dartcontrol/aiming.py`, `model.py`, `physics.py`):
 
-1. **Startwerte aus der Physik:** Abschusswinkel fürs Bull 12.35° über
-   waagrecht (bei 10 m/s), also Tilt ≈ 14.55° ab Klick, Pan 5.5° (Mitte).
-   A aus der Physik: seitlich 41.4 mm pro Grad, Höhe 41.1 mm pro Grad.
+1. **Startwerte aus der Physik:** In der Aufstellung zuhause (seit
+   13.10.2026) liegt das Bull nur 0.04 m über dem Abschuss. Abschusswinkel
+   fürs Bull 7.70° über waagrecht (bei 10 m/s), also Tilt ≈ 9.90° ab Klick,
+   Pan 5.5° (Mitte). A aus der Physik: seitlich 41.4 mm pro Grad, Höhe
+   40.8 mm pro Grad. (Vorher, mit Bull 0.23 m über dem Abschuss: 12.35°,
+   Tilt 14.55°, Höhe 41.1 mm pro Grad.)
 2. **Referenzschuss** immer aufs Bull. Danach kennt die Maschine b (wo der
    Dart bei den Startwinkeln landet).
 3. **Vier Probeschüsse** auf Punkte rund ums Bull (80 mm rechts, 100 mm oben,

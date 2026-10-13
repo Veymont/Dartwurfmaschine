@@ -204,3 +204,13 @@ def test_scatter_test_keeps_setting_and_measures_sigma():
     pan, tilt, _ = c.aim()
     c.record(pan, tilt, (90.0, 3.0))
     assert c.model.sigma == sigma                         # Wert aus dem Test bleibt
+
+
+def test_start_values_for_the_setup_at_home():
+    """Aufstellung zuhause (13.10.2026): Bull nur 0.04 m über dem Abschuss → 7.7° über waagrecht, Tilt 9.9°."""
+    s = CONFIG.aiming
+    assert s.bull_height_m == pytest.approx(0.04)
+    g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees)
+    assert g.angle_above_level == pytest.approx(7.70, abs=0.02)
+    assert g.tilt_degrees == pytest.approx(9.90, abs=0.02) and g.pan_degrees == 5.5
+    assert CONFIG.tilt.min_degrees < g.tilt_degrees < CONFIG.tilt.max_degrees

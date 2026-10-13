@@ -90,7 +90,7 @@ class JogSettings:
 class AimSettings:
     """Zielen und Nachstellen (Abschnitte machine und aiming in steuerung.yaml)."""
     distance_m: float = 2.37
-    bull_height_m: float = 0.23
+    bull_height_m: float = 0.04
     speed_m_s: float = 10.0
     pan_center_degrees: float = 5.5
     tilt_level_degrees: float = 2.2

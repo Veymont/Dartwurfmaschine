@@ -30,6 +30,24 @@ from .link import ArduinoError, ArduinoLink, connect, describe_port, is_arduino,
 
 # Befehle, die den Riegel bewegen und damit einen Wurf auslösen können
 FIRING_COMMANDS = ("r", "w")
+# Servowinkel für «w» in der Konsole: Unter ca. 90 Grad drückt der Servohebel gegen die Wand
+# (Elektronik-Chat und eigener Versuch, 13.10.2026). Mit Abstand dazu erst ab 100 Grad.
+SERVO_MIN_SAFE, SERVO_MAX = 100, 180
+
+
+def servo_command_problem(command: str) -> str | None:
+    """Grund, warum ein «w <Winkel>» nicht geschickt wird, sonst None (auch für alle anderen Befehle)."""
+    parts = command.split()
+    if not parts or parts[0] != "w":
+        return None
+    try:
+        angle = float(parts[1])
+    except (IndexError, ValueError):
+        return "w braucht einen Winkel, z. B. w 125."
+    if not SERVO_MIN_SAFE <= angle <= SERVO_MAX:
+        return (f"w {parts[1]} nicht geschickt: erlaubt sind {SERVO_MIN_SAFE} bis {SERVO_MAX} Grad "
+                "(unter ca. 90 drückt der Servohebel gegen die Wand). Halten 125, auslösen 150.")
+    return None
 
 
 def _session_dir(name: str) -> Path:
@@ -139,7 +157,7 @@ def cmd_konsole(args: argparse.Namespace) -> int:
     except ArduinoError as e:
         print(f"FEHLER: {e}")
         return 1
-    print("Konsole: Befehle wie im seriellen Monitor, z. B. s, home, pa 5.5, ta 14.5.")
+    print("Konsole: Befehle wie im seriellen Monitor, z. B. s, home, pa 5.5, ta 9.9.")
     print("r und w fragen vorher nach (sie bewegen den Riegel). q beendet, Strg+C schickt x (Not-Stopp).")
 
     stop = threading.Event()
@@ -163,6 +181,10 @@ def cmd_konsole(args: argparse.Namespace) -> int:
             if command.lower() in ("q", "ende", "exit"):
                 break
             if not command:
+                continue
+            problem = servo_command_problem(command)
+            if problem:
+                print(problem)
                 continue
             if command.split()[0] in FIRING_COMMANDS:
                 answer = input("Dieser Befehl bewegt den Riegel und kann einen Wurf auslösen. "

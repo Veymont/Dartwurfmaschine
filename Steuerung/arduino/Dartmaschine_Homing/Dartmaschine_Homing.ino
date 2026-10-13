@@ -40,7 +40,7 @@
              -> Nach jeder Fahrt meldet das Programm, wo die Achse steht und wie weit sie noch kann.
     s        Status: Endschalter, Positionen, referenziert ja/nein
     h        Riegel HALTEN        r   Riegel AUSLOESEN (danach wieder halten)
-    w 90     Servo direkt auf 90 Grad stellen
+    w 125    Servo direkt auf 125 Grad stellen (nie unter ca. 90: der Hebel drueckt gegen die Wand)
     on/off   Motoren bestromen / stromlos (nach "off" ist die Referenz verloren)
     x        NOT-STOPP (haelt auch eine laufende Referenzfahrt an)
 */
