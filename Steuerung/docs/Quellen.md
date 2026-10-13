@@ -20,6 +20,7 @@ Lizenzen am 11.10.2026 direkt in den Repositories bzw. Lizenzdateien geprüft.
 
 | Teil | Version | Lizenz | Link |
 |---|---|---|---|
+| arduino-cli (in der Arduino-IDE enthalten) | 1.5.1 | GPL-3.0 | [GitHub](https://github.com/arduino/arduino-cli), [Doku](https://arduino.github.io/arduino-cli/) |
 | Arduino IDE | 2.3.10 | AGPL-3.0 | [GitHub](https://github.com/arduino/arduino-ide) |
 | Board-Paket «Arduino UNO R4 Boards» | 1.6.0 | MIT (laut GitHub) | [ArduinoCore-renesas](https://github.com/arduino/ArduinoCore-renesas) |
 | AccelStepper (Mike McCauley) | 1.64.0 | GPL-3.0 oder kommerziell | [airspayce.com](https://www.airspayce.com/mikem/arduino/AccelStepper/) |

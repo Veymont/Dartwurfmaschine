@@ -11,7 +11,11 @@ Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
   übernommen. Das ist jetzt die massgebende Fassung. Die alte
   Kopie in meinem Download-Ordner bleibt liegen, wird aber nicht mehr
   verwendet.
-- **Hochladen:** Arduino IDE 2.3.10 öffnen, `Datei → Öffnen …` und diese
+- **Hochladen (einfach, seit 13.10.2026):** Netzteil aus, Feder entspannt, dann im
+  Ordner `Steuerung` `.\steuerung.cmd hochladen`. Das kompiliert diese Datei mit dem
+  arduino-cli der Arduino-IDE und lädt sie hoch; die IDE muss dafür nicht offen sein
+  (den seriellen Monitor schliessen). `--nur-pruefen` kompiliert nur.
+- **Hochladen von Hand:** Arduino IDE 2.3.10 öffnen, `Datei → Öffnen …` und diese
   `.ino`-Datei wählen. Board «Arduino UNO R4 Minima» und den richtigen Port
   wählen, dann auf den Pfeil (Hochladen) klicken. Bibliotheken: AccelStepper
   1.64.0 und Servo.

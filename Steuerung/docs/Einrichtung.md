@@ -35,6 +35,8 @@ uv run --project ..\..\Kamera --with pyserial==3.5 --with matplotlib==3.11.2 --w
 | `.\steuerung.cmd maschine --streuungstest 10` | zuerst 10 Würfe mit gleicher Einstellung (misst die Streuung) |
 | `.\steuerung.cmd maschine --ohne-kamera` | nur die Maschine, keine Messung (Trockentest) |
 | `.\steuerung.cmd maschine --simulation` | alles simuliert, ohne Maschine und ohne Webcam |
+| `.\steuerung.cmd hochladen` | den Sketch aus dem Repository auf den Arduino laden, ohne Arduino-IDE (fragt vorher: Netzteil aus, Feder entspannt) |
+| `.\steuerung.cmd hochladen --nur-pruefen` | nur kompilieren, prüft den Sketch, lädt nichts hoch |
 | `.\steuerung.cmd verbinden` | Status des Arduino abfragen, **fährt nichts** |
 | `.\steuerung.cmd konsole` | Befehle von Hand schicken wie im seriellen Monitor |
 | `.\steuerung.cmd ports` | alle COM-Ports anzeigen, der Arduino ist markiert |
@@ -175,5 +177,6 @@ camera:
 | 11.10.2026 | pyserial | 3.5 (neueste Version) | Verbindung PC ↔ Arduino über USB, Standardbibliothek dafür in Python | BSD-3-Clause | `uv run --with pyserial==3.5`, ca. 90 kB, im uv-Zwischenspeicher |
 | 11.10.2026 | Python-Umgebung `.venv` im Arbeitsordner | Python 3.12.15 | Tests und Programm der Steuerung laufen lassen | – | von uv beim ersten `uv run` angelegt, Pakete aus dem Zwischenspeicher. Seit dem Umzug des Kamerateils nicht mehr benutzt |
 | 11.10.2026 | matplotlib (mit 11 Hilfspaketen) | 3.11.2 | Grafiken für die Arbeit (Trichterexperiment, Auswertung) | Matplotlib-Lizenz (PSF-basiert) | `uv run --with matplotlib==3.11.2`, aus dem uv-Zwischenspeicher |
+| 13.10.2026 | keine neue Installation: arduino-cli aus der Arduino-IDE | 1.5.1 (in der IDE 2 enthalten) | Befehl `hochladen`: Sketch ohne IDE kompilieren und hochladen. Benutzt das Board-Paket «Arduino UNO R4 Boards» 1.6.0, AccelStepper 1.64 und Servo, die mit der IDE schon installiert sind | GPL-3.0 | `%LOCALAPPDATA%/Programs/Arduino IDE/resources/app/lib/backend/resources/arduino-cli.exe`, Einstellungen der IDE (`~/.arduinoIDE/arduino-cli.yaml`) |
 | 11.10.2026 | Pillow | 12.3.0 (kam schon mit matplotlib, jetzt fest angegeben) | Text im Fenster mit der Windows-Schrift Segoe UI (Umlaute, sauber geglättet); OpenCV kann nur eine einfache Strichschrift ohne Umlaute | MIT-CMU (HPND) | `uv run --with pillow==12.3.0`, aus dem uv-Zwischenspeicher |
 | 11.10.2026 | Umgebung `Kamera\.venv` im Arbeitsordner (Pakete des Kamerateils, u. a. onnxruntime-directml) | laut `Kamera/uv.lock` | Kamera-KI für die Steuerung | siehe Kamera/docs/Quellen.md | `uv run --project ..\..\Kamera`, Pakete aus dem Zwischenspeicher |

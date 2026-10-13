@@ -279,6 +279,76 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_hochladen(args: argparse.Namespace) -> int:
+    """Sketch aus dem Repository kompilieren und auf den Arduino laden (mit Sicherheitsfrage)."""
+    import subprocess
+
+    from .config import SKETCH, sketch_constant
+    from .link import find_arduino_port
+    from .provenance import git_version
+    from .upload import environment, find_arduino_cli, ide_settings, upload_command
+
+    cli_path = find_arduino_cli()
+    if cli_path is None:
+        print("arduino-cli nicht gefunden. Es ist in der Arduino-IDE 2 enthalten: bitte die IDE installieren "
+              "(https://www.arduino.cc/en/software).")
+        return 1
+    config_file, builtin = ide_settings()
+    print(f"Sketch:   {SKETCH}")
+    print(f"Servo:    halten {sketch_constant('SERVO_HALTEN', 0):g} Grad, "
+          f"auslösen {sketch_constant('SERVO_AUSLOESEN', 0):g} Grad")
+    print(f"Werkzeug: {cli_path}")
+    if args.nur_pruefen:
+        print("Kompiliere nur (lädt nichts hoch) ...")
+        cmd = upload_command(cli_path, "", config_file, upload=False)
+    else:
+        try:
+            port = args.port or find_arduino_port()
+        except ArduinoError as e:
+            print(f"FEHLER: {e}")
+            return 1
+        print(f"Arduino:  {port}")
+        print()
+        print("Beim Hochladen startet der Arduino neu, der Servo ist kurz ohne Signal und kann zucken.")
+        answer = input("Ist das NETZTEIL AUS und die FEDER ENTSPANNT? Dann «ja» tippen: ").strip().lower()
+        if answer != "ja":
+            print("Nicht hochgeladen.")
+            return 1
+        print("Kompiliere und lade hoch (dauert etwa 30 Sekunden) ...")
+        cmd = upload_command(cli_path, port, config_file)
+    result = subprocess.run(cmd, env=environment(builtin), capture_output=True, text=True,
+                            encoding="utf-8", errors="replace")
+    output = (result.stdout + result.stderr).strip()
+    print(output)
+    log_dir = _session_dir("hochladen")
+    log_dir.mkdir(parents=True, exist_ok=True)
+    version = git_version()
+    log_lines = [f"Sketch: {SKETCH}", f"Programmversion: {version}", f"Befehl: {' '.join(cmd)}",
+                 f"Ergebnis: {result.returncode}", "", output, ""]
+    (log_dir / "hochladen.log").write_text("\n".join(log_lines), encoding="utf-8")
+    if result.returncode != 0:
+        print(f"FEHLER: arduino-cli meldet Code {result.returncode}. Protokoll: {log_dir / 'hochladen.log'}")
+        return 1
+    if args.nur_pruefen:
+        print("Kompilieren in Ordnung.")
+        return 0
+    print("Hochgeladen. Prüfe, ob der neue Sketch antwortet ...")
+    time.sleep(2.0)                         # der Arduino meldet sich nach dem Hochladen neu am USB an
+    try:
+        link = connect(load_config(args.config), port=port, log_path=log_dir / "seriell.log")
+        try:
+            link.status()
+        finally:
+            link.close()
+    except ArduinoError as e:
+        print(f"Hochgeladen, aber keine Antwort: {e}")
+        print("USB-Kabel kurz ab- und wieder einstecken, dann steuerung.cmd verbinden.")
+        return 1
+    print("Fertig: Der Arduino läuft mit dem Sketch aus dem Repository. Die Maschine ist noch nicht "
+          "referenziert; das macht das Steuerungsfenster beim Start selbst.")
+    return 0
+
+
 def cmd_trichter(args: argparse.Namespace) -> int:
     from .config import CONTROL_ROOT
     from .funnel import plot, write_info
@@ -373,6 +443,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("verbinden", help="mit dem Arduino verbinden und Status abfragen (fährt nichts)")
     _add_common_args(p)
     p.set_defaults(func=cmd_verbinden)
+
+    p = sub.add_parser("hochladen", help="Sketch aus dem Repository auf den Arduino laden (ohne Arduino-IDE)")
+    p.add_argument("--config", metavar="DATEI", help="eigene Konfigurationsdatei")
+    p.add_argument("--port", help="COM-Port des Arduino, z. B. COM3 (sonst automatisch)")
+    p.add_argument("--nur-pruefen", action="store_true", help="nur kompilieren, nichts hochladen")
+    p.set_defaults(func=cmd_hochladen)
 
     p = sub.add_parser("konsole", help="Befehle von Hand schicken, mit Protokoll")
     _add_common_args(p)

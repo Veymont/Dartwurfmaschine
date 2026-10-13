@@ -673,3 +673,22 @@ Montag, mit Maschine:
   werden (Vorschlag: Befehl `steuerung.cmd hochladen` mit arduino-cli,
   nur nach OK).
 - 161 Tests grün.
+
+## 13. Befehl `hochladen` und Reichweite (13.10.2026)
+
+- `steuerung.cmd hochladen`: kompiliert den Sketch aus dem Repository mit dem
+  arduino-cli 1.5.1 der Arduino-IDE (`dartcontrol/upload.py`, keine neue
+  Installation; Board-Paket, AccelStepper und Servo der IDE; Servo liegt in
+  `%LOCALAPPDATA%/Arduino15/libraries`, deshalb
+  `ARDUINO_DIRECTORIES_BUILTIN_LIBRARIES`), fragt «Netzteil aus, Feder
+  entspannt?» (nur «ja» lädt hoch), lädt auf den gefundenen Port, prüft
+  danach mit `s`, Protokoll in `sitzungen/<Datum>_hochladen/`.
+  `--nur-pruefen` kompiliert nur (getestet: 59 kB, 22 %). Der Nutzer will
+  die Arduino-IDE nicht mehr selbst benutzen. 164 Tests grün.
+- **Reichweite mit Aufstellung zuhause (physics.py, 9–11 m/s):** Tilt für
+  die ganze Scheibe (−170 … +170 mm) 4.6° … 15.7° ab Klick, Grenzen
+  0.7 … 27°: passt, unten mindestens ca. 4° Reserve. Pan für ±170 mm
+  1.4° … 9.6°, Grenzen 1 … 12°: passt, **links nur 0.4° Reserve** (≈ 17 mm),
+  falls die Mitte wirklich bei 5.5° liegt (CAD-Schätzung). Startwinkel ändert
+  sich bei 1 cm Höhenfehler um ca. 0.25°, bei 5 cm Abstandsfehler um ca.
+  0.13° (lernt die Maschine ohnehin).
