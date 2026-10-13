@@ -275,7 +275,9 @@ def cmd_maschine(args: argparse.Namespace) -> int:
         if camera is not None:
             camera.close()
     print(f"Sitzung gespeichert in {session_dir}")
-    if mode == "echt" and (session_dir / "wuerfe.csv").exists():
+    csv_path = session_dir / "wuerfe.csv"
+    throws = len(csv_path.read_text(encoding="utf-8-sig").splitlines()) - 1 if csv_path.exists() else 0
+    if mode == "echt" and throws > 0:
         print("Erstelle die Auswertung ...")       # echte Würfe: Grafiken gleich für die Arbeit ablegen
         return _report(session_dir, args)
     if (session_dir / "wuerfe.csv").exists():

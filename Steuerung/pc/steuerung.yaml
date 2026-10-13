@@ -58,7 +58,7 @@ machine:
   distance_m: 2.37                  # Dartspitze bis Scheibenfläche, 2.37 angenommen, nachmessen
   bull_height_above_launch_m: 0.641 # Bull 1.73 m, Dartspitze beim Abschuss ca. 1.09 m (Basis-Unterseite 0.823 m + 0.19 m + 3.4 mm/Grad x ca. 22 Grad); seit 13.10.2026 nachmittags, vorher 0.040 (Basis 1.473 m)
   launch_speed_m_s: 10.0            # gerechnet, nicht gemessen
-  pan_center_degrees: 5.5           # Pan, bei dem die Maschine gerade auf die Scheibe zeigt (CAD-Schätzung)
+  pan_center_degrees: 6.5           # Pan, bei dem die Maschine gerade auf die Scheibe zeigt. Seit 13.10.2026 abends 6.5 = Mitte des Pan-Bereichs (1 bis 12): die Maschine wird so aufgestellt, dass sie bei Pan 6.5 aufs Bull zeigt (vorher 5.5, CAD)
   tilt_level_degrees: 2.2           # Tilt waagrecht (CAD-Schätzung)
   tilt_kick_degrees: 13.3           # Ruck beim Abschuss: der Dart fliegt so viel steiler als eingestellt (aus Schuss 1 am 13.10.2026: ca. 60 cm über dem Bull; enthält auch Fehler in Geschwindigkeit und Waagrecht). Die Probeschüsse lernen den Rest
   # +1: Pan + verschiebt den Treffer nach rechts, -1: nach links. Noch nicht

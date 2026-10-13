@@ -751,3 +751,9 @@ Montag, mit Maschine:
   Fahrwerte aus dem Sketch). Danach neu kalibrieren (K). Nutzer soll mit
   Zeiger/Marke prüfen, ob `pa 5.5` immer an dieselbe Stelle zurückkehrt, und
   die Madenschraube der Plattform prüfen.
+- **Pan-Mitte:** Nutzer findet die Mitte jetzt bei ca. 11.9° (rechte Grenze!),
+  um 16:30 traf 5.4° noch die Mitte → die ganze Maschine hat sich auf der
+  Leiter um ca. 6.5° verdreht (beim Laden). `pan_center_degrees` 5.5 → 6.5
+  (Mitte des Bereichs 1–12); der Nutzer stellt die Maschine so auf, dass sie
+  bei Pan 6.5 aufs Bull zeigt, und klemmt die Basis fest. Auswertung nach
+  `maschine` nur noch, wenn mindestens ein Wurf da ist.
