@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 
 from .sequence import Phase
-from .station import KEY_SPACE, Station
+from .station import KEY_ENTER, KEY_SPACE, Station
 
 
 class StepClock:
@@ -33,8 +33,10 @@ def run_automatic(station: Station, clock: StepClock, shots: int, max_steps: int
         station.step(clock())
         if station.throw_number >= shots:
             return                                        # nach dem letzten Wurf nicht nochmals auslösen
-        if station.pending is not None:
-            station._handle_key(KEY_SPACE, clock())       # Retry: gleich nochmals schiessen
+        if station.pending is not None:                   # Retry: gleich nochmals schiessen
+            station._handle_key(KEY_ENTER if station.unpowered else KEY_SPACE, clock())
+        elif station.unpowered:
+            station._handle_key(KEY_ENTER, clock())       # «geladen»: Motoren an, Referenzfahrt
         elif (station.sequence.phase == Phase.IDLE and machine.referenced and machine.idle
               and not station.aim_needed):
             station._handle_key(KEY_SPACE, clock())

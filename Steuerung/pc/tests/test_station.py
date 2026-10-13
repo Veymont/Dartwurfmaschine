@@ -5,7 +5,7 @@ import csv
 from dartcontrol.config import load_config
 from dartcontrol.machine import AxisState
 from dartcontrol.sequence import Phase
-from dartcontrol.station import KEY_ESC, KEY_LEFT, KEY_SPACE, Station, ascii_text
+from dartcontrol.station import KEY_ENTER, KEY_ESC, KEY_LEFT, KEY_SPACE, Station, ascii_text
 from dartcontrol.throwlog import ThrowLog, ThrowRow
 
 CONFIG = load_config(use_local=False)
@@ -36,6 +36,9 @@ class FakeMachine:
 
     def emergency_stop(self):
         self.calls.append(("stop",))
+
+    def power_off(self):
+        self.calls.append(("power_off",))
 
 
 def make_station(tmp_path, ready=True):
@@ -154,3 +157,16 @@ def test_space_after_emergency_stop_never_fires_even_with_pending_shot(tmp_path)
     st._handle_key(KEY_SPACE, 0.1)
     assert st.sequence.phase == Phase.IDLE         # kein Countdown, nur weitermachen
     assert not st.paused and st.pending is None and st.aim_needed
+
+
+def test_after_the_shot_motors_go_off_and_enter_powers_up(tmp_path):
+    """Wunsch 13.10.2026: nach der Messung stromlos (laden, Maschine bewegen), Enter = einschalten + Referenzfahrt."""
+    st = make_station(tmp_path)
+    assert CONFIG.motors_off_after_shot
+    st._measure()                                   # ohne Kamera: Wurf wird trotzdem festgehalten
+    assert st.unpowered and ("power_off",) in st.machine.calls
+    st._handle_key(KEY_SPACE, 0.0)                  # Leertaste löst stromlos nie aus
+    assert st.sequence.phase == Phase.IDLE and "Enter" in st.notice
+    assert ("home",) not in st.machine.calls        # ohne Enter fährt nichts
+    st._handle_key(KEY_ENTER, 0.2)
+    assert not st.unpowered and st.machine.calls[-1] == ("home",) and st.aim_needed

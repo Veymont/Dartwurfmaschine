@@ -73,8 +73,15 @@ In der `konsole` tippe ich Befehle wie `s`, `home` oder `pa 5.5`. Bei `r` und
    - Countdown 3 s mit Piepton, **jede Taste bricht ab**. Dann löst die
      Maschine aus.
    - Nach 1.5 s misst die Kamera den Treffer, die Stimme sagt das Feld an,
-     die Maschine lernt daraus und fährt sofort auf die neue Position.
-4. Ich ziehe den Dart und lade den nächsten.
+     und die Maschine lernt daraus.
+4. **Danach werden die Motoren stromlos** (seit 13.10.2026). Ich ziehe den
+   Dart, lade und spanne und darf die Maschine dabei bewegen.
+5. **Enter:** Die Motoren gehen an, die Maschine fährt die Referenzfahrt
+   (beide Achsen, ca. 20 s) und stellt sich auf die neue Position. Hände weg.
+   Sobald «● Bereit» steht: Leertaste.
+
+Abschaltbar in `steuerung.yaml` mit `fire.motors_off_after_shot: false`
+(dann fährt die Maschine wie früher sofort auf die neue Position).
 
 Das Fenster füllt den Bildschirm (die Grösse wird beim Start gemessen).
 
@@ -117,6 +124,7 @@ Seitenleiste und in `kontrollen.csv`. Das braucht den Sketch vom 11.10.2026
 
 | Taste | Wirkung |
 |---|---|
+| Enter | geladen: Motoren an, Referenzfahrt, einstellen (nach jedem Schuss) |
 | Leertaste | Auslösen: Countdown 3 s, jede Taste bricht ab |
 | Mausklick ins Bild | neues Ziel (gilt nach den Probeschüssen) |
 | M | nochmals messen (nach «Kein Dart erkannt») |

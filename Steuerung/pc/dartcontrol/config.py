@@ -121,6 +121,7 @@ class ControlConfig:
     tilt: AxisSpec
     camera: CameraSettings = CameraSettings(None, None, 1.5, True)
     countdown_seconds: float = 3.0
+    motors_off_after_shot: bool = False   # nach dem Schuss stromlos, Enter = einschalten und Referenzfahrt
     jog: JogSettings = JogSettings(0.225, 0.1, 1.0, 1.0)
     aiming: AimSettings = AimSettings()
     guard: GuardSettings = GuardSettings()
@@ -175,6 +176,7 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
             check_empty_board=bool(cam["check_empty_board"]),
         ),
         countdown_seconds=float(raw["fire"]["countdown_seconds"]),
+        motors_off_after_shot=bool(raw["fire"].get("motors_off_after_shot", False)),
         jog=JogSettings(float(jog["pan_fine"]), float(jog["tilt_fine"]),
                         float(jog["pan_coarse"]), float(jog["tilt_coarse"])),
         aiming=_aiming(raw["machine"], raw["aiming"]),

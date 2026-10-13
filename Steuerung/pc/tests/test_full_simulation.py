@@ -28,15 +28,15 @@ CONFIG = load_config(use_local=False)
 FakeClock = StepClock
 
 
-def run_shots(tmp_path, shots: int, seed: int = 3, keep_running: bool = False):
-    sim = SimulatedArduino(CONFIG, time_factor=0)
-    link = ArduinoLink(sim, CONFIG.axes)
+def run_shots(tmp_path, shots: int, seed: int = 3, keep_running: bool = False, config=CONFIG):
+    sim = SimulatedArduino(config, time_factor=0)
+    link = ArduinoLink(sim, config.axes)
     link.drain()
-    camera = SimulatedCamera(sim, CONFIG.aiming, tmp_path, scatter_mm=6.0, miss_probability=0.0, seed=seed)
-    machine = Machine(link, CONFIG)
+    camera = SimulatedCamera(sim, config.aiming, tmp_path, scatter_mm=6.0, miss_probability=0.0, seed=seed)
+    machine = Machine(link, config)
     machine.start()
     clock = StepClock()
-    station = Station(machine, camera, CONFIG, ThrowLog(tmp_path / "wuerfe.csv"), tmp_path,
+    station = Station(machine, camera, config, ThrowLog(tmp_path / "wuerfe.csv"), tmp_path,
                       show=False, clock=clock)
     try:
         run_automatic(station, clock, shots)
@@ -80,7 +80,11 @@ def test_window_drawing_and_retry(tmp_path):
 
 
 def test_guard_detects_lost_steps(tmp_path):
-    station, camera, sim = run_shots(tmp_path, shots=6, keep_running=True)
+    from dataclasses import replace
+
+    # Wächter gilt, wenn die Motoren nach dem Schuss an bleiben (sonst ersetzt die Referenzfahrt ihn)
+    station, camera, sim = run_shots(tmp_path, shots=6, keep_running=True,
+                                     config=replace(CONFIG, motors_off_after_shot=False))
     machine = station.machine
     try:
         done_before = machine.checks_done
@@ -126,3 +130,12 @@ def test_darts_still_in_board_are_passed_to_the_camera(tmp_path):
         assert station.darts_in_board == station.hits[-2:]
     finally:
         station.machine.close()
+
+
+def test_each_shot_powers_off_and_homes_again(tmp_path):
+    station, camera, sim = run_shots(tmp_path, shots=4)
+    assert sim.commands.count("off") == 4                    # nach jedem Wurf stromlos
+    assert sim.commands.count("home") == 4                   # Start + Enter vor den Würfen 2 bis 4
+    assert sim.commands.count("on") == sim.commands.count("home")
+    assert station.unpowered and not station.machine.powered
+    assert station.machine.ready_to_fire().startswith("Motoren stromlos")

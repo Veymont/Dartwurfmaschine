@@ -32,6 +32,8 @@ DEVIATION_RE = re.compile(r"^(Pan|Tilt): Abweichung beim Klick: (-?\d+) Schritte
 BANNER = "=== Dartmaschine"                  # erste Zeile nach einem Neustart
 LATCH_RELEASE = "Riegel AUSLOESEN"
 LATCH_HOLD_AGAIN = "Riegel wieder HALTEN"
+MOTORS_ON = "Motoren bestromt"
+MOTORS_OFF = "Motoren stromlos"             # danach: Referenz verloren
 EMERGENCY_STOP = "NOT-STOPP"
 REFERENCED_TEXT = "noch moeglich"            # steht in der Positionsmeldung nur, wenn referenziert
 

@@ -15,6 +15,8 @@
     - 13.10.2026 (Elektronik): Servo am UBEC (6,2 V), Servohebel mit 25 Zaehnen. Gemessen: HALTEN = 125
       (Bolzen vorne), AUSLOESEN = 150. Servo zieht zum Ausloesen nach OBEN. Unter ca. 90 drueckt der
       Hebel gegen die Wand.
+    - 13.10.2026 (Steuerung): Tilt-Referenzfahrt etwas schneller (TILT_REF_SCHNELL 1500 -> 1800), weil die
+      Maschine jetzt nach jedem Schuss stromlos wird und vor dem naechsten Schuss neu referenziert.
 
   Hardware: Arduino UNO R4 Minima + CNC Shield V3 + 2x TMC2209 + 2x NEMA17 (17HS4417)
             2x Endschalter KW11-3Z, Servo DS3218 (Riegel)
@@ -74,7 +76,7 @@ const float TILT_MIN_GRAD = 0.7, TILT_MAX_GRAD = 27.0;   // 08.10.: nach Umbau m
 // Referenzfahrt: Geschwindigkeiten in Mikroschritten pro Sekunde, Wege in Grad
 const float PAN_REF_SCHNELL  = 20;    // ca. 4,5 Grad pro Sekunde
 const float PAN_REF_LANGSAM  = 5;     // ca. 1,1 Grad pro Sekunde
-const float TILT_REF_SCHNELL = 1500;  // ca. 1,6 Grad pro Sekunde
+const float TILT_REF_SCHNELL = 1800;  // ca. 2,0 Grad pro Sekunde (13.10.2026: vorher 1500)
 const float TILT_REF_LANGSAM = 300;   // ca. 0,3 Grad pro Sekunde
 const float PAN_REF_MAXWEG   = 18;    // nach so vielen Grad ohne Schalter: Abbruch mit Fehlermeldung
 const float TILT_REF_MAXWEG  = 25;

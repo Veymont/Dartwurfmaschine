@@ -49,6 +49,9 @@ camera:
 # Auslösen (Entscheid 11.10.2026: Leertaste, dann Countdown, jede Taste bricht ab)
 fire:
   countdown_seconds: 3
+  # Nach jedem Schuss (sobald gemessen ist) Motoren stromlos, damit ich die Maschine beim Laden
+  # bewegen darf. Enter = Motoren an, Referenzfahrt beider Achsen, einstellen; dann Leertaste.
+  motors_off_after_shot: true
 
 # Maschine und Wurf: daraus rechnet die Physik die Startwerte (physics.py)
 machine:

@@ -14,7 +14,7 @@ Ohne Maschine nimmt man den Simulator (simulator.py) an ihrer Stelle.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterable, Protocol
@@ -116,6 +116,8 @@ class ArduinoLink:
         if line.startswith(protocol.BANNER):        # Neustart: alte Positionen gelten nicht mehr
             self.restart_count += 1
             self.last_positions.clear()
+        if line.startswith(protocol.MOTORS_OFF):    # stromlos: die Achsen gelten als nicht referenziert
+            self.last_positions = {a: replace(r, referenced=False) for a, r in self.last_positions.items()}
         report = protocol.parse_position(line)
         if report is not None:
             self.last_positions[report.axis] = report
@@ -170,6 +172,15 @@ class ArduinoLink:
         self.send("s")
         lines = self.collect(lambda ls: protocol.parse_status(ls) is not None, timeout, "Status")
         return protocol.parse_status(lines)
+
+    def power(self, on: bool, timeout: float = 3.0) -> Reply:
+        """Befehle on/off: Motoren bestromen oder stromlos schalten (stromlos = Referenz verloren)."""
+        self.drain()
+        self.send("on" if on else "off")
+        expected = protocol.MOTORS_ON if on else protocol.MOTORS_OFF
+        lines = self.collect(lambda ls: any(line.startswith(expected) for line in ls), timeout,
+                             "Motoren ein" if on else "Motoren aus")
+        return self._reply(lines)
 
     def home(self, timeout: float = 120.0) -> Reply:
         """Befehl home: Referenzfahrt Pan, dann Tilt, danach auf die Startposition."""

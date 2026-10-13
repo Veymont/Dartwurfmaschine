@@ -143,3 +143,13 @@ def test_find_arduino_port():
         find_arduino_port(ports[:1])
     with pytest.raises(ArduinoError, match="Mehr als ein"):
         find_arduino_port(ports + [port("COM7", 0x2341, 0x0069)])
+
+
+def test_power_off_marks_axes_unreferenced():
+    link, sim = make_link()
+    link.home()
+    assert all(r.referenced for r in link.last_positions.values())
+    link.power(False)
+    assert not sim.motors_on and not any(r.referenced for r in link.last_positions.values())
+    link.power(True)
+    assert sim.motors_on

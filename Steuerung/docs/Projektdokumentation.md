@@ -221,11 +221,18 @@ Festgelegt mit mir am 11.10.2026:
    sie 0.3 s und misst bis zu zweimal neu.
 4. Darts, die noch in der Scheibe stecken, übergeht die KI (ihre Positionen
    werden mitgegeben), damit nie ein alter Dart gemessen wird.
-5. Danach fährt die Maschine sofort auf die neue Position.
+5. Danach werden die Motoren **stromlos** (mein Wunsch, 13.10.2026): Beim
+   Laden bewege ich die Maschine, und Pan hält sich ohne Strom nicht selbst.
+   Mit **Enter** gehen die Motoren an, beide Achsen fahren die
+   Referenzfahrt, und die Maschine stellt sich auf die neue Position. So
+   stimmen die Winkel bei jedem Schuss wieder genau; die Referenzfahrt ersetzt
+   den Schrittverlust-Wächter. Dauer ca. 20 s, Tilt fährt dafür etwas
+   schneller an den Endschalter. Die Taste R habe ich bewusst nicht genommen,
+   weil `r` beim Arduino «auslösen» heisst.
 6. **Not-Stopp** mit X oder Esc jederzeit. Danach schiesst die Leertaste
    nicht, sondern lässt die Maschine nur neu zielen (doppelt abgesichert).
 7. Findet die Kamera keinen Dart: grosser Hinweis «Kein Dart erkannt»,
-   Leertaste = nochmals werfen mit der gleichen Einstellung, M = nochmals
+   laden und Enter = nochmals werfen mit der gleichen Einstellung, M = nochmals
    messen. Ohne Messung wird nichts korrigiert.
 
 ### 4.9 Fenster und Diagnose
@@ -286,6 +293,8 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 11.10. spät | Modell v9, nochmals messen bei unscharfem Bild, alte Darts übergehen, Projektdokumentation | Kamera-Chat |
 | 12.10. | Erste Schüsse mit der echten Maschine geplant | – |
 | 13.10. | Maschine zuhause dauerhaft aufgestellt: Basis-Unterseite 1473 mm über Boden, Bull nur 0.04 m über dem Abschuss → Startwinkel neu (Tilt 9.9° statt 14.55° ab Klick) | Elektronik-Chat (Messung von mir) |
+| 13.10. nachmittags | Basis auf 82.3 cm, 100 g Gewicht vorne (statt Gummizug, der Pan beeinflusst hätte); «Ruck beim Abschuss» 13.3° als Einstellung → Schuss 2 traf S20, 77 mm über dem Bull | ich (Aufstellung), Claude (Rechnung) |
+| 13.10. nachmittags | Nach jedem Schuss Motoren stromlos, Enter = Referenzfahrt und einstellen | ich (Idee), Claude riet zu Enter statt R und zu schnellerer Tilt-Referenzfahrt |
 | 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
 
 ## 6. Ergebnisse (Simulation und Rechnung)

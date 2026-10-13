@@ -716,3 +716,23 @@ Montag, mit Maschine:
   rechnet den Ruck mit. 165 Tests grün.
 - Unsicher: «ca. 60 cm» ist geschätzt (±10 cm → ±2.5°), das Gewicht kann den
   Ruck verkleinern (dann landet Schuss 2 tiefer). Die Probeschüsse lernen es.
+
+## 15. Schuss 2 und «stromlos nach dem Schuss» (13.10.2026)
+
+- **Schuss 2** (Basis 0.823 m, Ruck 13.3°, Tilt ca. 11° ab Klick): Einfach
+  20, 77 mm über dem Bull, 6 mm rechts. Rechnung stimmt auf ca. 8 cm, ab
+  jetzt lernt das Modell. Zweites Video von hinten durch die Leiter, Winkel
+  nicht messbar (für Vergleich von der Seite filmen).
+- **Wunsch des Nutzers, umgesetzt:** nach der Messung (Ansage) Motoren
+  stromlos (`Machine.power_off`, Job «power», `link.power`, Sketch `off`).
+  Station `unpowered`: kein Zielen, Leertaste gesperrt, Status «Stromlos ·
+  laden, dann Enter». **Enter** (`KEY_ENTER` 13) = `_power_on`: `home`-Job
+  schickt zuerst `on`, dann `home` (beide Achsen), danach zielt die Station.
+  «Kein Dart erkannt» ebenso (Enter = gleiche Einstellung, M = messen).
+  Wächter wird dabei nicht gebraucht (Referenzfahrt jedes Mal).
+  `fire.motors_off_after_shot: true` (false = altes Verhalten). Taste R
+  abgelehnt (Verwechslung mit Arduino-Befehl r), Nutzer einverstanden. Nutzer
+  wollte ausdrücklich **beide** Achsen neu referenzieren; Tilt-Referenzfahrt
+  schnell 1500 → 1800 Schritte/s (Sketch, muss hochgeladen werden; Simulator
+  liest REF-Werte aus dem Sketch). `link.last_positions` nach «Motoren
+  stromlos» auf nicht referenziert. 168 Tests grün.

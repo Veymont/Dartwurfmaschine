@@ -26,8 +26,10 @@ from .protocol import arduino_float, format_deviation, format_position, format_s
 # Werte aus dem Sketch, nur für die Zeiten und die Referenzfahrt der Simulation
 MAX_SPEED = {"Pan": 400.0, "Tilt": 1400.0}          # Mikroschritte pro Sekunde
 ACCELERATION = {"Pan": 500.0, "Tilt": 1400.0}       # Mikroschritte pro Sekunde²
-REF_FAST = {"Pan": 20.0, "Tilt": 1500.0}            # Referenzfahrt schnell
-REF_SLOW = {"Pan": 5.0, "Tilt": 300.0}              # Referenzfahrt langsam
+REF_FAST = {"Pan": sketch_constant("PAN_REF_SCHNELL", 20.0),      # Referenzfahrt schnell (aus dem Sketch)
+            "Tilt": sketch_constant("TILT_REF_SCHNELL", 1800.0)}
+REF_SLOW = {"Pan": sketch_constant("PAN_REF_LANGSAM", 5.0),       # Referenzfahrt langsam
+            "Tilt": sketch_constant("TILT_REF_LANGSAM", 300.0)}
 REF_MAX_DEGREES = {"Pan": 18.0, "Tilt": 25.0}       # danach: Schalter nicht gefunden
 REF_BACK_DEGREES = {"Pan": 1.0, "Tilt": 0.5}        # zurück vor dem langsamen Anfahren
 HARD_STOP_DEGREES = 1.3                             # harter Anschlag unter dem Klick

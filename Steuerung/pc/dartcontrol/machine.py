@@ -46,6 +46,7 @@ class Machine:
         self.last_fire_time: float | None = None
         self.fire_problem: str | None = None   # warum der letzte Auslöse-Auftrag nicht ausgeführt wurde
         self.restarts = 0               # wie oft der Arduino während der Sitzung neu gestartet hat
+        self.powered = True             # Motoren bestromt (nach «off» False, bis zur nächsten Referenzfahrt)
         self.checks_done = 0            # wie viele Kontrollfahrten (Schrittverlust-Wächter) fertig sind
         self.last_check: dict[str, int | None] = {}   # Schritte daneben pro Achse (None = keine Angabe)
         self._seen_link_restarts = link.restart_count
@@ -65,7 +66,12 @@ class Machine:
         self._thread.join(2.0)
 
     def home(self) -> None:
+        """Referenzfahrt beider Achsen (schaltet die Motoren vorher ein)."""
         self._jobs.put(("home",))
+
+    def power_off(self) -> None:
+        """Motoren stromlos: die Maschine lässt sich von Hand bewegen, die Referenz ist danach verloren."""
+        self._jobs.put(("power", False))
 
     def refresh(self) -> None:
         self._jobs.put(("status",))
@@ -122,6 +128,8 @@ class Machine:
 
     def ready_to_fire(self) -> str | None:
         """None, wenn ausgelöst werden darf, sonst der Grund dagegen."""
+        if not self.powered:
+            return "Motoren stromlos: zuerst Enter (einschalten und Referenzfahrt)."
         if not self.referenced:
             return "Nicht referenziert: zuerst H (Referenzfahrt)."
         if not self.idle:
@@ -211,8 +219,20 @@ class Machine:
                     state.referenced = referenced
             self.message = "Status gelesen." if self.referenced else \
                 "Nicht referenziert: H druecken (Referenzfahrt)."
+        elif kind == "power":
+            on = job[1]
+            self.link.power(on)
+            with self._lock:
+                self.powered = on
+                if not on:
+                    for state in self.axes.values():
+                        state.referenced = False
+                        state.target = None
+            self.message = "Motoren an." if on else "Motoren stromlos (von Hand bewegbar, Referenz verloren)."
         elif kind == "home":
-            self.message = "Referenzfahrt läuft …"
+            self.message = "Motoren an, Referenzfahrt läuft …"
+            self.link.power(True)       # nach «off» sind die Treiber aus; «home» schaltet sie nicht selbst ein
+            self.powered = True
             reply = self.link.home()
             self._update_positions(reply.positions)
             with self._lock:

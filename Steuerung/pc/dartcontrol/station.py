@@ -12,6 +12,12 @@ Die Maschine macht alles selbst (Wunsch vom 11.10.2026):
 Ich lade, spanne, drücke die Leertaste (Countdown, jede Taste bricht ab) und
 ziehe den Dart wieder.
 
+Seit 13.10.2026 (mein Wunsch): Nach jedem Schuss werden die Motoren stromlos,
+sobald gemessen ist. Ich darf die Maschine beim Laden bewegen. Mit Enter
+schalte ich sie wieder ein: Sie fährt die Referenzfahrt (beide Achsen) und
+stellt sich auf die neue Position, danach Leertaste. Abschaltbar mit
+fire.motors_off_after_shot in steuerung.yaml.
+
 Findet die Kamera den Dart nicht, erscheint ein grosser roter Hinweis:
 Leertaste = nochmals schiessen (gleiche Einstellung), M = nochmals messen.
 
@@ -23,6 +29,7 @@ Sicherheiten der KI), der letzte Wurf, die Maschine und die Statistik.
 
 Tasten:
   Leertaste             Auslösen: Countdown, jede Taste bricht ab
+  Enter                 geladen: Motoren an, Referenzfahrt, einstellen
   Mausklick ins Bild    neues Ziel
   M                     nochmals messen (nach «Kein Dart erkannt»)
   X oder Esc            Not-Stopp
@@ -59,8 +66,8 @@ from .throwlog import ThrowLog, ThrowRow
 
 WINDOW = "Dartwurfmaschine - Steuerung"
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 2424832, 2490368, 2555904, 2621440   # cv.waitKeyEx unter Windows
-KEY_ESC, KEY_SPACE = 27, 32
-KEYS = [("Leertaste", "Auslösen"), ("Klick", "Ziel wählen"), ("M", "Neu messen"), ("X", "Not-Stopp"),
+KEY_ESC, KEY_SPACE, KEY_ENTER = 27, 32, 13
+KEYS = [("Enter", "Geladen: einstellen"), ("Leertaste", "Auslösen"), ("Klick", "Ziel wählen"), ("M", "Neu messen"), ("X", "Not-Stopp"),
         ("V", "Ton"), ("C", "Kamera umgestellt"), ("K", "Neu kalibrieren"), ("F", "Vollbild"), ("Q", "Beenden")]
 BOARD_REFRESH_SECONDS = 20.0     # Lage der Scheibe im Bild so oft neu bestimmen (im Hintergrund)
 
@@ -109,6 +116,7 @@ class Station:
         self._seen_checks = getattr(machine, "checks_done", 0)
         self._aimed_since_check = 0
         self._shot_warning = ""
+        self.unpowered = False                 # Motoren stromlos nach dem Schuss, wartet auf Enter
         # Treffer der Darts, die noch in der Scheibe stecken (seit die Kamera sie zuletzt leer sah).
         # Normalerweise ziehe ich nach jedem Wurf; vergesse ich es, misst die KI so nicht den alten Dart.
         self.darts_in_board: list[tuple[float, float]] = []
@@ -176,7 +184,7 @@ class Station:
             self._seen_checks = m.checks_done
             self._log_check()
             self.aim_needed = True
-        if not self.auto or self.paused or self.pending or self.sequence.phase != Phase.IDLE:
+        if not self.auto or self.paused or self.pending or self.unpowered or self.sequence.phase != Phase.IDLE:
             return
         known = all(s.degrees is not None for s in m.axes.values())
         if known and not m.referenced and not self._home_requested and m.idle:
@@ -271,11 +279,22 @@ class Station:
         if self.pending:
             if ch == "m":
                 self._remeasure()
-            elif key == KEY_SPACE:                   # Retry: Fehlwurf festhalten, gleich nochmals schiessen
+            elif key == KEY_ENTER and self.unpowered:    # geladen: Fehlwurf festhalten, gleich einstellen
+                self._finish_pending()
+                self._power_on()
+            elif key == KEY_SPACE and not self.unpowered:   # Retry: Fehlwurf festhalten, gleich nochmals
                 self._finish_pending()
                 self._start_shot()
+            elif self.unpowered:
+                self.notice = "Kein Dart erkannt: laden, dann Enter (gleiche Einstellung), M = nochmals messen."
             else:
                 self.notice = "Kein Dart erkannt: Leertaste = nochmals schiessen, M = nochmals messen."
+            return None
+        if key == KEY_ENTER:
+            if self.unpowered:
+                self._power_on()
+            else:
+                self.notice = "Die Motoren sind schon an. Leertaste = auslösen."
             return None
         jog = self.config.jog
         moves = {KEY_LEFT: ("Pan", -jog.pan_fine), KEY_RIGHT: ("Pan", jog.pan_fine),
@@ -307,9 +326,28 @@ class Station:
         self.paused = True
         self.notice = "Not-Stopp. Leertaste: weitermachen (die Maschine zielt dann neu)."
 
+    def _power_off(self) -> None:
+        """Nach dem Schuss: Motoren stromlos, damit ich die Maschine beim Laden bewegen darf."""
+        self.machine.power_off()
+        self.unpowered = True
+        self.aim_needed = True
+        self.notice = "Motoren stromlos: Dart ziehen, laden und spannen, dann Enter."
+
+    def _power_on(self) -> None:
+        """Enter nach dem Laden: Motoren an, Referenzfahrt beider Achsen, danach zielt die Maschine neu."""
+        self.unpowered = False
+        self.paused = False
+        self._home_requested = True
+        self.aim_needed = True
+        self.machine.home()                    # schaltet die Motoren zuerst ein
+        self.notice = "Motoren an: Referenzfahrt, dann stellt sich die Maschine ein. Hände weg."
+
     def _start_shot(self) -> None:
         if self.paused:                              # zweite Sicherung: nach Not-Stopp nie direkt schiessen
             self.notice = "Pause nach Not-Stopp: zuerst Leertaste = weitermachen."
+            return
+        if self.unpowered:
+            self.notice = "Motoren stromlos: zuerst laden, dann Enter. Danach Leertaste."
             return
         problem = self.machine.ready_to_fire()
         if problem:
@@ -349,6 +387,9 @@ class Station:
             self.last_notes = [(result.message, db.MUTED)]
             print(f"Kein Dart erkannt: {result.message}")
             self.sound.say("Kein Dart erkannt")
+            if self.config.motors_off_after_shot:
+                self._power_off()
+                self.notice = "Kein Dart erkannt. Motoren stromlos: laden, dann Enter (gleiche Einstellung)."
             return
         self._finalize(shot)
 
@@ -423,8 +464,11 @@ class Station:
             print(text)
         if result.ok:
             self.sound.say(field_words(result.field))
-        self._guard_after_shot(aiming, correction.outlier)
-        self.aim_needed = True                 # sofort auf die neue Position (Entscheid 11.10.2026)
+        if self.config.motors_off_after_shot:
+            self._power_off()                  # Referenzfahrt nach Enter ersetzt den Schrittverlust-Wächter
+        else:
+            self._guard_after_shot(aiming, correction.outlier)
+        self.aim_needed = True                 # neue Position (sofort oder nach Enter)
 
     def _guard_after_shot(self, aiming: bool, outlier: bool) -> None:
         """Schrittverlust-Wächter: nach N Würfen beim Zielen oder nach einem Ausreisser kontrollieren."""
@@ -485,6 +529,8 @@ class Station:
         m = self.machine
         if self.paused:
             return "Not-Stopp", db.DANGER
+        if self.unpowered:
+            return "Stromlos · laden, dann Enter", db.WARN
         if not m.referenced:
             return "Nicht referenziert", db.WARN
         if self.sequence.phase != Phase.IDLE:
@@ -660,10 +706,11 @@ class Station:
             db.countdown(canvas, text, box, self.sequence.remaining(now), self.sequence.progress(now),
                          self.sequence.warning, u)
         elif self.pending:
+            retry = ("Enter", "Geladen: gleich einstellen") if self.unpowered else ("Leertaste", "Nochmals werfen")
             db.card(canvas, text, box, "Kein Dart erkannt",
                     ["Die Kamera hat den Dart auch nach drei Bildern nicht gefunden.",
                      self.pending.result.message],
-                    db.DANGER, u, keys=[("Leertaste", "Nochmals werfen"), ("M", "Neu messen"), ("X", "Not-Stopp")])
+                    db.DANGER, u, keys=[retry, ("M", "Neu messen"), ("X", "Not-Stopp")])
         elif self.paused:
             db.card(canvas, text, box, "Not-Stopp",
                     ["Die Maschine steht. Beim Weitermachen zielt sie neu, geschossen wird erst danach."],

@@ -33,6 +33,10 @@ Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
     `Pan: Abweichung beim Klick: 3 Schritte (0.68 Grad)`. 0 heisst: keine
     Schritte verloren. Sonst ist nichts geändert. **Muss neu hochgeladen
     werden.**
+  - 13.10.2026 (Steuerung): Tilt-Referenzfahrt etwas schneller
+    (`TILT_REF_SCHNELL` 1500 → 1800, ca. 2° pro Sekunde), weil die Maschine
+    jetzt nach jedem Schuss stromlos wird und vor dem nächsten Schuss neu
+    referenziert. **Muss neu hochgeladen werden.**
   - 13.10.2026 (Elektronik): Servowinkel neu gemessen mit dem Servohebel mit
     25 Zähnen: `SERVO_HALTEN` 90 → **125**, `SERVO_AUSLOESEN` 63 → **150**.
     Der Servo zieht zum Auslösen nach oben; unter ca. 90° drückt der Hebel
