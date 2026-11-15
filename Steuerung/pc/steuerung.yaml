@@ -57,8 +57,17 @@ fire:
 
 # Maschine und Wurf: daraus rechnet die Physik die Startwerte (physics.py)
 machine:
-  distance_m: 2.37                  # Dartspitze bis Scheibenfläche, 2.37 angenommen, nachmessen
-  bull_height_above_launch_m: 0.641 # Bull 1.73 m, Dartspitze beim Abschuss ca. 1.09 m (Basis-Unterseite 0.823 m + 0.19 m + 3.4 mm/Grad x ca. 22 Grad); seit 13.10.2026 nachmittags, vorher 0.040 (Basis 1.473 m)
+  # --- Maschine: fest, ändert sich nur bei einem Umbau ---
+  # Stand der Mechanik. Kalibrierungen von einem anderen Stand verwendet das Programm nicht
+  # (15.11.2026: Pan-Plattform mit Wellenflansch fest auf der Motorwelle, Plattform 11.6 mm höher).
+  mechanics_since: "2026-11-15"
+  # Dartspitze über der Unterseite der Basis, bei Tilt 11° ab Klick (home, ta 11), Schlitten vorne
+  # in Ruhestellung, Dart aufgelegt. Gemessen 15.11.2026: 215 mm über der Oberseite der Bodenplatte
+  # (±5 mm) + 10 mm Bodenplatte (CAD) = 225 mm.
+  tip_height_above_base_m: 0.225
+  tip_height_reference_tilt_degrees: 11.0
+  # So viel steigt die Dartspitze pro Grad Tilt (CAD: Spitze ca. 206 mm vor und 68 mm über der Tilt-Achse).
+  tip_rise_m_per_degree: 0.0034
   launch_speed_m_s: 10.0            # gerechnet, nicht gemessen
   pan_center_degrees: 12.0          # Pan, bei dem das Rohr gerade auf die Scheibe zeigt (parallel zur Basis, gemessen 13.10.2026; CAD sagte 5.5). Pan-Bereich jetzt 1 bis 18
   tilt_level_degrees: 2.2           # Tilt waagrecht (CAD-Schätzung)
@@ -66,6 +75,15 @@ machine:
   # +1: Pan + verschiebt den Treffer nach rechts, -1: nach links. Noch nicht
   # geprüft; die Probeschüsse finden die richtige Richtung selbst heraus.
   pan_sign: 1
+
+# Aufstellung: Standardmasse. Beim Start von «maschine» fragt das Programm, ob sie gelten
+# (oder man gibt eigene ein). Die Eingabe ändert diese Werte nicht. Daraus und aus
+# tip_height_above_base_m rechnet die Physik, wie hoch das Bull über der Dartspitze liegt
+# (15.11.2026: 1.730 − (0.820 + 0.225) = 0.685 m; vorher 0.641, gerechnet, nicht gemessen).
+setup:
+  base_height_m: 0.820    # Boden bis Unterseite Basis (Unterseite Bodenplatte PanTilt_Base2), gemessen 15.11.2026 (±5 mm)
+  distance_m: 2.37        # Dartspitze bis Scheibenfläche, waagrecht, Schlitten vorne: angenommen, nicht gemessen
+  bull_height_m: 1.730    # Bullmitte über Boden, gemessen
 
 # Zielen und Nachstellen (docs/Korrekturrechnung.md)
 aiming:

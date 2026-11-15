@@ -46,7 +46,8 @@ uv run --project ..\..\Kamera --with pyserial==3.5 --with matplotlib==3.11.2 --w
 | `.\steuerung.cmd tests` | alle automatischen Tests |
 
 Weitere Optionen: `--port COM5` (COM-Port von Hand), `--neu-kalibrieren`
-(gespeicherte Kalibrierung nicht verwenden), `--sim-arduino` (Arduino
+(gespeicherte Kalibrierung nicht verwenden), `--standardmasse` (Aufstellung
+beim Start nicht abfragen, Standardmasse verwenden), `--sim-arduino` (Arduino
 simuliert, Webcam echt), `--seed 1` (Simulation wiederholbar),
 `--nicht-oeffnen` (bei `auswertung`, `simulation` und `trichter`: den
 Ergebnisordner nicht im Explorer öffnen).
@@ -56,6 +57,36 @@ In der `konsole` tippe ich Befehle wie `s`, `home` oder `pa 5.5`. Bei `r` und
 `w` mit einem Winkel unter 100 oder über 180 schickt es gar nicht: Unter ca.
 90° drückt der Servohebel gegen die Wand (halten 125°, auslösen 150°).
 `q` beendet die Konsole, Strg+C schickt den Not-Stopp `x`.
+
+## Aufstellung beim Start
+
+Bevor das Fenster aufgeht, fragt `.\steuerung.cmd maschine` im Terminal, ob
+die Standardmasse der Aufstellung gelten (seit 15.11.2026):
+
+```text
+Aufstellung – gelten die Standardmasse?
+  Boden bis Unterseite Basis:    82,0 cm
+  Dartspitze bis Scheibe:       237,0 cm (waagrecht, Schlitten vorne)
+  Bullmitte über Boden:         173,0 cm
+[s] Standard   [e] eigene Werte eingeben:
+```
+
+- **Enter** oder `s` (auch «standard», «std») = Standardmasse.
+- `e` (auch «n», «nein», «eigene») = jeden Wert einzeln eingeben. In
+  Klammern steht der Standard, Enter übernimmt ihn. Eingabe in cm mit Komma
+  oder Punkt (`82,5`), oder mit Einheit (`820 mm`, `0.82 m`). Zu jedem Wert
+  steht, wie man ihn misst. Unplausible oder unverständliche Eingaben fragt
+  das Programm nochmals ab.
+- Am Schluss zeigt es, wie hoch das Bull über der Dartspitze liegt. Daraus
+  rechnet die Physik den Startwinkel.
+- Die Werte gelten nur für diese Sitzung und stehen in `sitzung.json` und
+  in der `INFO.md` der Auswertung. Die Standardmasse selbst stehen in
+  `pc\steuerung.yaml` unter `setup:` und ändern sich durch die Eingabe nicht.
+- Keine Abfrage bei `--simulation` und `--sim-arduino`, mit `--standardmasse`
+  und wenn kein Terminal da ist; dann gelten die Standardmasse.
+- Weicht die Aufstellung um mehr als ca. 1 cm von der Aufstellung der
+  gespeicherten Kalibrierung ab, warnt das Programm und empfiehlt, neu zu
+  kalibrieren (Taste K oder `--neu-kalibrieren`).
 
 ## Das Maschinenfenster
 
@@ -158,6 +189,11 @@ automatisch, sobald ich das Fenster schliesse, sonst mit
 Ordner geht danach im Explorer auf. Dieser Ordner kommt ins Repository. Mit
 `--mit-bildern` kommen auch die Kontrollbilder der Kamera dazu. Siehe
 [ergebnisse/README.md](../ergebnisse/README.md).
+
+Eine Kalibrierung gilt nur für die Mechanik, mit der sie entstanden ist
+(`machine.mechanics_since` in `steuerung.yaml`, seit 15.11.2026). Ältere
+Kalibrierungen verschiebt das Programm beim Start nach `Steuerung\aussortiert\`
+und kalibriert neu.
 
 Die gelernte Kalibrierung steht in `Steuerung\pc\kalibrierung.json` (nur auf
 diesem PC). Beim nächsten Start braucht es dann nur einen Referenzschuss.

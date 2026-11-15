@@ -671,7 +671,7 @@ class Station:
                     db.ACCENT)
                 s = self.config.aiming
                 angle = angles[1] - s.tilt_level_degrees + s.tilt_kick_degrees   # wirklicher Abflugwinkel
-                speed = db.speed_for_hit(s.distance_m, angle, s.bull_height_m + p[1] / 1000)
+                speed = db.speed_for_hit(s.distance_m, angle, s.bull_above_tip(angles[1]) + p[1] / 1000)
                 if speed is not None:
                     row("Abschuss", f"{angle:.1f}° über waagrecht  ·  ca. {speed:.1f} m/s")
             if self.camera is not None and self.camera.device_text():

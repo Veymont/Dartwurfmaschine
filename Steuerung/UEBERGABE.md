@@ -788,3 +788,44 @@ Montag, mit Maschine:
   aussortiert (`aussortiert/kalibrierung_*`).
 - Projektdokumentation erweitert (6.4 echte Ergebnisse, Fehler, Abschnitt 11
   offene Punkte), `docs/KI-Einstieg.md` mit Prompt für andere KIs, README.
+
+## 18. Wellenflansch, Aufstellung getrennt, Abfrage beim Start (15.11.2026)
+
+- **Mechanik:** Pan-Plattform mit Wellenflansch fest auf der Motorwelle
+  (vorher lose), Plattform dadurch 11.6 mm höher. Alle Kalibrierungen und
+  Ergebnisse von vorher gelten nicht für die neue Mechanik. Pan-Mitte bleibt
+  vorerst 12.0° (Nutzer misst nach).
+- **Neu gemessen (±5 mm):** Boden bis Unterseite Basis 820 mm; Oberseite
+  Bodenplatte bis Dartspitze 215 mm bei Tilt 11° ab Klick (Schlitten vorne,
+  Dart aufgelegt) + 10 mm Bodenplatte (CAD) = 225 mm; Bull 1730 mm; Abstand
+  2.37 m weiterhin angenommen.
+- **steuerung.yaml:** `machine.mechanics_since: "2026-11-15"`,
+  `machine.tip_height_above_base_m: 0.225`,
+  `machine.tip_height_reference_tilt_degrees: 11.0`,
+  `machine.tip_rise_m_per_degree: 0.0034`; neuer Abschnitt `setup:`
+  (`base_height_m` 0.820, `distance_m` 2.37, `bull_height_m` 1.730).
+  `bull_height_above_launch_m` und `machine.distance_m` entfernt.
+- **Code:** `config.Setup`, `config.apply_setup` (rechnet `aiming.bull_height_m`
+  = Bull über der Spitze bei Tilt 11° = 0.685 m, und `aiming.distance_m`),
+  `AimSettings.bull_above_tip(tilt)`. `physics.bull_guess(...,
+  tip_rise_m_per_degree, reference_tilt_degrees)` passt die Spitzenhöhe dem
+  Tilt an (Fixpunkt-Iteration): **Tilt fürs Bull jetzt ≈ 11.92° ab Klick**
+  (ohne Anpassung 11.99°, vorher 10.99° mit 0.641 m).
+- **Abfrage beim Start** (`setup_prompt.py`): nur `maschine` an der echten
+  Maschine (nicht `--simulation`/`--sim-arduino`, nicht mit `--standardmasse`,
+  nicht ohne Terminal → Standard mit Hinweis). s/standard/standart/std/Enter
+  = Standard, e/eigene/n/nein = einzeln (cm, Komma/Punkt, mm/cm/m), Bereiche
+  30–200 / 100–400 / 100–250 cm, sonst nochmals fragen. Zusammenfassung mit
+  Bull über der Spitze. `sitzung.json` und `INFO.md` enthalten die
+  Aufstellung (`aufstellung`, mit Quelle Standard/eingegeben).
+- **Kalibrierung:** speichert `mechanik` und `aufstellung`. Beim Start:
+  andere/fehlende Mechanik → Datei nach `Steuerung/aussortiert/
+  <name>_alte_mechanik_<Zeit>.json`, neu kalibrieren
+  (`setup_prompt.retire_old_calibration`). Aufstellung > 1 cm anders →
+  Warnung im Terminal und im Fenster, Empfehlung K / `--neu-kalibrieren`.
+- Sketch unverändert. 203 Tests grün.
+- **Hinweis für später:** Die 10 echten Würfe vom 13.10. (alte Mechanik)
+  ergaben das Bull bei Tilt ≈ 9.9° statt der damals gerechneten 11.0°. Falls
+  der erste Schuss jetzt wieder deutlich zu hoch landet, den Ruck
+  (`tilt_kick_degrees`) entsprechend erhöhen; die Probeschüsse lernen es aber
+  ohnehin.

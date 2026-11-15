@@ -28,6 +28,7 @@ import numpy as np
 from .config import AimSettings, ControlConfig
 from .model import AimModel, Shot
 from .physics import PhysicsGuess, bull_guess
+from .setup_prompt import setup_record
 
 
 class AimPhase(Enum):
@@ -51,7 +52,8 @@ class Correction:
 
 def build_model(settings: AimSettings) -> tuple[AimModel, PhysicsGuess]:
     guess = bull_guess(settings.distance_m, settings.bull_height_m, settings.speed_m_s,
-                       settings.pan_center_degrees, settings.tilt_level_degrees, settings.tilt_kick_degrees)
+                       settings.pan_center_degrees, settings.tilt_level_degrees, settings.tilt_kick_degrees,
+                       settings.tip_rise_m_per_degree, settings.tip_reference_tilt_degrees)
     a_prior = np.array([[settings.pan_sign * guess.side_mm_per_degree, 0.0],
                         [0.0, guess.height_mm_per_degree]])
     model = AimModel(a_prior, (guess.pan_degrees, guess.tilt_degrees), settings.prior_sigma_a,
@@ -115,11 +117,13 @@ class AimController:
         from datetime import datetime
 
         now = datetime.now().isoformat(timespec="minutes")
+        # Mechanik und Aufstellung mitspeichern: beim nächsten Start lässt sich prüfen, ob sie noch passen
+        context = {"mechanik": self.config.mechanics_since, "aufstellung": setup_record(self.config)}
         if self.phase == AimPhase.AIM:
-            return {"zeit": now, "modell": self.model.to_dict()}
+            return {"zeit": now, "modell": self.model.to_dict(), **context}
         if self.phase == AimPhase.PROBE and not self.skip_probes and self.calibration_shots:
             return {"zeit": now, "unfertig": True, "modell": self.model.to_dict(),
-                    "schuesse": [[s.pan, s.tilt, s.x, s.y] for s in self.calibration_shots]}
+                    "schuesse": [[s.pan, s.tilt, s.x, s.y] for s in self.calibration_shots], **context}
         return None
 
     # --- Ziel ---

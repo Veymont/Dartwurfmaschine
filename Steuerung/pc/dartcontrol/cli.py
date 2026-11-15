@@ -210,7 +210,14 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     from .station import Station
     from .throwlog import ThrowLog
 
+    from .setup_prompt import choose_setup, retire_old_calibration, setup_differences
+
     config = load_config(args.config)
+    # Aufstellung (Wunsch 15.11.2026): an der echten Maschine im Terminal fragen, ob die Standardmasse gelten
+    real_machine = not args.simulation and not args.sim_arduino
+    reason = ("Simulation" if not real_machine else "--standardmasse" if args.standardmasse
+              else "kein Terminal für eine Eingabe" if not sys.stdin.isatty() else "")
+    config = choose_setup(config, interactive=real_machine and not reason, reason=reason)
     session_dir = _session_dir("maschine_simulation" if args.simulation else "maschine")
     full_simulation = args.simulation          # Arduino und Würfe simuliert
     args.simulation = args.simulation or args.sim_arduino
@@ -246,8 +253,18 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     calibration_path = CALIBRATION_FILE.with_name("kalibrierung_simulation.json") if args.simulation \
         else CALIBRATION_FILE
     saved = None
+    setup_warning = []
     if calibration_path.exists() and not args.neu_kalibrieren:
         saved = json.loads(calibration_path.read_text(encoding="utf-8"))
+    if saved is not None:
+        saved = retire_old_calibration(calibration_path, saved, config)
+    if saved is not None:
+        setup_warning = setup_differences(saved.get("aufstellung"), config)
+        if setup_warning:
+            print("ACHTUNG: Die Aufstellung ist anders als bei der gespeicherten Kalibrierung:")
+            for line in setup_warning:
+                print(f"  {line}")
+            print("  Empfehlung: neu kalibrieren (Taste K im Fenster oder --neu-kalibrieren).")
         if saved.get("unfertig"):
             print(f"Angefangene Kalibrierung vom {saved.get('zeit', '?')} geladen ({len(saved['schuesse'])} "
                   "Schüsse): weiter mit dem nächsten Probeschuss. (Von vorne: Taste K oder --neu-kalibrieren)")
@@ -267,8 +284,11 @@ def cmd_maschine(args: argparse.Namespace) -> int:
     machine = Machine(link, config)
     machine.start()
     try:
-        Station(machine, camera, config, ThrowLog(session_dir / "wuerfe.csv"), session_dir, aim=aim,
-                calibration_path=calibration_path).run()
+        station = Station(machine, camera, config, ThrowLog(session_dir / "wuerfe.csv"), session_dir, aim=aim,
+                          calibration_path=calibration_path)
+        if setup_warning:
+            station.notice = "Aufstellung anders als bei der Kalibrierung: K = neu kalibrieren."
+        station.run()
     finally:
         machine.close()
         link.close()
@@ -468,6 +488,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=None, help="Zufallszahl der Simulation (wiederholbar)")
     p.add_argument("--neu-kalibrieren", action="store_true",
                    help="gespeicherte Kalibrierung nicht verwenden (Referenzschuss + Probeschüsse)")
+    p.add_argument("--standardmasse", action="store_true",
+                   help="Aufstellung nicht abfragen, die Standardmasse aus steuerung.yaml verwenden")
     p.add_argument("--streuungstest", type=int, default=0, metavar="N",
                    help="zuerst N Würfe mit gleicher Einstellung ohne Korrektur (misst die Streuung)")
     p.set_defaults(func=cmd_maschine)

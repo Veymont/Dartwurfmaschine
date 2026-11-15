@@ -60,13 +60,28 @@ class PhysicsGuess:
 
 
 def bull_guess(distance_m: float, bull_height_m: float, speed_m_s: float,
-               pan_center_degrees: float, tilt_level_degrees: float, kick_degrees: float = 0.0) -> PhysicsGuess:
-    """Startwinkel fürs Bull. kick_degrees: so viel steiler fliegt der Dart, als Tilt eingestellt ist
-    (Ruck beim Abschuss, aus Schuss 1 am 13.10.2026 geschätzt). Die Maschine stellt entsprechend tiefer ein."""
-    angle = launch_angle(distance_m, bull_height_m, speed_m_s)
+               pan_center_degrees: float, tilt_level_degrees: float, kick_degrees: float = 0.0,
+               tip_rise_m_per_degree: float = 0.0, reference_tilt_degrees: float | None = None) -> PhysicsGuess:
+    """Startwinkel fürs Bull.
+
+    bull_height_m: Bull über der Dartspitze. Mit tip_rise_m_per_degree gilt der Wert bei
+    reference_tilt_degrees (ab Klick); bei anderem Tilt steht die Spitze höher oder tiefer
+    (seit 15.11.2026, Spitze ca. 3.4 mm pro Grad). Weil der Tilt fürs Bull davon abhängt, wird
+    das in wenigen Schritten ausgerechnet (die Spitze bewegt sich nur wenige mm).
+    kick_degrees: so viel steiler fliegt der Dart, als Tilt eingestellt ist (Ruck beim Abschuss,
+    aus Schuss 1 am 13.10.2026 geschätzt). Die Maschine stellt entsprechend tiefer ein.
+    """
+    height = bull_height_m
+    angle = launch_angle(distance_m, height, speed_m_s)
+    tilt = tilt_level_degrees + angle - kick_degrees
+    if tip_rise_m_per_degree and reference_tilt_degrees is not None:
+        for _ in range(20):
+            height = bull_height_m - tip_rise_m_per_degree * (tilt - reference_tilt_degrees)
+            angle = launch_angle(distance_m, height, speed_m_s)
+            tilt = tilt_level_degrees + angle - kick_degrees
     return PhysicsGuess(
         pan_degrees=pan_center_degrees,
-        tilt_degrees=tilt_level_degrees + angle - kick_degrees,
+        tilt_degrees=tilt,
         angle_above_level=angle,
         side_mm_per_degree=side_mm_per_degree(distance_m),
         height_mm_per_degree=height_mm_per_degree(distance_m, speed_m_s, angle),

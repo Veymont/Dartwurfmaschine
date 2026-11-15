@@ -250,6 +250,14 @@ def write_info(session: Path, out: Path, lines: list[str]) -> None:
         text.append(f"- **Einstellungen:** Streuung angenommen {aim.get('scatter_guess_mm')} mm, "
                     f"Nachstellen mit g = max(1/n, {aim.get('min_gain')}), Probeziele {aim.get('probe_targets_mm')}, "
                     f"Startwerte aus der Physik mit {aim.get('speed_m_s')} m/s und {aim.get('distance_m')} m")
+    place = info.get("aufstellung")
+    if place:
+        text.append(f"- **Aufstellung ({place['quelle']}):** Boden bis Unterseite Basis "
+                    f"{place['boden_bis_basis_m'] * 100:.1f} cm, Dartspitze bis Scheibe "
+                    f"{place['dartspitze_bis_scheibe_m'] * 100:.1f} cm, Bullmitte "
+                    f"{place['bullmitte_ueber_boden_m'] * 100:.1f} cm über Boden → Bull "
+                    f"{place['bull_ueber_dartspitze_m'] * 100:.1f} cm über der Dartspitze "
+                    f"(bei Tilt {place['bei_tilt_grad']:g}° ab Klick)")
     sim = info.get("simulierte_maschine")
     if sim:
         text.append(f"- **Simulierte Maschine:** A = {sim['A_mm_pro_grad']} mm/Grad, erster Schuss "

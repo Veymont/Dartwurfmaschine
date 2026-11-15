@@ -361,7 +361,8 @@ class SimulatedCamera(_BoardView):
         self.board_to_image = np.array([[s, 0, c + self.LEFT], [0, -s, c], [0, 0, 1]], dtype=float)
         self.sim = simulator
         guess = bull_guess(aiming.distance_m, aiming.bull_height_m, aiming.speed_m_s,
-                           aiming.pan_center_degrees, aiming.tilt_level_degrees, aiming.tilt_kick_degrees)
+                           aiming.pan_center_degrees, aiming.tilt_level_degrees, aiming.tilt_kick_degrees,
+                           aiming.tip_rise_m_per_degree, aiming.tip_reference_tilt_degrees)
         self.true_start = np.array([guess.pan_degrees, guess.tilt_degrees])
         self.true_a = np.array([[-aiming.pan_sign * 0.95 * guess.side_mm_per_degree, 1.5],
                                 [2.0, 1.08 * guess.height_mm_per_degree]])

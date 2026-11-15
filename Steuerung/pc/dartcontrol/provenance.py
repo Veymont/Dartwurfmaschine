@@ -54,6 +54,9 @@ def write_session_info(session_dir: Path, mode: str, config: ControlConfig, came
             "wartezeit_vor_messung_s": config.camera.settle_seconds,
         },
     }
+    from .setup_prompt import setup_record
+
+    info["aufstellung"] = setup_record(config)                     # Standard oder beim Start eingegeben
     if camera is not None and hasattr(camera, "true_a"):          # simulierte Kamera
         info["simulierte_maschine"] = {
             "A_mm_pro_grad": camera.true_a.round(2).tolist(),

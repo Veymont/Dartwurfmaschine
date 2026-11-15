@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -92,10 +92,21 @@ class JogSettings:
 
 
 @dataclass(frozen=True)
+class Setup:
+    """Aufstellung: wie die Maschine vor der Scheibe steht (Abschnitt setup, beim Start abgefragt)."""
+    base_height_m: float = 0.820          # Boden bis Unterseite Basis
+    distance_m: float = 2.37              # Dartspitze bis Scheibenfläche, waagrecht, Schlitten vorne
+    bull_height_m: float = 1.730          # Bullmitte über Boden
+    source: str = "Standard"              # «Standard» (steuerung.yaml) oder «eingegeben» (beim Start)
+
+
+@dataclass(frozen=True)
 class AimSettings:
-    """Zielen und Nachstellen (Abschnitte machine und aiming in steuerung.yaml)."""
-    distance_m: float = 2.37
-    bull_height_m: float = 0.04
+    """Zielen und Nachstellen (Abschnitte machine, setup und aiming in steuerung.yaml)."""
+    distance_m: float = 2.37              # aus der Aufstellung
+    bull_height_m: float = 0.685          # Bull über der Dartspitze bei tip_reference_tilt_degrees (gerechnet)
+    tip_reference_tilt_degrees: float = 11.0   # Tilt (ab Klick), bei dem die Spitzenhöhe gemessen ist
+    tip_rise_m_per_degree: float = 0.0034      # so viel steigt die Dartspitze pro Grad Tilt
     speed_m_s: float = 10.0
     pan_center_degrees: float = 5.5
     tilt_level_degrees: float = 2.2
@@ -108,6 +119,12 @@ class AimSettings:
     min_gain: float = 0.2
     outlier_sigma: float = 4.0
     outlier_min_mm: float = 40.0
+
+    def bull_above_tip(self, tilt_degrees: float | None = None) -> float:
+        """Bull über der Dartspitze (m); mit tilt_degrees: Spitze dem Tilt entsprechend höher oder tiefer."""
+        if tilt_degrees is None:
+            return self.bull_height_m
+        return self.bull_height_m - self.tip_rise_m_per_degree * (tilt_degrees - self.tip_reference_tilt_degrees)
 
 
 @dataclass(frozen=True)
@@ -133,6 +150,9 @@ class ControlConfig:
     guard: GuardSettings = GuardSettings()
     fullscreen: bool = False
     sound: bool = True
+    setup: Setup = Setup()                # Aufstellung (Standard aus steuerung.yaml oder beim Start eingegeben)
+    tip_height_above_base_m: float = 0.225   # Dartspitze über Unterseite Basis bei tip_reference_tilt_degrees
+    mechanics_since: str = ""             # Stand der Mechanik; ältere Kalibrierungen werden nicht verwendet
 
     @property
     def axes(self) -> dict[str, AxisSpec]:
@@ -170,7 +190,7 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
     port = str(raw["arduino"]["port"]).strip()
     cam = raw["camera"]
     jog = raw["jog"]
-    return ControlConfig(
+    config = ControlConfig(
         port=None if port.lower() == "auto" else port,
         baudrate=int(raw["arduino"]["baudrate"]),
         pan=_axis("Pan", raw["axes"]["pan"]),
@@ -195,12 +215,33 @@ def load_config(path: str | Path | None = None, use_local: bool = True) -> Contr
         fullscreen=bool(raw["window"]["fullscreen"]),
         sound=bool(raw["window"].get("sound", True)),
     )
+    machine = raw["machine"]
+    setup = Setup(base_height_m=float(raw["setup"]["base_height_m"]), distance_m=float(raw["setup"]["distance_m"]),
+                  bull_height_m=float(raw["setup"]["bull_height_m"]))
+    config = replace(config, tip_height_above_base_m=float(machine["tip_height_above_base_m"]),
+                     mechanics_since=str(machine.get("mechanics_since", "")))
+    return apply_setup(config, setup)
+
+
+def bull_above_tip(setup: Setup, tip_height_above_base_m: float) -> float:
+    """Bull über der Dartspitze (m) = Bullmitte über Boden − (Basis über Boden + Spitze über Basis)."""
+    return setup.bull_height_m - (setup.base_height_m + tip_height_above_base_m)
+
+
+def apply_setup(config: ControlConfig, setup: Setup) -> ControlConfig:
+    """Einstellungen mit einer Aufstellung: Abstand und Bull-Höhe für die Physik daraus rechnen.
+
+    Die Standardmasse in steuerung.yaml ändern sich dadurch nicht.
+    """
+    aiming = replace(config.aiming, distance_m=setup.distance_m,
+                     bull_height_m=bull_above_tip(setup, config.tip_height_above_base_m))
+    return replace(config, setup=setup, aiming=aiming)
 
 
 def _aiming(machine: dict, aiming: dict) -> AimSettings:
     return AimSettings(
-        distance_m=float(machine["distance_m"]),
-        bull_height_m=float(machine["bull_height_above_launch_m"]),
+        tip_reference_tilt_degrees=float(machine["tip_height_reference_tilt_degrees"]),
+        tip_rise_m_per_degree=float(machine["tip_rise_m_per_degree"]),
         speed_m_s=float(machine["launch_speed_m_s"]),
         pan_center_degrees=float(machine["pan_center_degrees"]),
         tilt_level_degrees=float(machine["tilt_level_degrees"]),

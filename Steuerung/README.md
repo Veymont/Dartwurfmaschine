@@ -14,8 +14,10 @@ Sicherheiten der Kamera-KI, sagt das Feld an, merkt sich die Kalibrierung
 (auch eine angefangene), wird nach jedem Schuss stromlos (Enter = weiter) und
 kann ihre Streuung messen. Grafiken für die Arbeit: Auswertung jeder Sitzung,
 Trichterexperiment, Zeitlupen-Auswertung. **Erste echte Würfe am 13.10.2026:**
-Schuss 2 traf die 20. Offen: Die Pan-Plattform sitzt lose auf der Motorwelle
-und muss befestigt werden (siehe Projektdokumentation, Abschnitt 11).
+Schuss 2 traf die 20. Seit 15.11.2026 sitzt die Pan-Plattform mit einem
+Wellenflansch fest auf der Welle, und das Programm fragt die Aufstellung beim
+Start ab. Offen: Pan-Mitte nachmessen, neu kalibrieren, Streuungstest
+(Projektdokumentation, Abschnitt 11).
 
 ## Die Maschine in Kürze
 

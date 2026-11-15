@@ -207,17 +207,27 @@ def test_scatter_test_keeps_setting_and_measures_sigma():
 
 
 def test_start_values_for_the_setup_at_home():
-    """Aufstellung zuhause, Basis 0.823 m (13.10.2026): Bull 0.641 m über der Dartspitze, Ruck 13.3°.
+    """Aufstellung seit 15.11.2026: Basis 820 mm, Spitze 225 mm über der Basis bei Tilt 11°, Bull 1730 mm.
 
-    Aus Schuss 1 (Basis 1.473 m, ca. 60 cm über dem Bull) gerechnet: Tilt ca. 11.0° ab Klick fürs Bull.
+    Bull 0.685 m über der Spitze (bei Tilt 11°), Ruck 13.3° → Tilt ca. 11.9° ab Klick fürs Bull. Bei 11.9°
+    steht die Spitze 3.4 mm/° × 0.9° ≈ 3 mm höher, das Bull also nur noch ca. 0.682 m darüber.
     """
     s = CONFIG.aiming
-    assert (s.bull_height_m, s.tilt_kick_degrees) == (pytest.approx(0.641), pytest.approx(13.3))
+    assert (s.bull_height_m, s.tilt_kick_degrees) == (pytest.approx(0.685), pytest.approx(13.3))
     g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees,
-                   s.tilt_kick_degrees)
-    assert g.angle_above_level == pytest.approx(22.1, abs=0.1)      # so fliegt der Dart wirklich weg
-    assert g.tilt_degrees == pytest.approx(10.96, abs=0.05) and g.pan_degrees == CONFIG.aiming.pan_center_degrees
+                   s.tilt_kick_degrees, s.tip_rise_m_per_degree, s.tip_reference_tilt_degrees)
+    assert g.tilt_degrees == pytest.approx(11.92, abs=0.02) and g.pan_degrees == CONFIG.aiming.pan_center_degrees
+    assert s.bull_above_tip(g.tilt_degrees) == pytest.approx(0.682, abs=0.001)
     assert CONFIG.tilt.min_degrees < g.tilt_degrees < CONFIG.tilt.max_degrees
+
+
+def test_tip_height_follows_tilt():
+    """Ohne Anpassung an den Tilt läge der Startwert ca. 0.07° höher (die Spitze steigt mit dem Tilt)."""
+    s = CONFIG.aiming
+    fixed = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, 12.0, s.tilt_level_degrees, s.tilt_kick_degrees)
+    moving = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, 12.0, s.tilt_level_degrees, s.tilt_kick_degrees,
+                        s.tip_rise_m_per_degree, s.tip_reference_tilt_degrees)
+    assert fixed.tilt_degrees - moving.tilt_degrees == pytest.approx(0.07, abs=0.02)
 
 
 def test_kick_lowers_the_start_angle_by_the_same_amount():

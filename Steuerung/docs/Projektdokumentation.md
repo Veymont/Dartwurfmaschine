@@ -51,14 +51,16 @@ Maschine.
 |---|---|
 | Wurf | Federkatapult: Linearschlitten mit Druckfeder, fester Hub 142.6 mm, von Hand gespannt. Austrittsgeschwindigkeit ca. 10 m/s (gerechnet, nicht gemessen) |
 | Auslösung | Servo DS3218 zieht einen Riegelbolzen zurück (gemessen 13.10.2026: halten 125°, auslösen 150°; zum Auslösen dreht er nach oben, unter ca. 90° drückt der Hebel gegen die Wand). Servohebel mit 25 Zähnen (3D-Druck), Riegelfeder aus einem Kugelschreiber, Versorgung über einen UBEC (6.17 V gemessen), Signal an A0 |
-| Pan (links/rechts) | NEMA17-Schrittmotor, Plattform direkt auf der Welle, 1/8-Mikroschritt: 4.444 Schritte pro Grad, 0.225° pro Schritt |
+| Pan (links/rechts) | NEMA17-Schrittmotor, 1/8-Mikroschritt: 4.444 Schritte pro Grad, 0.225° pro Schritt. Plattform bis 13.10.2026 lose auf der Welle, seit 15.11.2026 mit einem **Wellenflansch fest** auf der Welle (die ganze Plattform mit Tilt, Führung und Dart sitzt dadurch 11.6 mm höher) |
 | Tilt (Neigung) | NEMA17 → Kupplung → Gewindestange M4 (Steigung 0.7 mm) → Hebel: ca. 910 Schritte pro Grad, selbsthemmend |
 | Treiber | 2 × TMC2209 (Standalone, 1/8-Mikroschritt) |
 | Endschalter | je einer auf der Minus-Seite, für die Referenzfahrt («0° = Klick des Schalters») |
 | Grenzen (Software) | Pan 1.0–18.0° ab Klick, Mitte bei 12.0° (Rohr parallel zur Basis, gemessen 13.10.2026; das CAD hatte 5.5° und die Obergrenze 12°), Tilt 0.7–27.0° ab Klick (waagrecht ca. 2.2°) |
 | Steuerung | Arduino UNO R4 Minima mit CNC Shield V3, per USB am PC (115200 Baud, Textbefehle) |
 | PC | Windows 11, RTX 4090 (die Kamera-KI rechnet über DirectML auf der Grafikkarte); soll auch auf einem Laptop laufen |
-| Geometrie (Aufstellung zuhause, seit 13.10.2026) | Unterseite der Basis 1473 mm über Boden (gemessen); Dartspitze bei Tilt 0° 190.6 mm über der Basis-Unterseite (CAD), steigt mit Tilt um ca. 3.4 mm/°, beim Bull-Winkel ca. 1.69 m über Boden. Bull 1.73 m hoch, also **nur 0.04 m über dem Abschuss**. Dartspitze bis Scheibenfläche 2.37 m (angenommen, wird nachgemessen). Vorher (Planung): Abschuss 1.50 m, Bull 0.23 m darüber |
+| Maschine (fest, gemessen 15.11.2026, ±5 mm) | Dartspitze **225 mm über der Unterseite der Basis** bei Tilt 11° ab Klick (Schlitten vorne, Dart aufgelegt): 215 mm gemessen über der Oberseite der Bodenplatte + 10 mm Bodenplatte (CAD). Die Spitze steigt mit Tilt um ca. 3.4 mm pro Grad (CAD: 206 mm vor und 68 mm über der Tilt-Achse) |
+| Aufstellung (Standard seit 15.11.2026, beim Start abfragbar) | Boden bis Unterseite Basis **820 mm** (gemessen), Bullmitte **1730 mm** über Boden (gemessen), Dartspitze bis Scheibenfläche **2.37 m** (angenommen, nicht gemessen). Daraus: Dartspitze 1045 mm über Boden, **Bull 0.685 m über der Dartspitze** (bei Tilt 11°) |
+| Aufstellung früher | 13.10.2026 morgens: Basis 1473 mm, Bull nur 0.04 m über dem Abschuss; 13.10. nachmittags: Basis 823 mm, Bull 0.641 m über dem Abschuss (gerechnet, nicht gemessen); Planung: Abschuss 1.50 m, Bull 0.23 m darüber |
 
 Das Programm auf dem Arduino (Sketch `Steuerung/arduino/Dartmaschine_Homing/`)
 stammt aus meiner Arbeit an der Elektronik. Es nimmt Befehle wie `home`
@@ -105,20 +107,24 @@ Gestartet wird alles mit `Steuerung\steuerung.cmd <befehl>` (z. B.
   2370 mm · tan(1°) ≈ **41.4 mm**. Ein Mikroschritt (0.225°) sind etwa
   **9.3 mm**; feiner kann die Maschine seitlich nicht zielen.
 - **Tilt:** Wurfparabel ohne Luftwiderstand,
-  y = x · tan θ − g · x² / (2 · v² · cos² θ). Bei v = 10 m/s und x = 2.37 m
-  braucht das Bull in der Aufstellung zuhause (0.04 m über dem Abschuss)
-  θ ≈ **7.70°** über waagrecht, also Tilt ≈ **9.90° ab Klick** (waagrecht =
-  2.2° ab Klick). 1° mehr Neigung hebt den Treffer um etwa **40.8 mm**
-  (41.9 mm bei 16.5°, also fast linear). Bei 9 bzw. 11 m/s wären es 9.3°
-  bzw. 6.5° über waagrecht; der erste Schuss kann deshalb einige cm daneben
-  liegen. (In der ursprünglichen Planung lag das Bull 0.23 m über dem
-  Abschuss: 12.35° über waagrecht, Tilt 14.55°. Die Simulationen in
-  `ergebnisse/` vom 11.10.2026 rechnen noch damit.)
+  y = x · tan θ − g · x² / (2 · v² · cos² θ). Mit der Aufstellung seit
+  15.11.2026 (Bull 0.685 m über der Dartspitze, x = 2.37 m, v = 10 m/s) und
+  dem Ruck beim Abschuss (13.3°, Abschnitt 6.4) ergibt das **Tilt ≈ 11.9°
+  ab Klick** fürs Bull. 1° mehr Neigung hebt den Treffer um etwa 41–44 mm.
+  Der erste Schuss kann einige cm daneben liegen, weil die Geschwindigkeit
+  nicht gemessen ist. (Frühere Aufstellungen: siehe Abschnitt 2. Die
+  Simulationen in `ergebnisse/` vom 11.10.2026 rechnen noch mit Bull 0.23 m
+  über dem Abschuss.)
+- **Aufstellung und Maschine getrennt** (seit 15.11.2026): Die Maschine
+  (Dartspitze über der Basis) steht fest in `steuerung.yaml`, die Aufstellung
+  (Basis über Boden, Abstand, Bullhöhe) fragt das Programm beim Start ab.
+  Daraus rechnet es die Bull-Höhe über der Dartspitze selbst.
 - **Abschusshöhe hängt von Tilt ab:** Die Dartspitze liegt 206 mm vor und
   68 mm über der Tilt-Achse und steigt deshalb um ca. 3.4 mm pro Grad Tilt.
-  Das rechne ich bewusst nicht in die Physik ein: Der Effekt ist linear im
-  Tilt-Winkel (ca. 8 % der 40.8 mm/°), und genau solche linearen Anteile
-  misst das Modell mit den Probeschüssen ohnehin (Abschnitt 4.2).
+  Seit 15.11.2026 rechnet die Physik das ein: Die Spitzenhöhe ist bei Tilt 11°
+  gemessen, bei anderem Tilt passt sie sie an (beim Bull-Winkel 11.9° ca.
+  3 mm höher, der Startwinkel wird dadurch ca. 0.07° kleiner). Den Rest
+  messen ohnehin die Probeschüsse (Abschnitt 4.2).
 - **Geschwindigkeit:** 1 % schneller (0.1 m/s) → etwa 6 mm höher. Das ist
   vermutlich die Hauptursache der Streuung in der Höhe.
 
@@ -297,6 +303,7 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 13.10. nachmittags | Basis auf 82.3 cm, 100 g Gewicht vorne (statt Gummizug, der Pan beeinflusst hätte); «Ruck beim Abschuss» 13.3° als Einstellung → Schuss 2 traf S20, 77 mm über dem Bull | ich (Aufstellung), Claude (Rechnung) |
 | 13.10. nachmittags | Nach jedem Schuss Motoren stromlos, Enter = Referenzfahrt und einstellen | ich (Idee), Claude riet zu Enter statt R und zu schnellerer Tilt-Referenzfahrt |
 | 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
+| 15.11. | Pan-Plattform mit Wellenflansch fest auf der Welle (+11.6 mm), Maschine und Aufstellung neu gemessen; Aufstellung und Maschine in der Steuerung getrennt, Abfrage der Aufstellung beim Start, alte Kalibrierungen werden nicht mehr verwendet | ich (Umbau, Messung, Anforderung), Claude (Umsetzung) |
 
 ## 6. Ergebnisse (Simulation, Rechnung und erste echte Würfe)
 
@@ -506,9 +513,9 @@ Auswertung mit Herkunft.
 
 **Offen, in dieser Reihenfolge:**
 
-1. **Pan-Plattform fest mit der Motorwelle verbinden** (Schraube seitlich auf
-   die flache Seite der Welle, oder kleben). Ohne das ist Pan nicht
-   wiederholbar, und keine Software kann es ausgleichen.
+1. ~~Pan-Plattform fest mit der Motorwelle verbinden~~ **Erledigt am
+   15.11.2026** mit einem Wellenflansch (Plattform dadurch 11.6 mm höher;
+   Maschine und Aufstellung neu gemessen, Abschnitt 2).
 2. Danach die **Pan-Mitte neu bestimmen** (Konsole: `home`, dann `pa …`, bis
    das Rohr gerade steht) und in `steuerung.yaml` eintragen, Pan-Bereich
    symmetrisch darum legen.
