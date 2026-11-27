@@ -829,3 +829,34 @@ Montag, mit Maschine:
   der erste Schuss jetzt wieder deutlich zu hoch landet, den Ruck
   (`tilt_kick_degrees`) entsprechend erhöhen; die Probeschüsse lernen es aber
   ohnehin.
+
+## 19. Tilt-Kupplung rutscht, Messungen unterbrochen (27.11.2026)
+
+- **Mechanik seit 27.11.:** neue gedruckte Gleitbahn unter dem Tilt-Motor
+  (Mechanik-Chat). Der Mechanik-Chat hat einen Plan gemacht: Pan-Mitte,
+  Tilt waagrecht, Abstand und Geschwindigkeit messen, dann neu kalibrieren
+  und die Experimente für die Arbeit.
+- **Vor der ersten Messung abgebrochen:** Der Tilt-Motor drehte durch. Die
+  Madenschraube der Kupplung hatte sich trotz Schraubenkleber gelöst, **zum
+  3. Mal**. Der Nutzer hat den Motor mühsam ausgebaut. Eine neue Kupplung
+  kommt nicht in Frage: Die Ursache ist die Befestigung, und dahinter ist
+  alles mit allem verbunden. Ich habe einen Prompt an den Mechanik-Chat
+  geschrieben: Er soll eine Lösung finden, die den Motor so stark wie möglich
+  in der Kupplung sichert.
+- **Lasten auf die Kupplung, aus Sicht der Steuerung:**
+  - Höchstens das Motormoment: ca. 0.9 A statt 1.7 A Nennstrom.
+  - Nach jedem Schuss eine Referenzfahrt ohne Anfahrrampe (`runSpeed`): 1800 bzw. 300 Mikroschritte/s, 3 Richtungswechsel.
+  - Normale Fahrten mit Rampe: 1400/s und 1400/s².
+  - Der Schussstoss geht vermutlich über Hebel, Langloch und Mutterblock axial in die Gewindestange und damit in die Kupplung.
+  - Bis zum Ende der Arbeit noch ca. 100 Schüsse.
+- **Prüfen nach der Reparatur:** In der Konsole `home`, dann einige
+  `ta`-Fahrten, dann wieder `home`. Der Sketch meldet dabei «Tilt: Abweichung
+  beim Klick: … Schritte». Nach `off` meldet er das nicht, weil die Referenz
+  dann als verloren gilt, obwohl Tilt selbsthemmend ist.
+- **Idee, nicht umgesetzt:** Bei Tilt den Schrittzähler über `off` hinaus
+  behalten und die Abweichung nach jedem Schuss melden. Das wäre ein
+  Rutsch-Wächter, der eine rutschende Kupplung sofort zeigt.
+- **Was wartet:** Die Messungen aus dem Plan und die Kalibrierung warten auf
+  die Reparatur. Die Kalibrierung vom 15.11. ist aussortiert (Führung
+  gerissen). Wenn die Messwerte eingetragen werden, `mechanics_since` auf das
+  Datum der Reparatur setzen.
