@@ -1,0 +1,5 @@
+Sitzung: 2026-11-15_17-19-42_maschine
+Würfe: 3, gemessen: 2, nicht erkannt: 1
+Pan seitlich: Physik +41.4, gelernt +36.6 mm/Grad
+Tilt Höhe: Physik +44.0, gelernt +52.9 mm/Grad
+Kopplungen gelernt: +1.9 und -22.3 mm/Grad

@@ -830,7 +830,38 @@ Montag, mit Maschine:
   (`tilt_kick_degrees`) entsprechend erhöhen; die Probeschüsse lernen es aber
   ohnehin.
 
-## 19. Grenzen neu, Referenzfahrt begrenzt, Höhe prüfen, Dart (29.11.2026)
+## 19. Tilt-Kupplung rutscht, Messungen unterbrochen (27.11.2026)
+
+- **Mechanik seit 27.11.:** neue gedruckte Gleitbahn unter dem Tilt-Motor
+  (Mechanik-Chat). Der Mechanik-Chat hat einen Plan gemacht: Pan-Mitte,
+  Tilt waagrecht, Abstand und Geschwindigkeit messen, dann neu kalibrieren
+  und die Experimente für die Arbeit.
+- **Vor der ersten Messung abgebrochen:** Der Tilt-Motor drehte durch. Die
+  Madenschraube der Kupplung hatte sich trotz Schraubenkleber gelöst, **zum
+  3. Mal**. Der Nutzer hat den Motor mühsam ausgebaut. Eine neue Kupplung
+  kommt nicht in Frage: Die Ursache ist die Befestigung, und dahinter ist
+  alles mit allem verbunden. Ich habe einen Prompt an den Mechanik-Chat
+  geschrieben: Er soll eine Lösung finden, die den Motor so stark wie möglich
+  in der Kupplung sichert.
+- **Lasten auf die Kupplung, aus Sicht der Steuerung:**
+  - Höchstens das Motormoment: ca. 0.9 A statt 1.7 A Nennstrom.
+  - Nach jedem Schuss eine Referenzfahrt ohne Anfahrrampe (`runSpeed`): 1800 bzw. 300 Mikroschritte/s, 3 Richtungswechsel.
+  - Normale Fahrten mit Rampe: 1400/s und 1400/s².
+  - Der Schussstoss geht vermutlich über Hebel, Langloch und Mutterblock axial in die Gewindestange und damit in die Kupplung.
+  - Bis zum Ende der Arbeit noch ca. 100 Schüsse.
+- **Prüfen nach der Reparatur:** In der Konsole `home`, dann einige
+  `ta`-Fahrten, dann wieder `home`. Der Sketch meldet dabei «Tilt: Abweichung
+  beim Klick: … Schritte». Nach `off` meldet er das nicht, weil die Referenz
+  dann als verloren gilt, obwohl Tilt selbsthemmend ist.
+- **Idee, nicht umgesetzt:** Bei Tilt den Schrittzähler über `off` hinaus
+  behalten und die Abweichung nach jedem Schuss melden. Das wäre ein
+  Rutsch-Wächter, der eine rutschende Kupplung sofort zeigt.
+- **Was wartet:** Die Messungen aus dem Plan und die Kalibrierung warten auf
+  die Reparatur. Die Kalibrierung vom 15.11. ist aussortiert (Führung
+  gerissen). Wenn die Messwerte eingetragen werden, `mechanics_since` auf das
+  Datum der Reparatur setzen.
+
+## 20. Grenzen neu, Referenzfahrt begrenzt, Höhe prüfen, Dart (29.11.2026)
 
 - **Grenzen** nach dem Neuzusammenbau vom Nutzer geprüft: Pan bleibt 1–18°.
   Tilt geht mechanisch nur noch bis ca. 12° → `TILT_MAX_GRAD` / `tilt.max_degrees`
@@ -854,14 +885,14 @@ Montag, mit Maschine:
   über der Spitze, Tilt fürs Bull ca. 5.9°). Beim Start messen und eingeben.
   `distance_m` 2.37 gilt als gemessen (Nutzer).
 - **Dart (Nutzer, 29.11.2026):** Konstruktion und Rechnungen gelten für den
-  **20-g-Referenzdart**. Die Würfe vom 13.10.2026 (auch Schuss 1, aus dem der
+  **21-g-Referenzdart**. Die Würfe vom 13.10.2026 (auch Schuss 1, aus dem der
   Ruck 13.3° stammt) und die eigenen Kamerabilder entstanden mit einem
-  **11-g-Softdart**. Ab jetzt wird nur noch mit dem 20-g-Dart geschossen.
+  **11-g-Softdart**. Ab jetzt wird nur noch mit dem 21-g-Dart geschossen.
   `launch_speed_m_s` 10.0 und `tilt_kick_degrees` 13.3 bleiben (Probeschüsse
   lernen den Rest). Das Gewicht vorne war 60 g (nicht 100 g) und ist entfernt.
 - 199 Tests grün.
 
-## 20. Erster Schuss mit dem Referenzdart (29.11.2026, abends)
+## 21. Erster Schuss mit dem Referenzdart (29.11.2026, abends)
 
 - Nutzer: Basis 0.820 m, `pa 12`, `ta 12` (alter Sketch), Referenzdart (21 g):
   Treffer **31 cm zu hoch, 7.5 cm rechts**. Zeitlupe ausgewertet:
