@@ -13,6 +13,14 @@ from .geometry import BoardRings, field_center
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "standard.yaml"
+# Einstellungen, die nur auf diesem PC gelten (z. B. die gewählte Kamera). Nicht im Repository.
+LOCAL_CONFIG = PROJECT_ROOT / "config" / "lokal.yaml"
+_LOCAL_HEADER = (
+    "# Einstellungen nur für diesen PC (nicht im Repository). Ergänzt config/standard.yaml.\n"
+    "# Das Programm schreibt hier z. B. die im Fenster «Kamera wählen» gewählte Kamera hinein.\n"
+    "# webcam_index 0 = Kamera 1 im Auswahlfenster, 1 = Kamera 2 usw.\n"
+    "# Datei löschen = beim nächsten Start wieder automatisch suchen bzw. fragen.\n"
+)
 
 SOURCES = ("webcam", "video", "folder", "synthetic")
 BACKENDS = ("auto", "opencv", "onnxruntime", "directml", "torch")
@@ -21,7 +29,7 @@ BACKENDS = ("auto", "opencv", "onnxruntime", "directml", "torch")
 @dataclass(frozen=True)
 class CameraConfig:
     source: str
-    webcam_index: int
+    webcam_index: int | None   # None = automatisch suchen (mehrere Kameras: Auswahlfenster)
     width: int
     height: int
     path: Path | None
@@ -117,9 +125,32 @@ def parse_target(value: Any, rings: BoardRings, radius_mm: float) -> tuple[str, 
     raise ValueError("Das Ziel muss ein Feldname (z. B. T20) oder eine Liste [x, y] in mm sein.")
 
 
-def load_config(path: str | Path | None = None, overrides: dict | None = None) -> Config:
-    """Lädt die Standardkonfiguration, darüber optional eine eigene Datei und Einzelwerte."""
+def _webcam_index(value: Any) -> int | None:
+    """webcam_index: eine Zahl (0 = erste Kamera) oder auto bzw. leer = automatisch."""
+    if value is None or (isinstance(value, str) and value.strip().lower() in ("auto", "")):
+        return None
+    index = int(value)
+    if index < 0:
+        raise ValueError("camera.webcam_index muss 0 oder grösser sein (oder auto).")
+    return index
+
+
+def save_local(updates: dict) -> Path:
+    """Trägt Werte in config/lokal.yaml ein (bestehende Einträge bleiben erhalten)."""
+    data = _read_yaml(LOCAL_CONFIG) if LOCAL_CONFIG.is_file() else {}
+    data = _deep_merge(data, updates)
+    LOCAL_CONFIG.write_text(_LOCAL_HEADER + yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
+                            encoding="utf-8")
+    return LOCAL_CONFIG
+
+
+def load_config(path: str | Path | None = None, overrides: dict | None = None,
+                use_local: bool = True) -> Config:
+    """Lädt die Standardkonfiguration, darüber config/lokal.yaml (falls vorhanden, nur auf
+    diesem PC), dann optional eine eigene Datei und Einzelwerte."""
     data = _read_yaml(DEFAULT_CONFIG)
+    if use_local and LOCAL_CONFIG.is_file():
+        data = _deep_merge(data, _read_yaml(LOCAL_CONFIG))
     if path is not None:
         data = _deep_merge(data, _read_yaml(Path(path)))
     if overrides:
@@ -150,7 +181,7 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
             ransac_threshold_mm=float(det["ransac_threshold_mm"]),
             camera=CameraConfig(
                 source=str(cam["source"]).lower(),
-                webcam_index=int(cam["webcam_index"]),
+                webcam_index=_webcam_index(cam.get("webcam_index")),
                 width=int(cam["width"]),
                 height=int(cam["height"]),
                 path=_resolve(cam.get("path")),

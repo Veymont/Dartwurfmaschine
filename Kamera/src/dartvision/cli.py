@@ -45,6 +45,10 @@ def cmd_info(args: argparse.Namespace) -> int:
     print(f"  Radius Doppelring-Aussenkante: {config.radius_mm:.1f} mm")
     print(f"  Ziel: {config.target_name}")
     print(f"  Bildquelle: {config.camera.source}")
+    if config.camera.source == "webcam":
+        index = config.camera.webcam_index
+        text = "automatisch (auto)" if index is None else f"Kamera {index + 1} (webcam_index {index})"
+        print(f"  Webcam: {text}")
     print(f"  Ausgabeordner: {config.output_dir}")
     return 0
 
@@ -415,17 +419,26 @@ def cmd_vorlage(args: argparse.Namespace) -> int:
 
 def cmd_kamera(args: argparse.Namespace) -> int:
     from .camera import create_source
+    from .camera_choice import choose_webcam
     from .detect_dl import OnnxDetector
     from .live import run_camera_check
 
     config = load_config(args.config, {"camera": {"source": "webcam"}})
     print("Lade das KI-Modell und suche das schnellste Gerät (ca. 10 s) ...", flush=True)
     detector = OnnxDetector.from_config(config)
-    print("Öffne die Kamera. Das Fenster «Dartvision messen» erscheint gleich "
-          "(evtl. hinter anderen Fenstern).", flush=True)
-    with create_source(config) as source:
-        run_camera_check(source, detector, config)
-    return 0
+    while True:
+        print("Öffne die Kamera. Das Fenster «Dartvision messen» erscheint gleich "
+              "(evtl. hinter anderen Fenstern).", flush=True)
+        with create_source(config) as source:
+            current = getattr(source, "index", None)
+            action = run_camera_check(source, detector, config)
+        if action != "wechseln":
+            return 0
+        # Taste W: Auswahlfenster mit allen Kameras, danach mit der gewählten weiter
+        index = choose_webcam(None, force=True)
+        if index is None:
+            index = current  # abgebrochen: bisherige Kamera behalten
+        config = load_config(args.config, {"camera": {"source": "webcam", "webcam_index": index}})
 
 
 def cmd_aufnehmen(args: argparse.Namespace) -> int:

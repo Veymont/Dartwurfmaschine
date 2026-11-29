@@ -22,6 +22,9 @@ runs/
 # Ausgaben des Programms (Sitzungen, Kontrollbilder)
 sitzungen/
 
+# Einstellungen nur für einen bestimmten PC (z. B. gewählte Kamera)
+Kamera/config/lokal.yaml
+
 # Editor und System
 .vscode/
 .idea/

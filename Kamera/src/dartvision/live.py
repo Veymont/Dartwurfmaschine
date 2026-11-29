@@ -113,10 +113,11 @@ def sharpness(image, board_to_image=None) -> float:
     return float(cv.Laplacian(roi, cv.CV_64F).var())
 
 
-def run_camera_check(source, detector: Detector, config: Config, interval_s: float = 0.4) -> None:
+def run_camera_check(source, detector: Detector, config: Config, interval_s: float = 0.4) -> str | None:
     """Live-Bild mit erkanntem Raster: Hilfe beim Aufstellen und Scharfstellen der Kamera.
 
-    Tasten: + / - Fokus verstellen, e Einstellungsdialog der Kamera, q beenden.
+    Tasten: + / - Fokus verstellen, e Einstellungsdialog der Kamera, w andere Kamera wählen,
+    q beenden. Gibt "wechseln" zurück, wenn w gedrückt wurde, sonst None.
     """
     import time
 
@@ -127,6 +128,8 @@ def run_camera_check(source, detector: Detector, config: Config, interval_s: flo
     if focus is None:  # aktuellen Wert der Kamera übernehmen
         current = source.settings().get("fokus", 0) if hasattr(source, "settings") else 0
         focus = int(current) if current and current > 0 else 0
+    index = getattr(source, "index", None)
+    camera_label = f"Kamera {index + 1}   " if index is not None else ""
     last, info, homography = 0.0, ["Suche Scheibe ..."], None
     sharp, best = None, {}  # geglättete Schärfe, beste Schärfe pro Fokuswert
     settle = 15             # Bilder warten, bis ein neuer Fokus wirkt
@@ -162,11 +165,15 @@ def run_camera_check(source, detector: Detector, config: Config, interval_s: flo
         best_text = f"{best[best_focus]:.0f}" if best else "-"
         text_box(view, info + [f"Schaerfe: {sharp:.0f}   (bisher am schaerfsten bei Fokus {best_focus}: "
                                f"{best_text})",
-                               f"Fokus: {focus}   +/-: Fokus   e: Kameraeinstellungen   q: beenden"])
+                               f"{camera_label}Fokus: {focus}   +/-: Fokus   e: Kameraeinstellungen   "
+                               "w: andere Kamera   q: beenden"])
         cv.imshow(WINDOW, view)
         key = wait_key(1)
         if key in (ord("q"), KEY_ESC) or window_closed(WINDOW):
             break
+        if key == ord("w"):
+            cv.destroyAllWindows()
+            return "wechseln"
         if key in (ord("+"), ord("-")) and hasattr(source, "set_focus"):
             focus = max(0, min(255, focus + (5 if key == ord("+") else -5)))
             settle, sharp = 15, None
@@ -183,6 +190,7 @@ def run_camera_check(source, detector: Detector, config: Config, interval_s: flo
         print("Aktuelle Kamerawerte (für config/standard.yaml, Abschnitt camera):")
         for name, value in source.settings().items():
             print(f"  {name}: {value:g}")
+    return None
 
 
 def run_webcam(source: FrameSource, detector: Detector, config: Config, session: Session,

@@ -205,6 +205,14 @@ Prozessor). Auf meinem PC mit der RTX 4090 dauert eine Messung etwa 0.13 s,
 das Laden beim Start etwa 9 s. `config/prozessor.yaml` des Kamerateils
 erzwingt den Prozessor (in `steuerung.yaml`: `camera.config`).
 
+**Welche Webcam** (seit 29.11.2026): Sind mehrere Kameras angeschlossen (z. B.
+Laptop mit eingebauter Kamera), erscheint beim Start das Fenster «Kamera
+wählen» mit einem Vorschaubild jeder Kamera, Zahlentaste = diese Kamera. Die
+Wahl steht danach in `Kamera\config\lokal.yaml` und gilt auch für die
+Steuerung. Neu wählen: im Kamerateil `uv run python -m dartvision kamera`,
+Taste `W`. Details: [Kamera/docs/Einrichtung.md](../../Kamera/docs/Einrichtung.md),
+Abschnitt «Mehrere Kameras».
+
 Wo die Modelle liegen: normalerweise in `Kamera\modelle`. Im Arbeitsordner
 der Steuerung (Worktree) gibt es keine Modelle, deshalb steht in
 `Steuerung\pc\lokal.yaml` (nur auf diesem PC):

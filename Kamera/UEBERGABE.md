@@ -934,3 +934,12 @@ Ausführen neuer Arten von Aktionen beim ersten Mal kurz nachfragen.
   `docs/Datenaufnahme.md`.
 - **Dokumentation:** `docs/So-funktioniert-die-KI.md` (Erklärung für die
   Arbeit, Abschnitt 9 «Ergebnisse» noch leer), `docs/Datenaufnahme.md`.
+- **Kamerawahl (29.11.2026, Wunsch des Nutzers für den Laptop):**
+  `camera.webcam_index: auto` (neuer Standard). `camera_choice.py` probiert
+  die Nummern 0, 1, 2 … durch (DirectShow, Abbruch nach 2 fehlenden). Eine
+  Kamera: ohne Rückfrage, nichts gespeichert. Mehrere: Fenster «Kamera
+  wählen» mit Vorschaubildern, Zahlentaste, Wahl in `config/lokal.yaml`
+  (gitignored, wird von `load_config` nach `standard.yaml` und vor
+  `--config` gelesen). Befehl `kamera`: Taste W wählt neu. Gespeicherte
+  Kamera fehlt → automatisch neu suchen. Tests isolieren `lokal.yaml` über
+  `tests/conftest.py`. Installation auf dem Laptop: `docs/Einrichtung.md`.

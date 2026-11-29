@@ -125,6 +125,55 @@ Das CUDA-Toolkit muss **nicht** separat installiert werden. PyTorch bringt die
 nötigen CUDA-Bibliotheken selbst mit. Die Trainingspakete kommen erst mit dem
 KI-Teil dazu.
 
+## Mehrere Kameras (z. B. Laptop)
+
+Seit 29.11.2026 steht in `config/standard.yaml` `camera.webcam_index: auto`.
+Das Programm sucht dann beim Öffnen der Webcam alle angeschlossenen Kameras:
+
+- **Eine Kamera:** Sie wird genommen, ohne zu fragen (so am Entwicklungs-PC).
+- **Mehrere Kameras**, z. B. ein Laptop mit eingebauter Kamera und die
+  Logitech: Das Fenster «Kamera wählen» zeigt von jeder Kamera ein
+  Vorschaubild mit einer Nummer. Die Zahlentaste wählt die Kamera, die auf
+  die Scheibe schaut. Die Wahl steht danach in `config/lokal.yaml` und gilt
+  beim nächsten Start ohne Rückfrage, auch für die Steuerung.
+- **Später wechseln:** Im Befehl `kamera` öffnet die Taste `W` das
+  Auswahlfenster wieder. Oder `config\lokal.yaml` löschen, dann fragt das
+  Programm beim nächsten Start neu.
+- Lässt sich die gespeicherte Kamera nicht öffnen (ausgesteckt), sucht das
+  Programm von selbst neu.
+
+`config/lokal.yaml` gilt nur auf dem jeweiligen PC und kommt nicht ins
+Repository. Sie ergänzt `standard.yaml`, eine eigene Datei mit `--config`
+geht ihr vor. `uv run python -m dartvision info` zeigt, welche Kamera
+eingestellt ist. Nummern: Kamera 1 im Fenster = `webcam_index: 0`.
+
+## Laptop für die Vorführung
+
+Auf dem Laptop reicht `uv sync` (ohne Trainingspakete). Die KI rechnet dort
+mit `backend: auto` auf der schnellsten Einheit (eingebaute Grafik über
+DirectML oder Prozessor). Das Modell `modelle\dartvision.onnx` ist nicht im
+Repository und wird vom Entwicklungs-PC kopiert.
+
+- **Normales Benutzerkonto verwenden.** PowerShell nicht mit «Als
+  Administrator ausführen» und einem anderen Konto starten, sonst landet
+  alles im Benutzerordner jenes Kontos (`$HOME` zeigt, welcher Ordner gilt).
+  uv, Python und das Projekt brauchen keine Administratorrechte.
+- **winget defekt** (Fehler `0x8a15000f`, «Von der Quelle benötigte Daten
+  fehlen»): uv mit dem offiziellen Installer von Astral installieren,
+  `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+  (legt uv in `%USERPROFILE%\.local\bin`), Git mit dem Installer von
+  <https://github.com/git-for-windows/git/releases>.
+
+Protokoll der Installation auf dem Laptop (29.11.2026):
+
+| Was | Version | Wie |
+|---|---|---|
+| uv | 0.13.10 | Installer von Astral (winget war defekt) |
+| Git für Windows | 2.56.1 | Installer `Git-2.56.1-64-bit.exe` von GitHub, still installiert (`/VERYSILENT`), für alle Konten |
+| Python (über uv) | 3.12.16 | `uv python install 3.12` |
+| Projektpakete | siehe `uv.lock` | `uv sync` im Ordner `Kamera` |
+| Modell v9 | `dartvision.onnx`, 213 MB | vom Entwicklungs-PC kopiert nach `Kamera\modelle` |
+
 ## Besonderheiten auf dem Entwicklungs-PC
 
 **uv wird im eigenen PowerShell-Fenster nicht gefunden.** Direkt nach der

@@ -56,15 +56,21 @@ class FrameSource(ABC):
             yield frame
 
 
+def open_capture(index: int) -> cv.VideoCapture:
+    """Öffnet Webcam Nummer index (0 = erste)."""
+    # Unter Windows öffnet DirectShow die meisten Webcams schneller und
+    # übernimmt die gewünschte Auflösung zuverlässiger als die Standardschnittstelle.
+    backend = cv.CAP_DSHOW if sys.platform == "win32" else cv.CAP_ANY
+    return cv.VideoCapture(index, backend)
+
+
 class WebcamSource(FrameSource):
-    """USB-Webcam. Ungeprüft, solange keine Kamera vorhanden ist."""
+    """USB-Webcam."""
 
     def __init__(self, index: int = 0, width: int = 1920, height: int = 1080,
                  autofocus: bool | None = None, focus: int | None = None, exposure: float | None = None):
-        # Unter Windows öffnet DirectShow die meisten Webcams schneller und
-        # übernimmt die gewünschte Auflösung zuverlässiger als die Standardschnittstelle.
-        backend = cv.CAP_DSHOW if sys.platform == "win32" else cv.CAP_ANY
-        self._cap = cv.VideoCapture(index, backend)
+        self.index = index
+        self._cap = open_capture(index)
         if not self._cap.isOpened():
             raise RuntimeError(f"Webcam {index} konnte nicht geöffnet werden.")
         # MJPG: Viele Webcams liefern Full HD nur komprimiert mit voller Bildrate.
@@ -150,7 +156,21 @@ def create_source(config: Config, seed: int | None = None) -> FrameSource:
     """Erzeugt die Bildquelle gemäss Konfiguration."""
     cam = config.camera
     if cam.source == "webcam":
-        return WebcamSource(cam.webcam_index, cam.width, cam.height, cam.autofocus, cam.focus, cam.exposure)
+        from .camera_choice import choose_webcam
+
+        def webcam(index: int) -> WebcamSource:
+            return WebcamSource(index, cam.width, cam.height, cam.autofocus, cam.focus, cam.exposure)
+
+        index = choose_webcam(cam.webcam_index)
+        try:
+            return webcam(index)
+        except RuntimeError:
+            if cam.webcam_index is None:
+                raise
+            # Die eingestellte Kamera fehlt (z. B. ausgesteckt oder andere Reihenfolge): neu suchen
+            print(f"Kamera {index + 1} lässt sich nicht öffnen. Suche die angeschlossenen Kameras ...",
+                  flush=True)
+            return webcam(choose_webcam(None))
     if cam.source in ("video", "folder") and cam.path is None:
         raise ValueError(f"Für die Bildquelle «{cam.source}» muss camera.path gesetzt sein.")
     if cam.source == "video":
