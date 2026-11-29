@@ -68,7 +68,7 @@ machine:
   tip_height_reference_tilt_degrees: 11.0
   # So viel steigt die Dartspitze pro Grad Tilt (CAD: Spitze ca. 206 mm vor und 68 mm über der Tilt-Achse).
   tip_rise_m_per_degree: 0.0034
-  # Referenzdart (ab 29.11.2026 wird nur noch mit ihm geschossen; die Würfe vom 13.10.2026 und die
+  # Referenzdart, 21 g (ab 29.11.2026 wird nur noch mit ihm geschossen; die Würfe vom 13.10.2026 und die
   # eigenen Kamerabilder entstanden mit einem 11-g-Dart). Aus der Zeitlupe vom 29.11.2026: Flugzeit
   # ca. 0.30 s (71.5 Bilder bei angenommenen 240 Bildern/s) -> ca. 9.3 m/s (9.1-9.5). Gerechnet waren 9.9-10.2.
   launch_speed_m_s: 9.3

@@ -2,7 +2,7 @@
 
 > **ECHTE MESSUNG** an der Maschine. Keine Simulation.
 
-- **Dart:** der Referenzdart (laut Nutzer 21 g). Ab jetzt wird nur noch mit ihm
+- **Dart:** der Referenzdart, 21 g. Ab jetzt wird nur noch mit ihm
   geschossen. Alle früheren Würfe (13.10.2026) und die eigenen Kamerabilder
   entstanden mit einem leichteren 11-g-Softdart.
 - **Mechanik:** Stand nach dem Neuzusammenbau der Pan-Tilt-Einheit

@@ -59,7 +59,7 @@ Sitzung ohne den Gesprächsverlauf weiterarbeiten kann.
 | Kamera | **Logitech StreamCam** (vom Nutzer am 4.10.2026 genannt): 1080p60, 78° diagonal, Autofokus 10 cm–unendlich, USB-C, Stativhalterung. Empfohlener Abstand 0.7–1.0 m. Code trotzdem nicht auf das Modell zuschneiden. Die Kamera kann **zwischen Sitzungen umgestellt** werden (z. B. Vorführung in der Schule) und **zwischen Würfen leicht verrutschen**. |
 | Dartscheibe | Elektronisches Softdart-Board **«Toledo-301» von Toy Place** (Kunststoffsegmente mit Löchern, keine Drahtspinne). Foto der Verpackung: [`docs/bilder/toledo-301-karton.jpg`](docs/bilder/toledo-301-karton.jpg). Masse noch unbekannt, der Nutzer misst später nach. |
 | Board-Elektronik | LCD-Anzeige, 3 AA-Batterien, laut Karton **kein Bluetooth, keine PC-Verbindung**. |
-| Darts | Softtip, 20 g, 157 mm lang. |
+| Darts | Softtip. Referenzdart der Maschine 21 g, 157 mm lang (Nutzer, 29.11.2026; vorher «20 g»). Die eigenen Kamerabilder entstanden mit einem 11-g-Softdart. |
 | Im Board | Es steckt **immer nur ein Dart** im Board. |
 
 ## 3. Ziele (vom Nutzer vorgegeben)
