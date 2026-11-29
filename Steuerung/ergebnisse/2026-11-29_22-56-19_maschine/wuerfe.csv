@@ -1,0 +1,3 @@
+﻿wurf;zeit;pan_grad;pan_schritte;tilt_grad;tilt_schritte;status;feld;x_mm;y_mm;ziel;ziel_x_mm;ziel_y_mm;abweichung_x_mm;abweichung_y_mm;warnung_vor_wurf;hinweise;kontrollbild;phase;vorhersage_x_mm;vorhersage_y_mm;korrektur_anteil;ausreisser;korrektur;feld_sicherheit_prozent;kamera_verschiebung_mm
+1;2026-11-29T22:59:25;10.125;45;5.6765;5164;ok;S1;13.4;38.3;BULL;0.0;0.0;13.4;38.3;;;kamera\bilder\wurf_001.jpg;Referenzschuss aufs Bull (Startwerte aus der Physik);-3.1;0.0;;;Referenzschuss gemessen, Modell angepasst.;100;0.00
+2;2026-11-29T23:01:22;11.700;52;4.8037;4370;ok;T17;26.2;-95.9;Probe 1;80.0;0.0;-53.8;-95.9;;Feld unsicher: T17 64 %, S17 36 %;kamera\bilder\wurf_002.jpg;Probeschuss 1 von 4;78.6;0.0;;;Probeschuss gemessen, Modell neu gerechnet.;64;0.07

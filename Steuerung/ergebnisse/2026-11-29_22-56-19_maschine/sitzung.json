@@ -1,0 +1,74 @@
+{
+  "zeit": "2026-11-29T22:56:37",
+  "modus": "echt",
+  "beschreibung": "Echte Würfe mit der Dartwurfmaschine und der Kamera",
+  "befehl": "python -m dartcontrol maschine --neu-kalibrieren",
+  "programm": {
+    "commit": "18b7c29",
+    "branch": "claude/dartwurfmaschine-steuerung-ff77c6",
+    "ungespeicherte_aenderungen": false
+  },
+  "einstellungen": {
+    "zielen": {
+      "distance_m": 2.37,
+      "bull_height_m": 0.685,
+      "tip_reference_tilt_degrees": 11.0,
+      "tip_rise_m_per_degree": 0.0034,
+      "speed_m_s": 9.3,
+      "pan_center_degrees": 10.2,
+      "tilt_level_degrees": 2.2,
+      "tilt_kick_degrees": 21.2,
+      "pan_sign": 1,
+      "probe_targets_mm": [
+        [
+          80.0,
+          0.0
+        ],
+        [
+          0.0,
+          100.0
+        ],
+        [
+          -80.0,
+          0.0
+        ],
+        [
+          0.0,
+          -100.0
+        ]
+      ],
+      "prior_sigma_a": 15.0,
+      "scatter_guess_mm": 15.0,
+      "start_uncertainty_mm": 150.0,
+      "min_gain": 0.2,
+      "outlier_sigma": 4.0,
+      "outlier_min_mm": 40.0
+    },
+    "waechter": {
+      "every_throws": 10,
+      "axes": [
+        "Pan"
+      ],
+      "after_outlier": true
+    },
+    "countdown_s": 3.0,
+    "wartezeit_vor_messung_s": 1.5
+  },
+  "aufstellung": {
+    "boden_bis_basis_m": 0.82,
+    "dartspitze_bis_scheibe_m": 2.37,
+    "bullmitte_ueber_boden_m": 1.73,
+    "quelle": "Standard",
+    "dartspitze_ueber_basis_m": 0.225,
+    "bull_ueber_dartspitze_m": 0.685,
+    "bei_tilt_grad": 11.0
+  },
+  "kamera": {
+    "modell": "dartvision.onnx",
+    "backend": "auto",
+    "mehrfachauswertung": 5,
+    "geraet": "Grafikkarte 0 (DirectML)"
+  },
+  "gespeicherte_kalibrierung": null,
+  "streuungstest": 0
+}

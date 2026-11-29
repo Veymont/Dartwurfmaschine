@@ -1,0 +1,43 @@
+{
+  "A_mm_pro_grad": [
+    [
+      25.639,
+      8.717
+    ],
+    [
+      -28.826,
+      59.883
+    ]
+  ],
+  "c_mm": [
+    5.38,
+    17.86
+  ],
+  "startwinkel_grad": [
+    10.2,
+    5.6762
+  ],
+  "A_physik": [
+    [
+      41.369,
+      0.0
+    ],
+    [
+      0.0,
+      43.909
+    ]
+  ],
+  "streuung_mm": null,
+  "pan_richtung_umgedreht": false,
+  "wuerfe_in_c": 2,
+  "phase": "Probeschuss 2 von 4",
+  "physik": {
+    "startwinkel_pan_tilt_grad": [
+      10.2,
+      5.676
+    ],
+    "abschusswinkel_ueber_waagrecht_grad": 24.68,
+    "seitlich_mm_pro_grad": 41.37,
+    "hoehe_mm_pro_grad": 43.91
+  }
+}

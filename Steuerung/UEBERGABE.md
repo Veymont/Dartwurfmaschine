@@ -906,3 +906,26 @@ Montag, mit Maschine:
   laut Höhenprüfung ca. 0.69–0.93 m). Die Physik gibt damit genau diesen Schuss
   wieder (Test `test_start_values_reproduce_the_first_shot_with_the_reference_dart`).
 - 200 Tests grün. Sketch (Tilt-Grenze 11°) muss noch hochgeladen werden.
+
+## 22. Sketch hochgeladen, Kalibrierung begonnen, Riegelhalter gebrochen (29.11.2026, spät)
+
+- **PC:** Steuerung läuft im Worktree
+  `C:\Users\mr_st\Dartwurfmaschine\.claude\worktrees\dartwurfmaschine-steuerung-ff77c6`
+  (Branch `claude/dartwurfmaschine-steuerung-ff77c6`, jetzt gleich wie `main`,
+  Commit 18b7c29). Startdateien im Repo-Ordner auf dem PC (nicht im
+  Repository): `_START_hochladen_und_schussprogramm.cmd` (git pull, hochladen,
+  Schussprogramm) und `_START_nur_schussprogramm.cmd`.
+- **Hochladen:** erster Versuch «No DFU capable USB device» (UNO R4), zweiter
+  Versuch ohne Änderung erfolgreich. Neuer Sketch läuft (Tilt-Grenze 11°,
+  begrenzte Referenzfahrt).
+- **Sitzung** `ergebnisse/2026-11-29_22-56-19_maschine/` (Details in INFO.md):
+  Referenzschuss 4 cm vom Bull (+13 / +38 mm), also passen die Startwerte aus
+  der Zeitlupe. Probeschuss 1 (Ziel +80 / 0) 11 cm daneben (+26 / −96 mm).
+  Modell gelernt: seitlich 25.6, Höhe 59.9 mm/Grad.
+- **Mechanik (Nutzer):** Riegelhalter beim Probeschuss 1 gebrochen, in der Mitte
+  beim Servo zwischen den oberen und unteren Schrauben. Die Schrauben zwischen
+  Wellenflansch und Pan-Plattform lösen sich immer wieder. Der Nutzer kann die
+  Kalibrierung und die weiteren Versuche (Streuungstest, Felder) vor der Abgabe
+  nicht mehr machen. Ergebnis für die Arbeit: Die Steuerung passte das Modell
+  nach den zwei Würfen an; die Mechanik begrenzt.
+- Kamera-KI erkannte beide Würfe mit dem 21-g-Referenzdart.
