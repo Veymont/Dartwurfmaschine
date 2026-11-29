@@ -829,3 +829,34 @@ Montag, mit Maschine:
   der erste Schuss jetzt wieder deutlich zu hoch landet, den Ruck
   (`tilt_kick_degrees`) entsprechend erhöhen; die Probeschüsse lernen es aber
   ohnehin.
+
+## 19. Grenzen neu, Referenzfahrt begrenzt, Höhe prüfen, Dart (29.11.2026)
+
+- **Grenzen** nach dem Neuzusammenbau vom Nutzer geprüft: Pan bleibt 1–18°.
+  Tilt geht mechanisch nur noch bis ca. 12° → `TILT_MAX_GRAD` / `tilt.max_degrees`
+  27 → **11.0** (1° Abstand, Wunsch des Nutzers: nicht ausreizen).
+- **Referenzfahrt ohne Klick** (Wunsch des Nutzers): Lage bekannt (nach einer
+  früheren Referenzfahrt, auch nach `off`) → Klick nur bis
+  `PAN_REF_UEBERLAUF` 2° / `TILT_REF_UEBERLAUF` 1° über die erwartete Stelle
+  hinaus suchen, sonst Fehler «kein Klick an der erwarteten Stelle», Lage
+  gilt als unbekannt, nächstes `home` mit vollem Weg. Voller Weg = obere
+  Grenze + 2°: `PAN_REF_MAXWEG` 25 → 20, `TILT_REF_MAXWEG` 25 → 13.
+  Simulator bildet es nach. **Sketch muss hochgeladen werden** (am PC,
+  `.\steuerung.cmd hochladen`; auf dem Schul-Laptop gibt es keine Arduino-IDE).
+- **Höhe prüfen beim Start** (`setup_prompt.height_problem`,
+  `good_base_heights`, Wunsch des Nutzers): Braucht der obere/untere
+  Probeschuss laut Physik mehr als `max − 0.5°` bzw. weniger als
+  `min + 0.5°` Tilt → «ACHTUNG: … zu tief/zu hoch», passender Bereich der
+  Basis (jetzt ca. 99–121 cm) und Frage «Bist du sicher …? [j]/[n]» (n =
+  Werte neu eingeben). Ohne Terminal nur die Warnung.
+- **Standard-Aufstellung** `setup.base_height_m` 0.820 → **1.100** (Vorschlag in
+  der Mitte des Bereichs, weil Tilt nur noch bis 11° geht; Bull dann 0.405 m
+  über der Spitze, Tilt fürs Bull ca. 5.9°). Beim Start messen und eingeben.
+  `distance_m` 2.37 gilt als gemessen (Nutzer).
+- **Dart (Nutzer, 29.11.2026):** Konstruktion und Rechnungen gelten für den
+  **20-g-Referenzdart**. Die Würfe vom 13.10.2026 (auch Schuss 1, aus dem der
+  Ruck 13.3° stammt) und die eigenen Kamerabilder entstanden mit einem
+  **11-g-Softdart**. Ab jetzt wird nur noch mit dem 20-g-Dart geschossen.
+  `launch_speed_m_s` 10.0 und `tilt_kick_degrees` 13.3 bleiben (Probeschüsse
+  lernen den Rest). Das Gewicht vorne war 60 g (nicht 100 g) und ist entfernt.
+- 199 Tests grün.

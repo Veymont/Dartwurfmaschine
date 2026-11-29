@@ -61,9 +61,9 @@ def test_home_when_already_on_switch():
 def test_move_both_axes_and_round_to_steps():
     link, _ = make_link()
     link.home()
-    reply = link.move_to(pan=7.0, tilt=14.5)
+    reply = link.move_to(pan=7.0, tilt=9.5)
     assert reply.positions["Pan"].steps == 31                 # 7.0 * 4.444 = 31.1 -> 31
-    assert reply.positions["Tilt"].steps == CONFIG.tilt.to_steps(14.5)
+    assert reply.positions["Tilt"].steps == CONFIG.tilt.to_steps(9.5)
     assert link.last_positions["Pan"].steps == 31
 
 

@@ -94,7 +94,7 @@ class JogSettings:
 @dataclass(frozen=True)
 class Setup:
     """Aufstellung: wie die Maschine vor der Scheibe steht (Abschnitt setup, beim Start abgefragt)."""
-    base_height_m: float = 0.820          # Boden bis Unterseite Basis
+    base_height_m: float = 1.100          # Boden bis Unterseite Basis
     distance_m: float = 2.37              # Dartspitze bis Scheibenfläche, waagrecht, Schlitten vorne
     bull_height_m: float = 1.730          # Bullmitte über Boden
     source: str = "Standard"              # «Standard» (steuerung.yaml) oder «eingegeben» (beim Start)

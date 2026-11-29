@@ -28,7 +28,7 @@ axes:
   tilt:
     steps_per_degree: 909.7142857  # (0.398 mm Mutterweg pro Grad / 0.7 mm Steigung) x 200 x 8
     min_degrees: 0.7
-    max_degrees: 27.0
+    max_degrees: 11.0              # 29.11.2026: nach dem Neuzusammenbau geht Tilt nur bis ca. 12°, 1° Abstand (vorher 27.0)
     start_degrees: 2.2             # ca. waagrecht (CAD-Schätzung)
 
 # Kamera-Treffererkennung (Paket dartvision des Kamerateils)
@@ -68,10 +68,12 @@ machine:
   tip_height_reference_tilt_degrees: 11.0
   # So viel steigt die Dartspitze pro Grad Tilt (CAD: Spitze ca. 206 mm vor und 68 mm über der Tilt-Achse).
   tip_rise_m_per_degree: 0.0034
-  launch_speed_m_s: 10.0            # gerechnet, nicht gemessen
+  # Gerechnet, nicht gemessen, für den 20-g-Referenzdart (ab 29.11.2026 wird nur noch mit ihm
+  # geschossen; die Würfe vom 13.10.2026 und die eigenen Kamerabilder entstanden mit einem 11-g-Dart).
+  launch_speed_m_s: 10.0
   pan_center_degrees: 12.0          # Pan, bei dem das Rohr gerade auf die Scheibe zeigt (parallel zur Basis, gemessen 13.10.2026; CAD sagte 5.5). Pan-Bereich jetzt 1 bis 18
   tilt_level_degrees: 2.2           # Tilt waagrecht (CAD-Schätzung)
-  tilt_kick_degrees: 13.3           # Ruck beim Abschuss: der Dart fliegt so viel steiler als eingestellt (aus Schuss 1 am 13.10.2026: ca. 60 cm über dem Bull; enthält auch Fehler in Geschwindigkeit und Waagrecht). Die Probeschüsse lernen den Rest
+  tilt_kick_degrees: 13.3           # Ruck beim Abschuss: der Dart fliegt so viel steiler als eingestellt (aus Schuss 1 am 13.10.2026: ca. 60 cm über dem Bull, mit dem 11-g-Dart und ohne Gewicht vorne; enthält auch Fehler in Geschwindigkeit und Waagrecht). Die Probeschüsse lernen den Rest
   # +1: Pan + verschiebt den Treffer nach rechts, -1: nach links. Noch nicht
   # geprüft; die Probeschüsse finden die richtige Richtung selbst heraus.
   pan_sign: 1
@@ -80,9 +82,13 @@ machine:
 # (oder man gibt eigene ein). Die Eingabe ändert diese Werte nicht. Daraus und aus
 # tip_height_above_base_m rechnet die Physik, wie hoch das Bull über der Dartspitze liegt
 # (15.11.2026: 1.730 − (0.820 + 0.225) = 0.685 m; vorher 0.641, gerechnet, nicht gemessen).
+# 29.11.2026: Tilt geht nur noch bis 11°, deshalb steht die Maschine höher. Standard 1.100 m ist ein
+# Vorschlag in der Mitte des passenden Bereichs (ca. 99-121 cm; dann 1.730 − (1.100 + 0.225) = 0.405 m);
+# beim Start messen und eingeben. Steht die Maschine zu tief oder zu hoch für den Tilt-Bereich, warnt
+# das Programm und fragt nach.
 setup:
-  base_height_m: 0.820    # Boden bis Unterseite Basis (Unterseite Bodenplatte PanTilt_Base2), gemessen 15.11.2026 (±5 mm)
-  distance_m: 2.37        # Dartspitze bis Scheibenfläche, waagrecht, Schlitten vorne: angenommen, nicht gemessen
+  base_height_m: 1.100    # Boden bis Unterseite Basis (Unterseite Bodenplatte PanTilt_Base2); vorher 0.820 (gemessen 15.11.2026)
+  distance_m: 2.37        # Dartspitze bis Scheibenfläche, waagrecht, Schlitten vorne (so aufgestellt)
   bull_height_m: 1.730    # Bullmitte über Boden, gemessen
 
 # Zielen und Nachstellen (docs/Korrekturrechnung.md)

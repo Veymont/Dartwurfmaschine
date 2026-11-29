@@ -22,7 +22,8 @@
     - 13.10.2026 (Steuerung): Die echte Mitte von Pan liegt bei 12.0 Grad (Rohr parallel zur Basis), nicht bei
       5.5 (CAD). Deshalb PAN_START_GRAD 5.5 -> 12.0, PAN_MAX_GRAD 12 -> 18 (die Scheibe braucht ca. +-4.1 Grad),
       PAN_REF_MAXWEG 18 -> 25.
-    - 29.11.2026 (Grenzen nach dem Wellenflansch): Grenzen an der Maschine neu gemessen. Neu: Bleibt der
+    - 29.11.2026 (Grenzen nach dem Wellenflansch): Grenzen an der Maschine neu gemessen: Pan bleibt 1-18 Grad,
+      Tilt geht nach dem Neuzusammenbau nur noch bis ca. 12 Grad -> TILT_MAX_GRAD 27 -> 11. Neu: Bleibt der
       Klick bei der Referenzfahrt aus, faehrt die Achse nicht mehr bis zu 25 Grad weiter. Ist ihre Lage
       bekannt (nach einer frueheren Referenzfahrt, auch nach "off"), sucht sie den Klick nur bis
       PAN_REF_UEBERLAUF / TILT_REF_UEBERLAUF Grad ueber die erwartete Stelle hinaus. Nach dem Einschalten
@@ -81,7 +82,7 @@ const float TILT_START_GRAD = 2.2;   // ungefaehr waagrecht (aus dem CAD, an der
 
 // Software-Grenzen, gemessen ab Klick (gelten erst, wenn die Achse referenziert ist)
 const float PAN_MIN_GRAD  = 1.0, PAN_MAX_GRAD  = 18.0;   // 13.10.2026: vorher 12.0 (Mitte liegt bei 12, nicht 5.5)
-const float TILT_MIN_GRAD = 0.7, TILT_MAX_GRAD = 27.0;   // 08.10.: nach Umbau mit Distanzplatte getestet, 27 reicht sicher
+const float TILT_MIN_GRAD = 0.7, TILT_MAX_GRAD = 11.0;   // 29.11.2026: nach dem Neuzusammenbau nur bis ca. 12, 1 Grad Abstand (vorher 27)
 
 // Referenzfahrt: Geschwindigkeiten in Mikroschritten pro Sekunde, Wege in Grad
 const float PAN_REF_SCHNELL  = 20;    // ca. 4,5 Grad pro Sekunde
@@ -89,7 +90,7 @@ const float PAN_REF_LANGSAM  = 5;     // ca. 1,1 Grad pro Sekunde
 const float TILT_REF_SCHNELL = 1800;  // ca. 2,0 Grad pro Sekunde (13.10.2026: vorher 1500)
 const float TILT_REF_LANGSAM = 300;   // ca. 0,3 Grad pro Sekunde
 const float PAN_REF_MAXWEG   = 20;    // Lage unbekannt (nach dem Einschalten): nach so vielen Grad ohne Klick Abbruch.
-const float TILT_REF_MAXWEG  = 29;    //   = obere Grenze + 2 Grad (29.11.2026, vorher beide 25)
+const float TILT_REF_MAXWEG  = 13;    //   = obere Grenze + 2 Grad (29.11.2026, vorher beide 25)
 const float PAN_REF_UEBERLAUF  = 2.0; // Lage bekannt: so weit ueber die erwartete Klick-Stelle hinaus, dann Abbruch
 const float TILT_REF_UEBERLAUF = 1.0; //   (Pan laesst sich stromlos von Hand drehen, Tilt ist selbsthemmend)
 const float PAN_REF_ZURUECK  = 1.0;   // so weit vom Schalter wegfahren, bevor langsam neu angefahren wird

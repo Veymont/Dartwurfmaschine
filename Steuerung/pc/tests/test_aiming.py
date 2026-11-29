@@ -207,27 +207,30 @@ def test_scatter_test_keeps_setting_and_measures_sigma():
 
 
 def test_start_values_for_the_setup_at_home():
-    """Aufstellung seit 15.11.2026: Basis 820 mm, Spitze 225 mm über der Basis bei Tilt 11°, Bull 1730 mm.
+    """Standard-Aufstellung seit 29.11.2026: Basis 1100 mm (Vorschlag), Spitze 225 mm über der Basis bei Tilt 11°,
+    Bull 1730 mm, 20-g-Referenzdart mit 10 m/s (gerechnet), Ruck 13.3°.
 
-    Bull 0.685 m über der Spitze (bei Tilt 11°), Ruck 13.3° → Tilt ca. 11.9° ab Klick fürs Bull. Bei 11.9°
-    steht die Spitze 3.4 mm/° × 0.9° ≈ 3 mm höher, das Bull also nur noch ca. 0.682 m darüber.
+    Bull 0.405 m über der Spitze (bei Tilt 11°) → Tilt ca. 5.9° ab Klick fürs Bull. Bei 5.9° steht die Spitze
+    3.4 mm/° × 5.1° ≈ 17 mm tiefer, das Bull also ca. 0.422 m darüber.
     """
     s = CONFIG.aiming
-    assert (s.bull_height_m, s.tilt_kick_degrees) == (pytest.approx(0.685), pytest.approx(13.3))
+    assert (s.bull_height_m, s.tilt_kick_degrees, s.speed_m_s) == (pytest.approx(0.405), pytest.approx(13.3),
+                                                                   pytest.approx(10.0))
     g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees,
                    s.tilt_kick_degrees, s.tip_rise_m_per_degree, s.tip_reference_tilt_degrees)
-    assert g.tilt_degrees == pytest.approx(11.92, abs=0.02) and g.pan_degrees == CONFIG.aiming.pan_center_degrees
-    assert s.bull_above_tip(g.tilt_degrees) == pytest.approx(0.682, abs=0.001)
+    assert g.tilt_degrees == pytest.approx(5.88, abs=0.03) and g.pan_degrees == CONFIG.aiming.pan_center_degrees
+    assert s.bull_above_tip(g.tilt_degrees) == pytest.approx(0.422, abs=0.001)
     assert CONFIG.tilt.min_degrees < g.tilt_degrees < CONFIG.tilt.max_degrees
 
 
 def test_tip_height_follows_tilt():
-    """Ohne Anpassung an den Tilt läge der Startwert ca. 0.07° höher (die Spitze steigt mit dem Tilt)."""
+    """Die Spitze steigt mit dem Tilt. Beim Bull (ca. 6° ab Klick, Standard seit 29.11.2026) steht sie tiefer als
+    bei 11°, wo sie gemessen ist; ohne Anpassung läge der Startwert deshalb ca. 0.41° zu tief (vorher 0.07° zu hoch)."""
     s = CONFIG.aiming
     fixed = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, 12.0, s.tilt_level_degrees, s.tilt_kick_degrees)
     moving = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, 12.0, s.tilt_level_degrees, s.tilt_kick_degrees,
                         s.tip_rise_m_per_degree, s.tip_reference_tilt_degrees)
-    assert fixed.tilt_degrees - moving.tilt_degrees == pytest.approx(0.07, abs=0.02)
+    assert fixed.tilt_degrees - moving.tilt_degrees == pytest.approx(-0.41, abs=0.02)
 
 
 def test_kick_lowers_the_start_angle_by_the_same_amount():

@@ -126,9 +126,9 @@ def test_target_between_steps_is_reached(machine):
     """Ein Winkel knapp unter einer halben Stufe: gesendet (4 Stellen) und erwartet müssen gleich runden."""
     machine.home()
     assert wait_until(lambda: machine.referenced and machine.idle)
-    machine.move_to(tilt=13.350858206442359)       # = 12145.46 Schritte, gesendet 13.3509 = 12145.54
+    machine.move_to(tilt=9.990455402166935)        # = 9088.46 Schritte, gesendet 9.9905 = 9088.50
     assert wait_until(lambda: machine.idle)
-    assert machine.axes["Tilt"].steps == 12145
+    assert machine.axes["Tilt"].steps == 9088
     assert "nicht erreicht" not in machine.message
 
 
