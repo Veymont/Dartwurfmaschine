@@ -68,12 +68,21 @@ machine:
   tip_height_reference_tilt_degrees: 11.0
   # So viel steigt die Dartspitze pro Grad Tilt (CAD: Spitze ca. 206 mm vor und 68 mm über der Tilt-Achse).
   tip_rise_m_per_degree: 0.0034
-  # Gerechnet, nicht gemessen, für den 20-g-Referenzdart (ab 29.11.2026 wird nur noch mit ihm
-  # geschossen; die Würfe vom 13.10.2026 und die eigenen Kamerabilder entstanden mit einem 11-g-Dart).
-  launch_speed_m_s: 10.0
-  pan_center_degrees: 12.0          # Pan, bei dem das Rohr gerade auf die Scheibe zeigt (parallel zur Basis, gemessen 13.10.2026; CAD sagte 5.5). Pan-Bereich jetzt 1 bis 18
+  # Referenzdart (ab 29.11.2026 wird nur noch mit ihm geschossen; die Würfe vom 13.10.2026 und die
+  # eigenen Kamerabilder entstanden mit einem 11-g-Dart). Aus der Zeitlupe vom 29.11.2026: Flugzeit
+  # ca. 0.30 s (71.5 Bilder bei angenommenen 240 Bildern/s) -> ca. 9.3 m/s (9.1-9.5). Gerechnet waren 9.9-10.2.
+  launch_speed_m_s: 9.3
+  # Pan, bei dem der Dart in der Mitte landet. 29.11.2026 aus dem ersten Schuss mit dem Referenzdart:
+  # bei Pan 12.0 landete er 75 mm rechts -> 12.0 - 75 / 41.4 = 10.2 (vorher 12.0, gemessen mit der losen
+  # Plattform am 13.10.2026; CAD sagte 5.5). Pan + schiebt nach rechts (Würfe vom 13.10.2026).
+  pan_center_degrees: 10.2
   tilt_level_degrees: 2.2           # Tilt waagrecht (CAD-Schätzung)
-  tilt_kick_degrees: 13.3           # Ruck beim Abschuss: der Dart fliegt so viel steiler als eingestellt (aus Schuss 1 am 13.10.2026: ca. 60 cm über dem Bull, mit dem 11-g-Dart und ohne Gewicht vorne; enthält auch Fehler in Geschwindigkeit und Waagrecht). Die Probeschüsse lernen den Rest
+  # Ruck beim Abschuss: der Dart fliegt so viel steiler als eingestellt. 29.11.2026 aus dem ersten Schuss
+  # mit dem Referenzdart: Basis 0.820 m, Pan 12.0, Tilt 12.0 ab Klick, Treffer 310 mm über und 75 mm rechts
+  # vom Bull (von Hand gemessen). Mit 9.3 m/s: Abflug 31.0° über waagrecht statt eingestellt 9.8° -> 21.2°.
+  # Enthält auch das Kippen der Führung (Zeitlupe: ca. 7° im Bild), das Hochschleudern des Darts und
+  # Fehler in «waagrecht». Vorher 13.3 (Schuss 1 vom 13.10.2026 mit dem 11-g-Dart). Die Probeschüsse lernen den Rest.
+  tilt_kick_degrees: 21.2
   # +1: Pan + verschiebt den Treffer nach rechts, -1: nach links. Noch nicht
   # geprüft; die Probeschüsse finden die richtige Richtung selbst heraus.
   pan_sign: 1
@@ -82,12 +91,11 @@ machine:
 # (oder man gibt eigene ein). Die Eingabe ändert diese Werte nicht. Daraus und aus
 # tip_height_above_base_m rechnet die Physik, wie hoch das Bull über der Dartspitze liegt
 # (15.11.2026: 1.730 − (0.820 + 0.225) = 0.685 m; vorher 0.641, gerechnet, nicht gemessen).
-# 29.11.2026: Tilt geht nur noch bis 11°, deshalb steht die Maschine höher. Standard 1.100 m ist ein
-# Vorschlag in der Mitte des passenden Bereichs (ca. 99-121 cm; dann 1.730 − (1.100 + 0.225) = 0.405 m);
-# beim Start messen und eingeben. Steht die Maschine zu tief oder zu hoch für den Tilt-Bereich, warnt
-# das Programm und fragt nach.
+# 29.11.2026: Tilt geht nur noch bis 11°. Mit dem Ruck des Referenzdarts (21.2°) passt die bisherige
+# Höhe 0.820 m (Bull bei Tilt ca. 5.6° ab Klick). Steht die Maschine zu tief oder zu hoch für den
+# Tilt-Bereich, warnt das Programm und fragt nach.
 setup:
-  base_height_m: 1.100    # Boden bis Unterseite Basis (Unterseite Bodenplatte PanTilt_Base2); vorher 0.820 (gemessen 15.11.2026)
+  base_height_m: 0.820    # Boden bis Unterseite Basis (Unterseite Bodenplatte PanTilt_Base2), gemessen 15.11.2026 (±5 mm)
   distance_m: 2.37        # Dartspitze bis Scheibenfläche, waagrecht, Schlitten vorne (so aufgestellt)
   bull_height_m: 1.730    # Bullmitte über Boden, gemessen
 

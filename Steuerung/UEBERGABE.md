@@ -860,3 +860,18 @@ Montag, mit Maschine:
   `launch_speed_m_s` 10.0 und `tilt_kick_degrees` 13.3 bleiben (Probeschüsse
   lernen den Rest). Das Gewicht vorne war 60 g (nicht 100 g) und ist entfernt.
 - 199 Tests grün.
+
+## 20. Erster Schuss mit dem Referenzdart (29.11.2026, abends)
+
+- Nutzer: Basis 0.820 m, `pa 12`, `ta 12` (alter Sketch), Referenzdart (21 g):
+  Treffer **31 cm zu hoch, 7.5 cm rechts**. Zeitlupe ausgewertet:
+  `ergebnisse/2026-11-29_erster_schuss_referenzdart/` (Flugzeit 0.30 s bei
+  angenommenen 240 Bildern/s → ca. 9.3 m/s, Abflug ca. 31°, Ruck ca. 21°,
+  Führung kippt im Bild ca. 7°).
+- `steuerung.yaml`: `launch_speed_m_s` 10.0 → **9.3**, `tilt_kick_degrees`
+  13.3 → **21.2**, `pan_center_degrees` 12.0 → **10.2** (Pan + = rechts, aus den
+  Würfen vom 13.10.); `setup.base_height_m` 1.100 → wieder **0.820** (passt
+  jetzt: Bull bei Tilt ca. 5.7°, Scheibe ca. 2–9°, passender Bereich der Basis
+  laut Höhenprüfung ca. 0.69–0.93 m). Die Physik gibt damit genau diesen Schuss
+  wieder (Test `test_start_values_reproduce_the_first_shot_with_the_reference_dart`).
+- 200 Tests grün. Sketch (Tilt-Grenze 11°) muss noch hochgeladen werden.

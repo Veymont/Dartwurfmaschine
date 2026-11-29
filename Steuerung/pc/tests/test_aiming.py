@@ -207,25 +207,39 @@ def test_scatter_test_keeps_setting_and_measures_sigma():
 
 
 def test_start_values_for_the_setup_at_home():
-    """Standard-Aufstellung seit 29.11.2026: Basis 1100 mm (Vorschlag), Spitze 225 mm über der Basis bei Tilt 11°,
-    Bull 1730 mm, 20-g-Referenzdart mit 10 m/s (gerechnet), Ruck 13.3°.
+    """Aufstellung: Basis 820 mm, Spitze 225 mm über der Basis bei Tilt 11°, Bull 1730 mm. Referenzdart mit 9.3 m/s
+    (Zeitlupe 29.11.2026), Ruck 21.2° und Pan-Mitte 10.2° aus dem ersten Schuss mit dem Referenzdart.
 
-    Bull 0.405 m über der Spitze (bei Tilt 11°) → Tilt ca. 5.9° ab Klick fürs Bull. Bei 5.9° steht die Spitze
-    3.4 mm/° × 5.1° ≈ 17 mm tiefer, das Bull also ca. 0.422 m darüber.
+    Bull 0.685 m über der Spitze (bei Tilt 11°) → Tilt ca. 5.7° ab Klick fürs Bull. Bei 5.7° steht die Spitze
+    3.4 mm/° × 5.3° ≈ 18 mm tiefer, das Bull also ca. 0.703 m darüber.
     """
     s = CONFIG.aiming
-    assert (s.bull_height_m, s.tilt_kick_degrees, s.speed_m_s) == (pytest.approx(0.405), pytest.approx(13.3),
-                                                                   pytest.approx(10.0))
+    assert (s.bull_height_m, s.tilt_kick_degrees, s.speed_m_s) == (pytest.approx(0.685), pytest.approx(21.2),
+                                                                   pytest.approx(9.3))
     g = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, s.pan_center_degrees, s.tilt_level_degrees,
                    s.tilt_kick_degrees, s.tip_rise_m_per_degree, s.tip_reference_tilt_degrees)
-    assert g.tilt_degrees == pytest.approx(5.88, abs=0.03) and g.pan_degrees == CONFIG.aiming.pan_center_degrees
-    assert s.bull_above_tip(g.tilt_degrees) == pytest.approx(0.422, abs=0.001)
+    assert g.tilt_degrees == pytest.approx(5.68, abs=0.03) and g.pan_degrees == pytest.approx(10.2)
+    assert s.bull_above_tip(g.tilt_degrees) == pytest.approx(0.703, abs=0.001)
     assert CONFIG.tilt.min_degrees < g.tilt_degrees < CONFIG.tilt.max_degrees
 
 
+def test_start_values_reproduce_the_first_shot_with_the_reference_dart():
+    """29.11.2026: Pan 12.0, Tilt 12.0 ab Klick, Basis 0.820 m → 310 mm über und 75 mm rechts vom Bull."""
+    import math
+
+    s = CONFIG.aiming
+    tip = 0.820 + 0.225 + s.tip_rise_m_per_degree * (12.0 - s.tip_reference_tilt_degrees)
+    theta = math.radians(12.0 - s.tilt_level_degrees + s.tilt_kick_degrees)
+    x, v = s.distance_m, s.speed_m_s
+    height = tip + x * math.tan(theta) - 9.81 * x ** 2 / (2 * v ** 2 * math.cos(theta) ** 2)
+    assert height - 1.730 == pytest.approx(0.310, abs=0.01)
+    side = (12.0 - s.pan_center_degrees) * s.pan_sign * 2370 * math.tan(math.radians(1.0))
+    assert side == pytest.approx(75, abs=1)
+
+
 def test_tip_height_follows_tilt():
-    """Die Spitze steigt mit dem Tilt. Beim Bull (ca. 6° ab Klick, Standard seit 29.11.2026) steht sie tiefer als
-    bei 11°, wo sie gemessen ist; ohne Anpassung läge der Startwert deshalb ca. 0.41° zu tief (vorher 0.07° zu hoch)."""
+    """Die Spitze steigt mit dem Tilt. Beim Bull (ca. 5.7° ab Klick seit 29.11.2026) steht sie tiefer als bei 11°,
+    wo sie gemessen ist; ohne Anpassung läge der Startwert deshalb ca. 0.41° zu tief (vorher 0.07° zu hoch)."""
     s = CONFIG.aiming
     fixed = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, 12.0, s.tilt_level_degrees, s.tilt_kick_degrees)
     moving = bull_guess(s.distance_m, s.bull_height_m, s.speed_m_s, 12.0, s.tilt_level_degrees, s.tilt_kick_degrees,
