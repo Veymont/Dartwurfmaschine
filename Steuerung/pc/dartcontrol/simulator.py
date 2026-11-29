@@ -32,8 +32,10 @@ REF_FAST = {"Pan": sketch_constant("PAN_REF_SCHNELL", 20.0),      # Referenzfahr
             "Tilt": sketch_constant("TILT_REF_SCHNELL", 1800.0)}
 REF_SLOW = {"Pan": sketch_constant("PAN_REF_LANGSAM", 5.0),       # Referenzfahrt langsam
             "Tilt": sketch_constant("TILT_REF_LANGSAM", 300.0)}
-REF_MAX_DEGREES = {"Pan": sketch_constant("PAN_REF_MAXWEG", 25.0),   # danach: Schalter nicht gefunden
-                   "Tilt": sketch_constant("TILT_REF_MAXWEG", 25.0)}
+REF_MAX_DEGREES = {"Pan": sketch_constant("PAN_REF_MAXWEG", 20.0),   # Lage unbekannt: danach Schalter nicht gefunden
+                   "Tilt": sketch_constant("TILT_REF_MAXWEG", 29.0)}
+REF_OVERRUN_DEGREES = {"Pan": sketch_constant("PAN_REF_UEBERLAUF", 2.0),   # Lage bekannt: so weit über den
+                       "Tilt": sketch_constant("TILT_REF_UEBERLAUF", 1.0)}  # erwarteten Klick hinaus
 REF_BACK_DEGREES = {"Pan": 1.0, "Tilt": 0.5}        # zurück vor dem langsamen Anfahren
 HARD_STOP_DEGREES = 1.3                             # harter Anschlag unter dem Klick
 SERVO_HOLD = int(sketch_constant("SERVO_HALTEN", 125))         # aus dem Sketch gelesen (13.10.2026: 125)
@@ -67,6 +69,7 @@ class _Axis:
     physical: int                # wahre Lage in Mikroschritten ab Klick
     counter: int = 0             # Zählerstand im Arduino (currentPosition)
     referenced: bool = False
+    position_known: bool = False # nach einer erfolgreichen Referenzfahrt, bleibt auch nach «off»
     report_token: int = 0        # nur die Meldung der neuesten Fahrt zählt
     moving_until: float = 0.0
 
@@ -208,11 +211,21 @@ class SimulatedArduino:
             away = 1 - axis.physical + back
             t += self._scaled(away / REF_FAST[name])
             axis.move_by(away)
+        position_known = axis.position_known
+        if position_known:                     # nur bis knapp über die erwartete Klick-Stelle suchen
+            overrun = arduino_lround(REF_OVERRUN_DEGREES[name] * spd)
+            max_steps = min(max_steps, max(axis.counter + overrun, overrun))
         if name == self.broken_switch or axis.physical > max_steps:
             t += self._scaled((max_steps + 1) / REF_FAST[name])
             axis.move_by(-(max_steps + 1))
-            self._emit(t, f"{name}: FEHLER - Schalter nicht gefunden. Kabel, Stiftpaar und "
-                          f"Richtung pruefen!")
+            axis.position_known = False
+            if position_known:
+                self._emit(t, f"{name}: FEHLER - Schalter nicht gefunden, kein Klick an der erwarteten Stelle. "
+                              f"Von Hand verschoben oder Schalter defekt? Pruefen; das naechste home sucht mit "
+                              f"vollem Weg.")
+            else:
+                self._emit(t, f"{name}: FEHLER - Schalter nicht gefunden. Kabel, Stiftpaar und "
+                              f"Richtung pruefen!")
             return t, False
         t += self._scaled(axis.physical / REF_FAST[name] + 2 * (back + 1) / REF_SLOW[name] + 0.06)
         if was_referenced:
@@ -220,6 +233,7 @@ class SimulatedArduino:
         axis.physical = 0
         axis.counter = 0                       # NULLPUNKT = KLICK
         axis.referenced = True
+        axis.position_known = True
         self._emit(t, f"{name}: Klick gefunden = {arduino_float(0.0)} Grad -> fahre auf "
                       f"Startposition {arduino_float(axis.spec.start_degrees)} Grad.")
         return t, True
@@ -311,6 +325,7 @@ class SimulatedArduino:
             for axis in self.axes.values():
                 axis.counter = 0
                 axis.referenced = False
+                axis.position_known = False
                 axis.report_token += 1
             self._busy_until = self._now()
             self._start = time.monotonic() - self._now()

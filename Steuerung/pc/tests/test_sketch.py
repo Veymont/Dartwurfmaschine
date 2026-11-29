@@ -40,6 +40,19 @@ def test_limits_and_start_match(axis, prefix):
     assert constant(f"{prefix}_SCHALTER_GRAD") == 0.0   # Nullpunkt = Klick
 
 
+@pytest.mark.parametrize("prefix", ["PAN", "TILT"])
+def test_homing_travel_limits(prefix):
+    """Bleibt der Klick aus, fährt die Referenzfahrt nicht beliebig weit (29.11.2026).
+
+    Lage unbekannt: höchstens bis knapp unter die obere Grenze + 2 Grad, damit sie von jeder erlaubten
+    Stellung aus den Klick noch findet. Lage bekannt: nur wenig über die erwartete Klick-Stelle hinaus.
+    """
+    max_deg = constant(f"{prefix}_MAX_GRAD")
+    assert max_deg < constant(f"{prefix}_REF_MAXWEG") <= max_deg + 2.0
+    assert 0.5 <= constant(f"{prefix}_REF_UEBERLAUF") <= 3.0
+    assert f"{prefix.lower()}LageBekannt = {prefix.lower()}Referenziert;" in SOURCE
+
+
 def test_baudrate_matches():
     assert f"Serial.begin({CONFIG.baudrate})" in SOURCE
 
@@ -49,6 +62,7 @@ def test_baudrate_matches():
     "Pan-Schalter: ", "  |  Tilt-Schalter: ", "GEDRUECKT", " Grad (referenziert)", " Grad (NICHT referenziert)",
     "=== Dartmaschine", "Riegel AUSLOESEN", "Riegel wieder HALTEN", "NOT-STOPP",
     ": FEHLER - Schalter nicht gefunden", ": Referenzfahrt mit x abgebrochen.", ": Abweichung beim Klick: ",
+    "kein Klick an der erwarteten Stelle",
     " ist nicht referenziert -> zuerst ", ": GRENZE - faehrt nur bis zur ", "-Endschalter erreicht -> gestoppt",
     ": ACHTUNG nicht referenziert -> keine Grenzen!", "Unbekannt: ",
 ])

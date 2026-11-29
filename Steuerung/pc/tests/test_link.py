@@ -81,6 +81,32 @@ def test_home_fails_with_broken_switch():
         link.home()
 
 
+def test_home_after_power_off_stops_near_the_expected_click_if_the_switch_fails():
+    """Klick bleibt aus, Lage bekannt: die Achse fährt nur wenig über die erwartete Stelle hinaus (29.11.2026)."""
+    from dartcontrol.simulator import REF_OVERRUN_DEGREES
+
+    link, sim = make_link()
+    link.home()
+    link.power(False)                      # stromlos nach dem Schuss: Referenz weg, Lage bleibt bekannt
+    sim.broken_switch = "Tilt"
+    with pytest.raises(ArduinoError, match="erwarteten Stelle"):
+        link.home()
+    tilt = sim.axes["Tilt"]
+    overrun = REF_OVERRUN_DEGREES["Tilt"] * CONFIG.tilt.steps_per_degree
+    assert tilt.counter >= -overrun - 2    # nicht 29 Grad unter den Klick gefahren
+
+
+def test_home_moved_by_hand_fails_once_then_searches_full_way():
+    link, sim = make_link()
+    link.home()
+    link.power(False)
+    sim.lose_steps("Pan", round(6 * CONFIG.pan.steps_per_degree))   # von Hand 6 Grad vom Schalter weggedreht
+    with pytest.raises(ArduinoError, match="erwarteten Stelle"):
+        link.home()
+    reply = link.home()                    # danach: Lage unbekannt, voller Weg -> findet den Klick
+    assert reply.positions["Pan"].referenced
+
+
 def test_fire_releases_and_holds_again():
     link, sim = make_link()
     reply = link.fire()

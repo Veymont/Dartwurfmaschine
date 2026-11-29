@@ -1,5 +1,5 @@
 /*
-  Dartmaschine – Test mit Referenzfahrt (Homing)        Stand 08.10.2026
+  Dartmaschine – Test mit Referenzfahrt (Homing)        Stand 29.11.2026
   ---------------------------------------------------------------------
   Aufbauend auf Dartmaschine_Test (27.09.2026). Neu:
     - Pan-Richtung umgekehrt (PAN_UMKEHREN = true), damit "minus" zum Endschalter faehrt
@@ -22,6 +22,11 @@
     - 13.10.2026 (Steuerung): Die echte Mitte von Pan liegt bei 12.0 Grad (Rohr parallel zur Basis), nicht bei
       5.5 (CAD). Deshalb PAN_START_GRAD 5.5 -> 12.0, PAN_MAX_GRAD 12 -> 18 (die Scheibe braucht ca. +-4.1 Grad),
       PAN_REF_MAXWEG 18 -> 25.
+    - 29.11.2026 (Grenzen nach dem Wellenflansch): Grenzen an der Maschine neu gemessen. Neu: Bleibt der
+      Klick bei der Referenzfahrt aus, faehrt die Achse nicht mehr bis zu 25 Grad weiter. Ist ihre Lage
+      bekannt (nach einer frueheren Referenzfahrt, auch nach "off"), sucht sie den Klick nur bis
+      PAN_REF_UEBERLAUF / TILT_REF_UEBERLAUF Grad ueber die erwartete Stelle hinaus. Nach dem Einschalten
+      (Lage unbekannt) gilt PAN_REF_MAXWEG / TILT_REF_MAXWEG = obere Grenze + 2 Grad.
 
   Hardware: Arduino UNO R4 Minima + CNC Shield V3 + 2x TMC2209 + 2x NEMA17 (17HS4417)
             2x Endschalter KW11-3Z, Servo DS3218 (Riegel)
@@ -83,8 +88,10 @@ const float PAN_REF_SCHNELL  = 20;    // ca. 4,5 Grad pro Sekunde
 const float PAN_REF_LANGSAM  = 5;     // ca. 1,1 Grad pro Sekunde
 const float TILT_REF_SCHNELL = 1800;  // ca. 2,0 Grad pro Sekunde (13.10.2026: vorher 1500)
 const float TILT_REF_LANGSAM = 300;   // ca. 0,3 Grad pro Sekunde
-const float PAN_REF_MAXWEG   = 25;    // nach so vielen Grad ohne Schalter: Abbruch mit Fehlermeldung (vorher 18)
-const float TILT_REF_MAXWEG  = 25;
+const float PAN_REF_MAXWEG   = 20;    // Lage unbekannt (nach dem Einschalten): nach so vielen Grad ohne Klick Abbruch.
+const float TILT_REF_MAXWEG  = 29;    //   = obere Grenze + 2 Grad (29.11.2026, vorher beide 25)
+const float PAN_REF_UEBERLAUF  = 2.0; // Lage bekannt: so weit ueber die erwartete Klick-Stelle hinaus, dann Abbruch
+const float TILT_REF_UEBERLAUF = 1.0; //   (Pan laesst sich stromlos von Hand drehen, Tilt ist selbsthemmend)
 const float PAN_REF_ZURUECK  = 1.0;   // so weit vom Schalter wegfahren, bevor langsam neu angefahren wird
 const float TILT_REF_ZURUECK = 0.5;
 // ------------------------------------------------------------
@@ -108,6 +115,9 @@ Servo riegel;
 String zeile = "";
 bool panGestoppt = false, tiltGestoppt = false;
 bool panReferenziert = false, tiltReferenziert = false;
+// Lage bekannt: nach einer erfolgreichen Referenzfahrt. Bleibt auch nach "off" (der Zaehler laeuft weiter),
+// wird erst beim Einschalten des Arduino oder nach einer fehlgeschlagenen Referenzfahrt geloescht.
+bool panLageBekannt = false, tiltLageBekannt = false;
 bool panMelden = false, tiltMelden = false;   // true = nach Ende der Fahrt einmal die Position melden
 
 bool gedrueckt(int pin) { return digitalRead(pin) == LOW; }  // Schalter an COM + NO, gedrueckt = LOW
@@ -172,7 +182,8 @@ int fahreStrecke(AccelStepper &m, long schritte, float geschwindigkeit) {
 bool referenzfahrt(AccelStepper &m, int pin, const __FlashStringHelper *name,
                    float schritteProGrad, float schnell, float langsam,
                    float maxWegGrad, float zurueckGrad, float schalterGrad, float startGrad,
-                   float maxSpeed, float beschl, bool warReferenziert) {
+                   float maxSpeed, float beschl, bool warReferenziert,
+                   bool lageBekannt, float ueberlaufGrad) {
   long maxSchritte = lround(maxWegGrad * schritteProGrad);
   long zurueck = lround(zurueckGrad * schritteProGrad);
   if (zurueck < 2) zurueck = 2;
@@ -185,8 +196,16 @@ bool referenzfahrt(AccelStepper &m, int pin, const __FlashStringHelper *name,
     fehler = fahreBisSchalter(m, pin, false, schnell, maxSchritte);
     if (!fehler) fehler = fahreStrecke(m, zurueck, schnell);
   }
-  // 2) Schnell in Minus-Richtung, bis der Schalter klickt
-  if (!fehler) fehler = fahreBisSchalter(m, pin, true, -schnell, maxSchritte);
+  // 2) Schnell in Minus-Richtung, bis der Schalter klickt. Ist die Lage bekannt, nur bis knapp ueber die
+  //    erwartete Klick-Stelle hinaus (falls der Schalter nicht klickt, faehrt die Achse nicht weiter).
+  long maxMinus = maxSchritte;
+  if (lageBekannt) {
+    long ueberlauf = lround(ueberlaufGrad * schritteProGrad);
+    long erwartet = m.currentPosition() - lround(schalterGrad * schritteProGrad) + ueberlauf;
+    if (erwartet < ueberlauf) erwartet = ueberlauf;
+    if (erwartet < maxMinus) maxMinus = erwartet;
+  }
+  if (!fehler) fehler = fahreBisSchalter(m, pin, true, -schnell, maxMinus);
   // 3) Ein Stueck zurueck (plus), bis der Schalter sicher frei ist
   if (!fehler) fehler = fahreBisSchalter(m, pin, false, langsam, 4 * zurueck + 10);
   if (!fehler) fehler = fahreStrecke(m, zurueck, langsam);
@@ -200,7 +219,10 @@ bool referenzfahrt(AccelStepper &m, int pin, const __FlashStringHelper *name,
 
   if (fehler == 1) {
     m.setCurrentPosition(m.currentPosition());
-    Serial.print(name); Serial.println(F(": FEHLER - Schalter nicht gefunden. Kabel, Stiftpaar und Richtung pruefen!"));
+    Serial.print(name);
+    if (lageBekannt) Serial.println(F(": FEHLER - Schalter nicht gefunden, kein Klick an der erwarteten Stelle. "
+                                      "Von Hand verschoben oder Schalter defekt? Pruefen; das naechste home sucht mit vollem Weg."));
+    else Serial.println(F(": FEHLER - Schalter nicht gefunden. Kabel, Stiftpaar und Richtung pruefen!"));
     return false;
   }
   if (fehler == 2) {
@@ -230,7 +252,9 @@ void referenzPan() {
   panMelden = true;
   panReferenziert = referenzfahrt(pan, PIN_ENDSCHALTER_PAN, F("Pan"), PAN_SCHRITTE_PRO_GRAD,
                                   PAN_REF_SCHNELL, PAN_REF_LANGSAM, PAN_REF_MAXWEG, PAN_REF_ZURUECK,
-                                  PAN_SCHALTER_GRAD, PAN_START_GRAD, PAN_MAX_SPEED, PAN_BESCHL, vorher);
+                                  PAN_SCHALTER_GRAD, PAN_START_GRAD, PAN_MAX_SPEED, PAN_BESCHL, vorher,
+                                  panLageBekannt, PAN_REF_UEBERLAUF);
+  panLageBekannt = panReferenziert;
 }
 
 void referenzTilt() {
@@ -239,7 +263,9 @@ void referenzTilt() {
   tiltMelden = true;
   tiltReferenziert = referenzfahrt(tilt, PIN_ENDSCHALTER_TILT, F("Tilt"), TILT_SCHRITTE_PRO_GRAD,
                                    TILT_REF_SCHNELL, TILT_REF_LANGSAM, TILT_REF_MAXWEG, TILT_REF_ZURUECK,
-                                   TILT_SCHALTER_GRAD, TILT_START_GRAD, TILT_MAX_SPEED, TILT_BESCHL, vorher);
+                                   TILT_SCHALTER_GRAD, TILT_START_GRAD, TILT_MAX_SPEED, TILT_BESCHL, vorher,
+                                   tiltLageBekannt, TILT_REF_UEBERLAUF);
+  tiltLageBekannt = tiltReferenziert;
 }
 
 // Wartet, bis eine Achse ihre Fahrt beendet hat (z. B. die Fahrt auf die Startposition nach der Referenz)
