@@ -334,7 +334,7 @@ Alle Referenzen im Assembly aktuell (geprüft 02.10.). Wichtig: Gedruckte Teile 
 - Servowinkel mit `w` in der Konsole neu gesucht (Grenze dafür vorübergehend aufgehoben): **halten 35°, auslösen 65°** (vorher 125° / 150°). Zum Auslösen weiterhin nach oben.
 - Im Repo geändert (Commit `c5a760a`): Sketch `SERVO_HALTEN` 35 / `SERVO_AUSLOESEN` 65, Konsole erlaubt `w` 30–180°. Wand nach dem Neumontieren nicht gemessen. Sketch muss hochgeladen werden.
 
-## 01.12.2026 – Halterung der Basis und Pan-Plattform ausgerissen
+## 30.11.2026 – Halterung der Basis und Pan-Plattform ausgerissen
 - Mit dem neuen Riegelhalter weiter geschossen. Bei einem Schuss riss die Halterung der Basis aus der Grundplatte.
 - Nach einer Notreparatur riss beim nächsten Schuss die Pan-Plattform heraus; unten blieben nur der Flansch und die Muttern übrig.
-- Jonathan: Der Querbalken war zu dünn, über ihn lief die ganze Kraft.
+- Jonathan: Der Querbalken der Pan-Plattform war zu dünn, über ihn lief die ganze Kraft.

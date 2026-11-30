@@ -943,11 +943,11 @@ Montag, mit Maschine:
 - Simulator liest die Winkel weiterhin aus dem Sketch; Tests angepasst
   (`test_cli.py`, `test_sketch.py`).
 
-## 24. Mechanik ausgerissen (01.12.2026)
+## 24. Mechanik ausgerissen (30.11.2026)
 
 - **Mechanik (Nutzer):** Mit dem neuen Riegelhalter (Abschnitt 23) weiter
   geschossen. Bei einem Schuss riss die Halterung der Basis aus der
   Grundplatte; nach einer Notreparatur riss beim nächsten Schuss die
   Pan-Plattform heraus, unten blieben nur Flansch und Muttern. Der
-  Querbalken war zu dünn, über ihn lief die ganze Kraft.
+  Querbalken der Pan-Plattform war zu dünn, über ihn lief die ganze Kraft.
 - Keine neuen Messdaten. Software unverändert.
