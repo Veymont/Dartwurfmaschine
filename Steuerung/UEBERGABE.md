@@ -938,7 +938,7 @@ Montag, mit Maschine:
   125° / 150°). Zum Auslösen weiterhin nach oben (höherer Winkel).
 - **Sketch:** `SERVO_HALTEN` 125 → 35, `SERVO_AUSLOESEN` 150 → 65.
   **Muss neu hochgeladen werden.**
-- **Konsole (`cli.py`):** `w` erlaubt jetzt 30–180° (vorher 100–180°). Die
-  Wand ist nach dem Neumontieren nicht gemessen; 30 = 5° unter «halten».
+- **Konsole (`cli.py`):** `w` erlaubt jetzt **30–120°** (vorher 100–180°;
+  Vorgabe Nutzer).
 - Simulator liest die Winkel weiterhin aus dem Sketch; Tests angepasst
   (`test_cli.py`, `test_sketch.py`).

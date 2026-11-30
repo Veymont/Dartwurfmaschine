@@ -31,9 +31,9 @@ from .link import ArduinoError, ArduinoLink, connect, describe_port, is_arduino,
 # Befehle, die den Riegel bewegen und damit einen Wurf auslösen können
 FIRING_COMMANDS = ("r", "w")
 # Servowinkel für «w» in der Konsole. Seit 30.11.2026 (Servo neu montiert): halten 35, auslösen 65.
-# Die Wand ist nach dem Neumontieren nicht gemessen; untere Grenze 5 Grad unter «halten».
+# Erlaubt 30 bis 120 Grad (Vorgabe Nutzer, 30.11.2026).
 # (Vorher, 13.10.2026: halten 125, auslösen 150, Grenze 100, weil der Hebel unter ca. 90 an die Wand drückte.)
-SERVO_MIN_SAFE, SERVO_MAX = 30, 180
+SERVO_MIN_SAFE, SERVO_MAX = 30, 120
 
 
 def servo_command_problem(command: str) -> str | None:
