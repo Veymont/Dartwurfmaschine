@@ -50,7 +50,7 @@ Maschine.
 | Teil | Beschreibung |
 |---|---|
 | Wurf | Federkatapult: Linearschlitten mit Druckfeder, fester Hub 142.6 mm, von Hand gespannt. Austrittsgeschwindigkeit ca. 10 m/s (gerechnet, nicht gemessen) |
-| Auslösung | Servo DS3218 zieht einen Riegelbolzen zurück (gemessen 13.10.2026: halten 125°, auslösen 150°; zum Auslösen dreht er nach oben, unter ca. 90° drückt der Hebel gegen die Wand). Servohebel mit 25 Zähnen (3D-Druck), Riegelfeder aus einem Kugelschreiber, Versorgung über einen UBEC (6.17 V gemessen), Signal an A0 |
+| Auslösung | Servo DS3218 zieht einen Riegelbolzen zurück (gemessen 30.11.2026 nach dem Neumontieren: halten 35°, auslösen 65°; zum Auslösen dreht er nach oben. Vorher, 13.10.: 125° / 150°). Servohebel mit 25 Zähnen (3D-Druck), Riegelfeder aus einem Kugelschreiber, Versorgung über einen UBEC (6.17 V gemessen), Signal an A0 |
 | Pan (links/rechts) | NEMA17-Schrittmotor, 1/8-Mikroschritt: 4.444 Schritte pro Grad, 0.225° pro Schritt. Plattform bis 13.10.2026 lose auf der Welle, seit 15.11.2026 mit einem **Wellenflansch fest** auf der Welle (die ganze Plattform mit Tilt, Führung und Dart sitzt dadurch 11.6 mm höher) |
 | Tilt (Neigung) | NEMA17 → Kupplung → Gewindestange M4 (Steigung 0.7 mm) → Hebel: ca. 910 Schritte pro Grad, selbsthemmend |
 | Treiber | 2 × TMC2209 (Standalone, 1/8-Mikroschritt) |
@@ -304,6 +304,7 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 13.10. nachmittags | Nach jedem Schuss Motoren stromlos, Enter = Referenzfahrt und einstellen | ich (Idee), Claude riet zu Enter statt R und zu schnellerer Tilt-Referenzfahrt |
 | 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
 | 15.11. | Pan-Plattform mit Wellenflansch fest auf der Welle (+11.6 mm), Maschine und Aufstellung neu gemessen; Aufstellung und Maschine in der Steuerung getrennt, Abfrage der Aufstellung beim Start, alte Kalibrierungen werden nicht mehr verwendet | ich (Umbau, Messung, Anforderung), Claude (Umsetzung) |
+| 30.11. | Riegelhalter neu gedruckt, Servo neu montiert, Servowinkel neu gemessen (halten 35°, auslösen 65° statt 125° / 150°) → Sketch, Konsole und Tests angepasst | ich (Messung), Claude (Umsetzung) |
 
 ## 6. Ergebnisse (Simulation, Rechnung und erste echte Würfe)
 

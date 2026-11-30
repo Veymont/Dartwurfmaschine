@@ -29,8 +29,8 @@ def test_commands_know_the_switch(monkeypatch):
 
 
 @pytest.mark.parametrize("command, refused", [
-    ("w 90", True), ("w 63", True), ("w 99", True), ("w 200", True), ("w", True), ("w abc", True),
-    ("w 100", False), ("w 125", False), ("w 150", False), ("w 180", False),
+    ("w 0", True), ("w 29", True), ("w 200", True), ("w", True), ("w abc", True),
+    ("w 30", False), ("w 35", False), ("w 65", False), ("w 125", False), ("w 180", False),
     ("r", False), ("pa 5.5", False), ("s", False),
 ])
 def test_console_refuses_servo_angles_against_the_wall(command, refused):

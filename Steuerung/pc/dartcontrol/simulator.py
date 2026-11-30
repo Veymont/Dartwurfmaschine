@@ -38,8 +38,8 @@ REF_OVERRUN_DEGREES = {"Pan": sketch_constant("PAN_REF_UEBERLAUF", 2.0),   # Lag
                        "Tilt": sketch_constant("TILT_REF_UEBERLAUF", 1.0)}  # erwarteten Klick hinaus
 REF_BACK_DEGREES = {"Pan": 1.0, "Tilt": 0.5}        # zurück vor dem langsamen Anfahren
 HARD_STOP_DEGREES = 1.3                             # harter Anschlag unter dem Klick
-SERVO_HOLD = int(sketch_constant("SERVO_HALTEN", 125))         # aus dem Sketch gelesen (13.10.2026: 125)
-SERVO_RELEASE = int(sketch_constant("SERVO_AUSLOESEN", 150))   # (13.10.2026: 150)
+SERVO_HOLD = int(sketch_constant("SERVO_HALTEN", 35))          # aus dem Sketch gelesen (30.11.2026: 35, vorher 125)
+SERVO_RELEASE = int(sketch_constant("SERVO_AUSLOESEN", 65))    # (30.11.2026: 65, vorher 150)
 LATCH_DELAY = 0.4                                   # s, delay(400) beim Auslösen
 HELP = ("Befehle: home | hp | ht | p <Grad> | t <Grad> | pa <Grad> | ta <Grad> | ps <Schritte> | "
         "ts <Schritte> | s | h | r | w <Winkel> | on | off | x")

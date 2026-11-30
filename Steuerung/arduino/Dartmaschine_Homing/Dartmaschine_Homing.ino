@@ -15,6 +15,8 @@
     - 13.10.2026 (Elektronik): Servo am UBEC (6,2 V), Servohebel mit 25 Zaehnen. Gemessen: HALTEN = 125
       (Bolzen vorne), AUSLOESEN = 150. Servo zieht zum Ausloesen nach OBEN. Unter ca. 90 drueckt der
       Hebel gegen die Wand.
+    - 30.11.2026 (Nutzer): Servo neu montiert (Riegelhalter neu gedruckt). Neu gemessen: HALTEN = 35,
+      AUSLOESEN = 65 (vorher 125 / 150). Servo zieht weiterhin zum Ausloesen nach OBEN (hoeherer Winkel).
     - 13.10.2026 (Steuerung): Tilt-Referenzfahrt etwas schneller (TILT_REF_SCHNELL 1500 -> 1800), weil die
       Maschine jetzt nach jedem Schuss stromlos wird und vor dem naechsten Schuss neu referenziert.
     - 13.10.2026 (Steuerung): Pan langsamer und sanfter (PAN_MAX_SPEED 400 -> 200, PAN_BESCHL 500 -> 200).
@@ -53,7 +55,7 @@
              -> Nach jeder Fahrt meldet das Programm, wo die Achse steht und wie weit sie noch kann.
     s        Status: Endschalter, Positionen, referenziert ja/nein
     h        Riegel HALTEN        r   Riegel AUSLOESEN (danach wieder halten)
-    w 125    Servo direkt auf 125 Grad stellen (nie unter ca. 90: der Hebel drueckt gegen die Wand)
+    w 35     Servo direkt auf 35 Grad stellen (halten 35, ausloesen 65; seit 30.11.2026)
     on/off   Motoren bestromen / stromlos (nach "off" ist die Referenz verloren)
     x        NOT-STOPP (haelt auch eine laufende Referenzfahrt an)
 */
@@ -65,8 +67,8 @@
 const int   MIKROSCHRITTE    = 8;      // TMC2209 ohne Jumper = 8
 const bool  PAN_UMKEHREN     = true;   // 07.10.: umgekehrt, damit "p -..." zum Pan-Endschalter faehrt
 const bool  TILT_UMKEHREN    = false;  // 07.10. geprueft: "t -..." faehrt nach unten zum Tilt-Endschalter
-const int   SERVO_HALTEN     = 125;    // Servowinkel: Riegelbolzen drin
-const int   SERVO_AUSLOESEN  = 150;    // Servowinkel: Riegelbolzen gezogen
+const int   SERVO_HALTEN     = 35;     // Servowinkel: Riegelbolzen drin (30.11.2026, vorher 125)
+const int   SERVO_AUSLOESEN  = 65;     // Servowinkel: Riegelbolzen gezogen (30.11.2026, vorher 150)
 const float PAN_MAX_SPEED    = 200;    // Mikroschritte pro Sekunde (13.10.2026: vorher 400)
 const float PAN_BESCHL       = 200;    // Mikroschritte pro Sekunde^2 (13.10.2026: vorher 500)
 const float TILT_MAX_SPEED   = 1400;

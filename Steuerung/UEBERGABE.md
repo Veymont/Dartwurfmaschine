@@ -60,8 +60,9 @@ in der Ich-Form des Nutzers.
   über UBEC versorgt (6.17 V gemessen), Signal an A0. **Seit 13.10.2026
   (Elektronik-Chat): halten 125°, auslösen 150°** (gemessen mit dem neuen
   Servohebel mit 25 Zähnen; der Servo zieht zum Auslösen nach oben, unter
-  ca. 90° drückt der Hebel gegen die Wand). Der Auslösewinkel kann noch auf
-  155° oder 160° steigen. Riegel komplett montiert. Vorher (CAD): 90° / 63°.
+  ca. 90° drückt der Hebel gegen die Wand). Riegel komplett montiert.
+  Vorher (CAD): 90° / 63°. **Seit 30.11.2026 (Servo neu montiert): halten
+  35°, auslösen 65°** (Abschnitt 23).
 - Laden und Dart aus der Scheibe ziehen: von Hand.
 - **Aufstellung zuhause (seit 13.10.2026, bleibt so):** Unterseite der Basis
   1473 mm über Boden (gemessen). Dartspitze bei Tilt 0° 190.6 mm über der
@@ -929,3 +930,15 @@ Montag, mit Maschine:
   nicht mehr machen. Ergebnis für die Arbeit: Die Steuerung passte das Modell
   nach den zwei Würfen an; die Mechanik begrenzt.
 - Kamera-KI erkannte beide Würfe mit dem 21-g-Referenzdart.
+
+## 23. Servo neu montiert, neue Servowinkel (30.11.2026)
+
+- **Mechanik (Nutzer):** Riegelhalter neu gedruckt, Servo neu montiert. Winkel
+  in der Konsole mit `w` neu gesucht: **halten 35°, auslösen 65°** (vorher
+  125° / 150°). Zum Auslösen weiterhin nach oben (höherer Winkel).
+- **Sketch:** `SERVO_HALTEN` 125 → 35, `SERVO_AUSLOESEN` 150 → 65.
+  **Muss neu hochgeladen werden.**
+- **Konsole (`cli.py`):** `w` erlaubt jetzt 30–180° (vorher 100–180°). Die
+  Wand ist nach dem Neumontieren nicht gemessen; 30 = 5° unter «halten».
+- Simulator liest die Winkel weiterhin aus dem Sketch; Tests angepasst
+  (`test_cli.py`, `test_sketch.py`).

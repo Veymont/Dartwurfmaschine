@@ -77,12 +77,12 @@ def test_commands_present(command):
 
 
 def test_servo_angles_come_from_the_sketch():
-    """Simulator liest die Servowinkel aus dem Sketch (Elektronik, 13.10.2026: halten 125, auslösen 150)."""
+    """Simulator liest die Servowinkel aus dem Sketch (30.11.2026: halten 35, auslösen 65; vorher 125 / 150)."""
     from dartcontrol.simulator import SERVO_HOLD, SERVO_RELEASE
 
     assert (SERVO_HOLD, SERVO_RELEASE) == (constant("SERVO_HALTEN"), constant("SERVO_AUSLOESEN"))
     # Unter ca. 90 Grad drückt der Servohebel gegen die Wand
-    assert SERVO_HOLD >= 90 and SERVO_RELEASE >= 90 and SERVO_HOLD != SERVO_RELEASE
+    assert 0 < SERVO_HOLD < SERVO_RELEASE <= 180       # zum Auslösen nach oben (höherer Winkel)
 
 
 def test_main_program_moves_the_latch_only_with_h_and_r():

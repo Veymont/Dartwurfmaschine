@@ -46,6 +46,10 @@ Monitor oder vom Programm auf dem PC (`Steuerung/pc`).
     gegen die Wand. Befehle, Baudrate, Meldungstexte und `delay(400)` sind
     unverändert. Der Simulator der Steuerung liest die beiden Winkel direkt
     aus dem Sketch. **Muss neu hochgeladen werden.**
+  - 30.11.2026 (Nutzer): Servo nach dem Neudruck des Riegelhalters neu
+    montiert, Winkel neu gemessen: `SERVO_HALTEN` 125 → **35**,
+    `SERVO_AUSLOESEN` 150 → **65**. Zum Auslösen weiterhin nach oben.
+    **Muss neu hochgeladen werden.**
 - **Sicherheit:** Beim Hochladen oder Neustart ist der Servo kurz ohne Signal.
   Dann darf die Feder nicht gespannt sein. Der Minus-Pol des UBEC (Servo-
   Strom) muss mit GND des Arduino verbunden sein.
