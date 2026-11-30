@@ -704,7 +704,7 @@ Montag, mit Maschine:
   (gedrucktes Gewinde, kann nicht geändert werden, Block verklebt) und
   Langloch. Tisch/Ständer bewegen sich nicht.
 - **Nutzer:** kein Gummizug (würde Pan links/rechts beeinflussen), dafür
-  ca. 100 g Gewicht (Schokoladentafel) vorne. **Basis-Unterkante jetzt
+  ca. 90 g Gewicht (Schokoladentafel) vorne. **Basis-Unterkante jetzt
   0.823 m.**
 - **Neu `machine.tilt_kick_degrees`** (`physics.bull_guess(kick_degrees)`):
   Startwinkel = physikalischer Abflugwinkel − Ruck. Aus Schuss 1 bei 10 m/s:
@@ -745,7 +745,7 @@ Montag, mit Maschine:
   vor Wurf 1, 2, 5 hat der Nutzer Pan mit A/D/Pfeilen nachgestellt (bis
   11.92°). Wurf 5 bei Pan 11.92° traf nur +57 mm (erwartet ca. +250 mm),
   Wurf 4 bei 7.88° traf +6 mm (Wurf 1 bei 7.20°: +32 mm) → Pan dreht weniger
-  als gemeldet: Schrittverlust beim Anfahren (seit 100 g vorne mehr Trägheit)
+  als gemeldet: Schrittverlust beim Anfahren (seit 90 g vorne mehr Trägheit)
   oder Plattform rutscht auf der Welle. Kalibrierung dadurch verfälscht
   (A = [[35, 4.5], [−2.5, 46.5]], Streuung 49.5 mm).
 - Sketch: `PAN_MAX_SPEED` 400 → 200, `PAN_BESCHL` 500 → 200 (Simulator liest
@@ -890,7 +890,7 @@ Montag, mit Maschine:
   Ruck 13.3° stammt) und die eigenen Kamerabilder entstanden mit einem
   **11-g-Softdart**. Ab jetzt wird nur noch mit dem 21-g-Dart geschossen.
   `launch_speed_m_s` 10.0 und `tilt_kick_degrees` 13.3 bleiben (Probeschüsse
-  lernen den Rest). Das Gewicht vorne war 60 g (nicht 100 g) und ist entfernt.
+  lernen den Rest). Das Gewicht vorne war 90 g und ist entfernt.
 - 199 Tests grün.
 
 ## 21. Erster Schuss mit dem Referenzdart (29.11.2026, abends)
@@ -942,3 +942,12 @@ Montag, mit Maschine:
   Vorgabe Nutzer).
 - Simulator liest die Winkel weiterhin aus dem Sketch; Tests angepasst
   (`test_cli.py`, `test_sketch.py`).
+
+## 24. Mechanik ausgerissen (01.12.2026)
+
+- **Mechanik (Nutzer):** Mit dem neuen Riegelhalter (Abschnitt 23) weiter
+  geschossen. Bei einem Schuss riss die Halterung der Basis aus der
+  Grundplatte; nach einer Notreparatur riss beim nächsten Schuss die
+  Pan-Plattform heraus, unten blieben nur Flansch und Muttern. Der
+  Querbalken war zu dünn, über ihn lief die ganze Kraft.
+- Keine neuen Messdaten. Software unverändert.

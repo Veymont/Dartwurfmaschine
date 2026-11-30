@@ -50,7 +50,7 @@
 
 Werte pro Bild: `winkel.csv` (Semikolon, Excel).
 
-## Video 2: Schuss 2 (Basis 82.3 cm, 100 g Gewicht vorne)
+## Video 2: Schuss 2 (Basis 82.3 cm, 90 g Gewicht vorne)
 
 - **Aufnahme:** `Documents\videos Dartwurf\20261013_163048~2.mp4` (103 Bilder,
   1920 × 1080), von **hinten links**, die Leiter verdeckt einen kleinen Teil.
@@ -68,7 +68,7 @@ Werte pro Bild: `winkel.csv` (Semikolon, Excel).
   Bild), danach schwingt sie stärker **nach unten** (−5.7° nach ca. 115 ms)
   und schwingt **langsamer** nach: eine Schwingung dauert ca. 200 ms (etwa 5
   pro Sekunde, Video 1: etwa 8 pro Sekunde). Das passt dazu, dass vorne jetzt
-  100 g mehr Masse sitzen (mehr Masse = langsamere Schwingung); auch die neue
+  90 g mehr Masse sitzen (mehr Masse = langsamere Schwingung); auch die neue
   Unterlage (Leiter statt Tisch) kann mitspielen.
 - **Die Winkel sind nicht direkt mit Video 1 vergleichbar:** Von hinten
   gesehen zeigt die Führung fast vom Handy weg, der Winkel im Bild ist stark

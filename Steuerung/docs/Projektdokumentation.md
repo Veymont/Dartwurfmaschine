@@ -300,7 +300,7 @@ Alles entstand in wenigen Tagen, weil die Mechanik erst spät fertig wurde.
 | 11.10. spät | Modell v9, nochmals messen bei unscharfem Bild, alte Darts übergehen, Projektdokumentation | Kamera-Chat |
 | 12.10. | Erste Schüsse mit der echten Maschine geplant | – |
 | 13.10. | Maschine zuhause dauerhaft aufgestellt: Basis-Unterseite 1473 mm über Boden, Bull nur 0.04 m über dem Abschuss → Startwinkel neu (Tilt 9.9° statt 14.55° ab Klick) | Elektronik-Chat (Messung von mir) |
-| 13.10. nachmittags | Basis auf 82.3 cm, 100 g Gewicht vorne (statt Gummizug, der Pan beeinflusst hätte); «Ruck beim Abschuss» 13.3° als Einstellung → Schuss 2 traf S20, 77 mm über dem Bull | ich (Aufstellung), Claude (Rechnung) |
+| 13.10. nachmittags | Basis auf 82.3 cm, 90 g Gewicht vorne (statt Gummizug, der Pan beeinflusst hätte); «Ruck beim Abschuss» 13.3° als Einstellung → Schuss 2 traf S20, 77 mm über dem Bull | ich (Aufstellung), Claude (Rechnung) |
 | 13.10. nachmittags | Nach jedem Schuss Motoren stromlos, Enter = Referenzfahrt und einstellen | ich (Idee), Claude riet zu Enter statt R und zu schnellerer Tilt-Referenzfahrt |
 | 12./13.10. | Riegel montiert und getestet: neuer Servohebel mit 25 Zähnen, schwächere Riegelfeder, Servowinkel neu gemessen (halten 125°, auslösen 150°) → Sketch, Simulator und Tests angepasst | Elektronik-Chat (über mich weitergegeben) |
 | 15.11. | Pan-Plattform mit Wellenflansch fest auf der Welle (+11.6 mm), Maschine und Aufstellung neu gemessen; Aufstellung und Maschine in der Steuerung getrennt, Abfrage der Aufstellung beim Start, alte Kalibrierungen werden nicht mehr verwendet | ich (Umbau, Messung, Anforderung), Claude (Umsetzung) |
@@ -377,7 +377,7 @@ Alle Sitzungen liegen mit `INFO.md` in `Steuerung/ergebnisse/`. Zusammengefasst:
 |---|---|---|---|
 | 13:14 | Basis 1473 mm, Tilt 9.9° ab Klick | **Schuss 1:** ca. 60 cm über dem Bull an die Wand (keine Kameramessung) | `2026-10-13_13-14-00_maschine` |
 | 13:18 | gleich | **Zeitlupe 1** (von der Seite, 120 Bilder/s): das Rohr kippt beim Abschuss um ca. +6° (im Bild) nach oben, solange der Dart drin ist, und schwingt danach ca. 8-mal pro Sekunde | `2026-10-13_abschuss_zeitlupe` |
-| 16:27 | Basis 823 mm, 100 g vorne, «Ruck» 13.3° eingerechnet, Tilt 11.0° | **Schuss 2:** Einfach 20, x +6 mm, y +77 mm. Die Rechnung aus Schuss 1 stimmte damit auf ca. 8 cm | `2026-10-13_16-27-03_maschine` |
+| 16:27 | Basis 823 mm, 90 g vorne, «Ruck» 13.3° eingerechnet, Tilt 11.0° | **Schuss 2:** Einfach 20, x +6 mm, y +77 mm. Die Rechnung aus Schuss 1 stimmte damit auf ca. 8 cm | `2026-10-13_16-27-03_maschine` |
 | 16:30 | gleich | **Zeitlupe 2** (von hinten, 240 Bilder/s): Ruck nach oben, danach langsamere Schwingung (ca. 5/s, mehr Masse vorne) | `2026-10-13_abschuss_zeitlupe` |
 | 17:48 | gleich, neu: nach jedem Schuss stromlos | 5 Würfe, Kalibrierung verfälscht: ich habe Pan von Hand nachgestellt, und Pan traf viel weniger weit rechts als gemeldet | `2026-10-13_17-48-03_maschine` |
 | 18:33 | Pan-Mitte auf 12° gesetzt | 6 Würfe: Pan von 6.3° bis 12.8° verstellt (das wären ca. 27 cm), Treffer aber nur zwischen x +32 und +84 mm. **Ursache gefunden: Die Pan-Plattform sitzt lose auf der Motorwelle** | `2026-10-13_18-33-19_maschine` |
@@ -497,7 +497,7 @@ der Scheibe mit echten Bildern, Laptop statt PC.
 | `docs/bilder/diagnose_echtes_bild.png` | Diagnose mit einem echten Kamerabild (Sitzung 2026-10-11_18-40-55, Modell v8, Dart von Hand gesteckt) | echt |
 | `docs/bilder/fenster_countdown_simulation.png` | Countdown mit Warnung «Dart in der Scheibe» | Simulation |
 | `ergebnisse/2026-10-13_abschuss_zeitlupe/rohrwinkel.png`, `bilder.jpg` | Rohr kippt beim Abschuss nach oben und schwingt nach (Zeitlupe 1, von der Seite) | echt |
-| `ergebnisse/2026-10-13_abschuss_zeitlupe/rohrwinkel_video2.png` | dasselbe mit 100 g vorne (Zeitlupe 2, von hinten) | echt |
+| `ergebnisse/2026-10-13_abschuss_zeitlupe/rohrwinkel_video2.png` | dasselbe mit 90 g vorne (Zeitlupe 2, von hinten) | echt |
 | `ergebnisse/2026-10-13_*_maschine/trefferbild.png`, `lernkurve.png` | Treffer der ersten echten Sitzungen | echt |
 
 ![Diagnose mit echtem Kamerabild](bilder/diagnose_echtes_bild.png)

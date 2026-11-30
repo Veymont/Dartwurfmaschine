@@ -42,6 +42,6 @@ Die Rohdaten der Sitzung (auch alle Kamerabilder) liegen auf dem PC unter `Steue
 
 In dieser Sitzung hat Pan nicht zuverlässig gestimmt: Ich habe vor Wurf 1, 2
 und 5 Pan von Hand nachgestellt, Pan hat beim Anfahren Schritte verloren
-(100 g Gewicht vorne), und die ganze Maschine hat sich auf der Leiter
+(90 g Gewicht vorne), und die ganze Maschine hat sich auf der Leiter
 verdreht. Die gelernte Kalibrierung ist deshalb verfälscht und wurde
 aussortiert. Die Daten zeigen das Problem, nicht die Genauigkeit der Maschine.

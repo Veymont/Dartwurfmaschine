@@ -20,7 +20,7 @@
     - 13.10.2026 (Steuerung): Tilt-Referenzfahrt etwas schneller (TILT_REF_SCHNELL 1500 -> 1800), weil die
       Maschine jetzt nach jedem Schuss stromlos wird und vor dem naechsten Schuss neu referenziert.
     - 13.10.2026 (Steuerung): Pan langsamer und sanfter (PAN_MAX_SPEED 400 -> 200, PAN_BESCHL 500 -> 200).
-      Mit 100 g Gewicht vorne hat Pan beim Anfahren Schritte verloren (traf weiter links als gemeldet).
+      Mit 90 g Gewicht vorne hat Pan beim Anfahren Schritte verloren (traf weiter links als gemeldet).
     - 13.10.2026 (Steuerung): Die echte Mitte von Pan liegt bei 12.0 Grad (Rohr parallel zur Basis), nicht bei
       5.5 (CAD). Deshalb PAN_START_GRAD 5.5 -> 12.0, PAN_MAX_GRAD 12 -> 18 (die Scheibe braucht ca. +-4.1 Grad),
       PAN_REF_MAXWEG 18 -> 25.
